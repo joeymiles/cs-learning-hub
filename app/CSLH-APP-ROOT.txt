@@ -1,0 +1,3 @@
+CS Learning Hub app marker.
+The uninstaller only deletes a folder that contains app\CSLH-APP-ROOT.txt, app\server.py and start.ps1.
+Do not delete or move this file.

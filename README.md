@@ -1,0 +1,106 @@
+# CS Learning Hub
+
+**Cryptographic Services Learning Hub** is a local, offline study app for PKI and certificate lifecycle management. It has 18 animated lessons (ordered for newcomers: crypto basics first, the acronym glossary last and pinned in the sidebar), a clickable mind map, and a quiz with history and a spaced-repetition "missed" deck.
+
+Version: see `app/VERSION` (1.1.1).
+
+## What you need on Windows
+
+- **Python 3.9 or newer** from python.org. It must include `pythonw.exe`, which the python.org installer provides. Only the Python standard library is used, so there is no `pip install`.
+- **Microsoft Edge.** It ships with Windows and is used only as the app window (`msedge --app=…`).
+
+Nothing gets installed. The app runs from its own folder.
+
+## Run it
+
+1. Put the folder where you want it, for example `%USERPROFILE%\Documents\PKI Study`. All paths are relative to the folder, so it works anywhere.
+2. Double-click **`CS Learning Hub.cmd`**. You can also right-click `start.ps1` and choose *Run with PowerShell*.
+3. The app opens in its own maximized window. The first time it runs on Windows it adds a **CS Learning Hub** shortcut to your Desktop automatically (own icon, starts with no console window). It only does this once: if you delete the shortcut it won't come back on its own, and **About → Recreate shortcut** puts it back. A different shortcut that happens to have the same name is never overwritten.
+
+**One copy at a time.** Launching again while the app is running just opens another window on the running app. It never starts a second server.
+
+If the app can't start, `data\last-launch-error.txt` opens in Notepad and explains why.
+
+**Quit:** the red **Quit** button in the top bar (top right, on every screen), or just close the window. Either way the local server stops and its port is freed. Next to it are **Uninstall…**, **About**, and the light/dark switch.
+
+## Where your data lives and why
+
+Everything the app writes goes in **`data\`** inside the app folder:
+
+| File | What |
+|---|---|
+| `data\history.sqlite3` | Quiz attempts, per-question results, the missed deck, settings. Version 1.1.0 renamed question ids to the new lesson order once, on first start (see the changelog); nothing is deleted. |
+| `data\logs\app.log` | App log, capped at 512 KB × 3 files |
+| `data\last-launch-error.txt` | Written only when a start fails |
+| `data\run.json` | Port and process ID of the running app; removed on quit |
+| `data\edge-profile\` | The app window's private Edge profile, kept apart from your normal browsing |
+
+**Why `data\` and not `%LOCALAPPDATA%`:** the app stays self-contained. Copying or backing up the folder takes your history with it, and uninstalling leaves nothing behind. For a different location, set the environment variable `CSLH_DATA_DIR` before starting.
+
+## Privacy and security
+
+- The server listens on **127.0.0.1 only**, so other computers can't reach it.
+- Each run creates a random token. Requests that change data must carry that token and come from the app's own address. Other web pages can't use the app, including through DNS rebinding.
+- There are no network calls and no analytics. React and all styles are bundled locally. Source links in lessons go to public sites (RFCs, NIST, CA/B Forum) and open in a separate window.
+- Examples use placeholder names (`example.com`, Example Corp, `bank.example`).
+
+## Quiz and the missed deck
+
+- 112 questions cover all 18 lessons (five to ten per lesson). Formats: multiple choice, true/false, what-happens-next (an animated flow pauses before the next step), find the broken chain link, match the acronym, and put the steps in order.
+- Every answer shows an explanation and an **Open lesson** link to the exact section and fold.
+- **Put in order** questions: drag a row (mouse) or its ⠿ handle (touch) to a new place; a line shows where it will drop. The ↑ ↓ buttons, and the arrow keys on a focused handle, still work.
+- **Try again**: shown only after a wrong answer. It resets that question so you can pick or order it again. It is hidden when the answer is correct, including after a successful practice retry. Only your **first** answer counts toward the score, History and the missed deck; retries are marked "practice retry".
+- Modes: by lesson, mixed, missed only, plus a difficulty filter. Any quiz can be retaken from the results screen or from History.
+
+**Spaced-repetition schedule (Leitner, 3 boxes).** Every date is a calendar day on this PC.
+
+| Event | Result |
+|---|---|
+| Wrong answer (any quiz) | Question goes into box 1, due **tomorrow** |
+| Correct answer on or after the due date, in box 1 | Moves to box 2, due **3 days** later |
+| Correct answer on or after the due date, in box 2 | Moves to box 3, due **7 days** later |
+| Correct answer on or after the due date, in box 3 | **Leaves the deck** (3 correct answers in a row on due days, at least 10 days from the first to the last) |
+| Correct answer before it is due | Counts as practice; the box does not change |
+| Wrong answer at any time | Back to box 1, due tomorrow |
+
+The quickest a question can leave is day 1 (wrong), day 2 (box 1 → 2), day 5 (box 2 → 3), then day 12 (graduates).
+
+### Adding questions
+
+Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-NN`: the lesson number, then a running number with no gaps), a `topic` (1–18), a `difficulty`, a `type`, an `explanation`, and an `anchor` (`section` id plus an optional `folds` chain) pointing into the lesson. The validator is part of the build tools, which are kept separately (see below), so edit this file carefully: every answer index must exist, and an anchor must name a real lesson section.
+
+## Uninstall
+
+**Uninstall…** (top bar, or on the About page) asks you to type `UNINSTALL` and warns first that **all quiz history is deleted and can't be recovered**. It then closes the app and removes:
+
+- the Desktop shortcut the app created (only if it points at this folder), and
+- the whole app folder, including `data\`.
+
+It refuses to run if the folder is a link or isn't recognizably this app, and it never follows links while deleting. The app installs no extra tools, so there is nothing else to remove.
+
+Python and Edge are not touched. A log is written to `%TEMP%\CSLearningHub-uninstall.log`. Before deleting anything, the uninstaller checks that the folder contains `app\CSLH-APP-ROOT.txt`. You can also run `Uninstall-CSLearningHub.ps1` by hand; it asks you to type UNINSTALL.
+
+## Folder layout
+
+```
+CS Learning Hub.cmd            double-click launcher (hidden console)
+start.ps1                      launcher: finds pythonw, starts the server, reports start errors
+Uninstall-CSLearningHub.ps1    uninstaller (used by the Uninstall… button)
+README.md, .gitignore
+docs\LESSON-CHANGELOG.md       what changed vs the original study Pages, lesson by lesson
+app\server.py                  local server (Python standard library)
+app\VERSION, app\CSLH-APP-ROOT.txt
+app\static\                    index.html, app.js (prebuilt), app.css, icon.ico, icon.png
+app\content\questions.json     question bank
+data\                          created on first run (your history, logs)
+```
+
+Source and build tools are kept separately, so they are not in this copy. This folder holds only what the app needs to run. Lesson text can't be rebuilt from here, but the questions can still be edited.
+
+## Rebuilding (source copy only)
+
+In the source copy, `bash tooling/build.sh` runs a TypeScript check, bundles `app/static/app.js` with esbuild (React included), and validates the question bank. Node.js is needed to build, not to run the app. The shipped app needs only Python 3.9+ (standard library) and Microsoft Edge.
+
+## Local-app standards this app follows
+
+Runs from its own folder; loopback only with a token, Origin and Host checks and a CSP; its own Edge window with its own icon; in-app dialogs and toasts only (no browser pop-ups); hidden console; capped logs and a visible `last-launch-error.txt`; a visible **Quit** and **Uninstall…**; an automatic Desktop shortcut named **CS Learning Hub**; one running copy; a health check at `/api/health`; About with version, data folder and shortcut.

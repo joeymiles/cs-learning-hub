@@ -1,0 +1,12 @@
+# Runtime data (quiz history, logs, Edge profile)
+data/
+preview-data/
+
+# Build-time only
+tooling/node_modules/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.pyc
+__pycache__/

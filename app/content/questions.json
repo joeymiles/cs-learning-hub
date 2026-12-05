@@ -1,0 +1,3078 @@
+{
+ "version": 2,
+ "updated": "2026-12-05",
+ "note": "CS Learning Hub question bank. Add questions here; run tooling/validate_questions.py. Choices are shuffled at quiz time.",
+ "flows": {
+  "tls13": {
+   "title": "TLS 1.3 handshake (server auth)",
+   "actors": [
+    {
+     "id": "c",
+     "label": "Client",
+     "sub": "browser / app"
+    },
+    {
+     "id": "s",
+     "label": "Server",
+     "sub": "www.example.com"
+    }
+   ],
+   "steps": [
+    {
+     "from": "c",
+     "to": "s",
+     "label": "ClientHello + key_share",
+     "detail": "The client lists versions, cipher suites and groups, and guesses a group (e.g. X25519MLKEM768), sending its key share straight away."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "ServerHello + key_share",
+     "detail": "The server picks the group and returns its share. Both sides can now derive handshake keys; everything after this is encrypted."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "Certificate (leaf + intermediates)",
+     "detail": "Sent encrypted in TLS 1.3, so a passive observer cannot read it. The root is not normally sent; the client already has it."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "CertificateVerify + Finished",
+     "detail": "CertificateVerify is a signature over the handshake transcript made with the certificate's private key: proof the server holds the key."
+    },
+    {
+     "from": "c",
+     "to": "c",
+     "label": "Client validates chain, name and dates",
+     "detail": "Chain to a trusted root, hostname in the SAN, inside the validity dates, right EKU, revocation per client policy."
+    },
+    {
+     "from": "c",
+     "to": "s",
+     "label": "Client Finished",
+     "detail": "The client confirms the transcript. One round trip in total."
+    },
+    {
+     "from": "c",
+     "to": "s",
+     "label": "Encrypted application data",
+     "detail": "Keys come from ephemeral shares, so the session has forward secrecy."
+    }
+   ]
+  },
+  "mtls": {
+   "title": "Mutual TLS (both sides prove identity)",
+   "actors": [
+    {
+     "id": "c",
+     "label": "Client",
+     "sub": "service / device"
+    },
+    {
+     "id": "s",
+     "label": "Server",
+     "sub": "api.example.com"
+    }
+   ],
+   "steps": [
+    {
+     "from": "c",
+     "to": "s",
+     "label": "ClientHello",
+     "detail": "Same start as normal TLS."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "ServerHello + key share",
+     "detail": "Handshake keys are derived from here on."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "CertificateRequest",
+     "detail": "The extra message that makes it mutual: the server asks for a client certificate and can list the CAs it accepts."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "Server Certificate + CertificateVerify + Finished",
+     "detail": "The server proves its identity exactly as in one-way TLS."
+    },
+    {
+     "from": "c",
+     "to": "c",
+     "label": "Client validates server cert",
+     "detail": "Chain, name, dates."
+    },
+    {
+     "from": "c",
+     "to": "s",
+     "label": "Client Certificate + CertificateVerify",
+     "detail": "The client sends its own chain and signs the transcript with its private key."
+    },
+    {
+     "from": "s",
+     "to": "s",
+     "label": "Server validates client cert",
+     "detail": "Chain to a CA the server trusts for clients, dates, clientAuth EKU, then maps the identity to an account or policy."
+    },
+    {
+     "from": "c",
+     "to": "s",
+     "label": "Client Finished, then application data",
+     "detail": "Both sides are now authenticated."
+    }
+   ]
+  },
+  "acme": {
+   "title": "ACME order (DNS-01)",
+   "actors": [
+    {
+     "id": "c",
+     "label": "ACME client",
+     "sub": "certbot / CLM agent"
+    },
+    {
+     "id": "ca",
+     "label": "CA (ACME server)"
+    },
+    {
+     "id": "d",
+     "label": "DNS",
+     "sub": "example.com zone"
+    }
+   ],
+   "steps": [
+    {
+     "from": "c",
+     "to": "ca",
+     "label": "newAccount + newOrder for example.com",
+     "detail": "The account key signs every request. Enterprise CAs often require External Account Binding (an HMAC key tied to your CA account)."
+    },
+    {
+     "from": "ca",
+     "to": "c",
+     "label": "Order pending: authorization + challenges",
+     "detail": "One authorization per identifier, each offering challenge types such as http-01 and dns-01."
+    },
+    {
+     "from": "c",
+     "to": "d",
+     "label": "Publish TXT at _acme-challenge.example.com",
+     "detail": "The TXT value is derived from the challenge token and the account key."
+    },
+    {
+     "from": "c",
+     "to": "ca",
+     "label": "Tell the CA the challenge is ready",
+     "detail": "The client POSTs to the challenge URL."
+    },
+    {
+     "from": "ca",
+     "to": "d",
+     "label": "CA checks DNS from several vantage points",
+     "detail": "Multi-perspective validation is required for public CAs, so one hijacked network path is not enough."
+    },
+    {
+     "from": "ca",
+     "to": "c",
+     "label": "Order ready",
+     "detail": "All authorizations are valid."
+    },
+    {
+     "from": "c",
+     "to": "ca",
+     "label": "Finalize with CSR",
+     "detail": "Order goes to processing while the CA issues."
+    },
+    {
+     "from": "ca",
+     "to": "c",
+     "label": "Order valid: download certificate + chain",
+     "detail": "The client installs it and schedules the next renewal."
+    }
+   ]
+  },
+  "ocsp": {
+   "title": "OCSP check by the client",
+   "actors": [
+    {
+     "id": "c",
+     "label": "Client"
+    },
+    {
+     "id": "s",
+     "label": "Server"
+    },
+    {
+     "id": "r",
+     "label": "OCSP responder",
+     "sub": "run by the CA"
+    }
+   ],
+   "steps": [
+    {
+     "from": "s",
+     "to": "c",
+     "label": "Server sends its certificate",
+     "detail": "The certificate's AIA extension holds the OCSP URL."
+    },
+    {
+     "from": "c",
+     "to": "r",
+     "label": "OCSP request: status of serial X?",
+     "detail": "The client asks about this one serial number. The responder learns which site the user is visiting (a privacy cost)."
+    },
+    {
+     "from": "r",
+     "to": "c",
+     "label": "Signed answer: good / revoked / unknown",
+     "detail": "Signed by the CA or a delegated OCSP signing certificate, with thisUpdate/nextUpdate times."
+    },
+    {
+     "from": "c",
+     "to": "c",
+     "label": "Verify the response signature and freshness, then decide",
+     "detail": "Revoked: stop. Responder down: most browsers soft-fail and continue."
+    }
+   ]
+  },
+  "staple": {
+   "title": "OCSP stapling",
+   "actors": [
+    {
+     "id": "c",
+     "label": "Client"
+    },
+    {
+     "id": "s",
+     "label": "Server"
+    },
+    {
+     "id": "r",
+     "label": "OCSP responder"
+    }
+   ],
+   "steps": [
+    {
+     "from": "s",
+     "to": "r",
+     "label": "Server fetches its own OCSP response",
+     "detail": "Done periodically in the background, not per visitor."
+    },
+    {
+     "from": "r",
+     "to": "s",
+     "label": "Signed OCSP response cached",
+     "detail": "Valid until nextUpdate."
+    },
+    {
+     "from": "c",
+     "to": "s",
+     "label": "ClientHello (status_request)",
+     "detail": "The client says it would like a stapled status."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "Certificate + stapled OCSP response",
+     "detail": "No extra connection from the client to the CA, so it is faster and more private."
+    },
+    {
+     "from": "c",
+     "to": "c",
+     "label": "Verify the staple",
+     "detail": "Check the CA's signature and that the response is fresh."
+    }
+   ]
+  },
+  "crl": {
+   "title": "CRL check",
+   "actors": [
+    {
+     "id": "c",
+     "label": "Client"
+    },
+    {
+     "id": "s",
+     "label": "Server"
+    },
+    {
+     "id": "ca",
+     "label": "CA / CDP"
+    }
+   ],
+   "steps": [
+    {
+     "from": "ca",
+     "to": "ca",
+     "label": "CA publishes a signed CRL",
+     "detail": "A list of revoked serial numbers with a nextUpdate time, at the URL in the cert's CDP extension."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "Server sends its certificate",
+     "detail": "The client reads the CRL Distribution Point URL."
+    },
+    {
+     "from": "c",
+     "to": "ca",
+     "label": "Client downloads the CRL",
+     "detail": "Usually cached until nextUpdate."
+    },
+    {
+     "from": "ca",
+     "to": "c",
+     "label": "CRL file returned",
+     "detail": "Can be large for busy CAs."
+    },
+    {
+     "from": "c",
+     "to": "c",
+     "label": "Look up the serial in the list",
+     "detail": "Listed: revoked. Not listed and CRL fresh: not revoked."
+    }
+   ]
+  },
+  "sshuser": {
+   "title": "SSH login with a user certificate",
+   "actors": [
+    {
+     "id": "u",
+     "label": "User / script"
+    },
+    {
+     "id": "ca",
+     "label": "SSH CA"
+    },
+    {
+     "id": "s",
+     "label": "Server",
+     "sub": "TrustedUserCAKeys"
+    }
+   ],
+   "steps": [
+    {
+     "from": "u",
+     "to": "ca",
+     "label": "Authenticate to the SSH CA (SSO + MFA)",
+     "detail": "The CA checks who you are and what you may access."
+    },
+    {
+     "from": "ca",
+     "to": "u",
+     "label": "CA signs your public key into a short-lived certificate",
+     "detail": "Key ID, principals (allowed usernames), validity window and options live inside the signed cert."
+    },
+    {
+     "from": "u",
+     "to": "s",
+     "label": "Connect with key + certificate",
+     "detail": "No authorized_keys line is needed for this user."
+    },
+    {
+     "from": "s",
+     "to": "s",
+     "label": "Check CA signature, principal, expiry and KRL",
+     "detail": "The server trusts the CA public key listed in TrustedUserCAKeys; a KRL can block a cert by serial or key ID."
+    },
+    {
+     "from": "u",
+     "to": "s",
+     "label": "Prove possession of the private key",
+     "detail": "The client signs session data with the private key matching the certified public key."
+    },
+    {
+     "from": "s",
+     "to": "u",
+     "label": "Login allowed until the cert expires",
+     "detail": "Access ends by itself when the certificate expires."
+    }
+   ]
+  },
+  "sshhost": {
+   "title": "SSH host certificate check",
+   "actors": [
+    {
+     "id": "c",
+     "label": "Client",
+     "sub": "known_hosts"
+    },
+    {
+     "id": "s",
+     "label": "Server",
+     "sub": "HostCertificate"
+    }
+   ],
+   "steps": [
+    {
+     "from": "c",
+     "to": "s",
+     "label": "Client connects",
+     "detail": "Key exchange starts."
+    },
+    {
+     "from": "s",
+     "to": "c",
+     "label": "Server presents host key + host certificate",
+     "detail": "The host CA signed it earlier; sshd_config points HostCertificate at it."
+    },
+    {
+     "from": "c",
+     "to": "c",
+     "label": "Client finds an @cert-authority line for the domain",
+     "detail": "known_hosts trusts the host CA for names like *.example.com, instead of each host key."
+    },
+    {
+     "from": "c",
+     "to": "c",
+     "label": "Signature, hostname and dates verified",
+     "detail": "No trust-on-first-use prompt."
+    },
+    {
+     "from": "c",
+     "to": "s",
+     "label": "Now the user authenticates",
+     "detail": "Host trust is settled before the user proves who they are."
+    }
+   ]
+  },
+  "ct": {
+   "title": "Public certificate issuance with Certificate Transparency",
+   "actors": [
+    {
+     "id": "a",
+     "label": "Applicant"
+    },
+    {
+     "id": "ca",
+     "label": "Public CA"
+    },
+    {
+     "id": "l",
+     "label": "CT logs"
+    },
+    {
+     "id": "b",
+     "label": "Browser"
+    }
+   ],
+   "steps": [
+    {
+     "from": "a",
+     "to": "ca",
+     "label": "Request: CSR + proof of domain control",
+     "detail": "Validation (DCV, plus OV/EV checks if ordered) happens first."
+    },
+    {
+     "from": "ca",
+     "to": "ca",
+     "label": "Build a precertificate",
+     "detail": "The same content as the final cert, plus a critical 'poison' extension so it cannot be used for TLS."
+    },
+    {
+     "from": "ca",
+     "to": "l",
+     "label": "Submit precertificate to CT logs",
+     "detail": "To several independent logs."
+    },
+    {
+     "from": "l",
+     "to": "ca",
+     "label": "Logs return Signed Certificate Timestamps (SCTs)",
+     "detail": "A promise to add the entry to the public log."
+    },
+    {
+     "from": "ca",
+     "to": "a",
+     "label": "Embed SCTs and issue the final certificate",
+     "detail": "The SCTs go in an extension of the real cert."
+    },
+    {
+     "from": "a",
+     "to": "b",
+     "label": "TLS handshake presents the certificate",
+     "detail": "The browser checks enough valid SCTs from logs it trusts, or rejects the certificate."
+    }
+   ]
+  },
+  "autoenroll": {
+   "title": "ADCS autoenrollment",
+   "actors": [
+    {
+     "id": "m",
+     "label": "Machine / User"
+    },
+    {
+     "id": "ad",
+     "label": "AD + Group Policy"
+    },
+    {
+     "id": "ca",
+     "label": "Issuing CA"
+    }
+   ],
+   "steps": [
+    {
+     "from": "ad",
+     "to": "m",
+     "label": "GPO: autoenrollment ON",
+     "detail": "Group Policy turns on the certificate services client's autoenrollment."
+    },
+    {
+     "from": "m",
+     "to": "ad",
+     "label": "Read templates from AD",
+     "detail": "The client finds templates where it has Read + Enroll + Autoenroll permissions."
+    },
+    {
+     "from": "m",
+     "to": "m",
+     "label": "Generate key pair + CSR",
+     "detail": "The private key is created locally (or in a TPM / smart card via the KSP)."
+    },
+    {
+     "from": "m",
+     "to": "ca",
+     "label": "Submit request to the CA",
+     "detail": "Over DCOM/RPC, naming the template."
+    },
+    {
+     "from": "ca",
+     "to": "ca",
+     "label": "Check template + permissions",
+     "detail": "Subject usually built from AD; issuance requirements and manager approval apply if set."
+    },
+    {
+     "from": "ca",
+     "to": "m",
+     "label": "Certificate issued and installed",
+     "detail": "Lands in the machine or user store; renewed automatically inside the template's renewal period."
+    }
+   ]
+  },
+  "dcvdns": {
+   "title": "Domain control validation by DNS TXT",
+   "actors": [
+    {
+     "id": "r",
+     "label": "Requester"
+    },
+    {
+     "id": "ca",
+     "label": "Public CA"
+    },
+    {
+     "id": "d",
+     "label": "DNS"
+    }
+   ],
+   "steps": [
+    {
+     "from": "ca",
+     "to": "r",
+     "label": "CA gives a random token",
+     "detail": "Unique per request and time-limited."
+    },
+    {
+     "from": "r",
+     "to": "d",
+     "label": "Publish TXT record",
+     "detail": "For example a TXT record at _dnsauth.example.com holding the token."
+    },
+    {
+     "from": "r",
+     "to": "ca",
+     "label": "Click Check DCV",
+     "detail": "Or the API / ACME client signals ready."
+    },
+    {
+     "from": "ca",
+     "to": "d",
+     "label": "CA queries DNS from multiple perspectives",
+     "detail": "Multi-perspective issuance corroboration (MPIC) is required for public CAs."
+    },
+    {
+     "from": "ca",
+     "to": "r",
+     "label": "Domain validated, reuse window starts",
+     "detail": "The validation can be reused for later orders until the reuse window closes."
+    }
+   ]
+  },
+  "hsmceremony": {
+   "title": "CA root key ceremony",
+   "actors": [
+    {
+     "id": "w",
+     "label": "Witnesses and auditor",
+     "sub": "independent observers"
+    },
+    {
+     "id": "a",
+     "label": "Ceremony administrator",
+     "sub": "reads the script"
+    },
+    {
+     "id": "k",
+     "label": "Key holders",
+     "sub": "hold cards and PINs"
+    },
+    {
+     "id": "h",
+     "label": "HSM and safe",
+     "sub": "tamper-evident bags"
+    }
+   ],
+   "steps": [
+    {
+     "from": "w",
+     "to": "a",
+     "label": "Witnesses check the room, camera and script",
+     "detail": "Everyone signs in. The recording starts. The script is the only plan: nothing is improvised."
+    },
+    {
+     "from": "a",
+     "to": "h",
+     "label": "Open the safe and read out bag serial numbers",
+     "detail": "Tamper-evident bags are checked against the log. A mismatch stops the ceremony until it is explained."
+    },
+    {
+     "from": "a",
+     "to": "h",
+     "label": "Power up the HSM and initialize it",
+     "detail": "Each command is read from the script, run, and its result shown to the witnesses and the camera."
+    },
+    {
+     "from": "k",
+     "to": "h",
+     "label": "Key holders present their cards (M of N)",
+     "detail": "Several holders each insert a card and enter a PIN. No single person can act alone (dual control, split knowledge)."
+    },
+    {
+     "from": "h",
+     "to": "h",
+     "label": "Generate the CA key pair inside the HSM",
+     "detail": "The private key is created inside the module and is never shown. Only the public key can leave."
+    },
+    {
+     "from": "h",
+     "to": "a",
+     "label": "Sign the CA certificate (and the first CRL)",
+     "detail": "The HSM signs. What comes out is a certificate, which is public, not the key."
+    },
+    {
+     "from": "h",
+     "to": "k",
+     "label": "Write encrypted backups to new card sets",
+     "detail": "The key leaves the HSM only wrapped (encrypted), onto backup tokens for storage at another site."
+    },
+    {
+     "from": "k",
+     "to": "w",
+     "label": "Seal everything in numbered bags and sign the log",
+     "detail": "Cards, HSM and backups go into tamper-evident bags with new serial numbers, back into the safe. Witnesses sign the log; the recording is kept."
+    }
+   ]
+  }
+ },
+ "questions": [
+  {
+   "id": "p01-01",
+   "topic": 1,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each tool to its job.",
+   "pairs": [
+    [
+     "AES",
+     "Fast symmetric encryption of bulk data"
+    ],
+    [
+     "SHA-256",
+     "Fixed-length fingerprint of data"
+    ],
+    [
+     "HMAC",
+     "Proves integrity with a shared secret key"
+    ],
+    [
+     "ECDHE",
+     "Agrees a fresh shared secret over an open network"
+    ],
+    [
+     "ECDSA",
+     "Digital signature with an elliptic-curve private key"
+    ]
+   ],
+   "explanation": "TLS uses all of these together: ECDHE agrees a fresh session secret, ECDSA or RSA signatures prove identity, AES encrypts the data, and hashes (including HMAC-based HKDF) bind and derive keys. A common mix-up is to treat HMAC as a digital signature: HMAC uses a shared secret, not a private key.",
+   "anchor": {
+    "section": "in-plain-english",
+    "folds": [
+     "how-the-pieces-combine",
+     "which-job-maps-to-which-tool"
+    ]
+   }
+  },
+  {
+   "id": "p01-02",
+   "topic": 1,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "A message authentication code (MAC) provides non-repudiation.",
+   "answer": false,
+   "explanation": "A MAC uses one shared secret, so either side could have created it and neither can prove the other did. Non-repudiation needs a digital signature made with a private key that only one party holds.",
+   "anchor": {
+    "section": "macs-and-hmac",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p01-03",
+   "topic": 1,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What does forward secrecy protect against?",
+   "choices": [
+    "A server certificate expiring",
+    "Weak passwords",
+    "A server private key stolen later being used to decrypt traffic recorded earlier",
+    "A future quantum computer breaking ECDHE"
+   ],
+   "answer": 2,
+   "explanation": "Forward secrecy means a server private key stolen later cannot decrypt traffic that was recorded earlier, because each session's secret came from ephemeral (EC)DHE keys that were thrown away. It does not protect against a future break of the key-exchange math itself — that is why post-quantum key exchange matters — and it is not about expiry or passwords.",
+   "anchor": {
+    "section": "forward-secrecy",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p01-04",
+   "topic": 1,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why is SHA-1 no longer safe for certificate signatures?",
+   "choices": [
+    "It needs a secret key",
+    "It produces 512-bit outputs",
+    "Practical collisions have been produced (SHAttered, 2017)",
+    "It is too slow"
+   ],
+   "answer": 2,
+   "explanation": "Signatures are computed over a hash, so a practical collision (SHAttered, 2017) lets an attacker reuse a signature on a different document. The problem is not that SHA-1 is slow, that it produces a 512-bit output, or that it needs a secret key — a hash does not use a secret key.",
+   "anchor": {
+    "section": "hashes-fingerprints-for-data",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p01-05",
+   "topic": 1,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "A certificate's thumbprint is just a hash of the whole certificate.",
+   "answer": true,
+   "explanation": "Yes: a thumbprint (fingerprint) is a hash of the certificate and is used to identify it. It is not a security control on its own. Windows still shows a SHA-1 thumbprint by default, which can surprise people who know SHA-1 is unsafe for signatures.",
+   "anchor": {
+    "section": "hashes-fingerprints-for-data",
+    "folds": [
+     "how-it-works",
+     "technical-detail",
+     "edge-cases"
+    ]
+   }
+  },
+  {
+   "id": "p01-06",
+   "topic": 1,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Why is a 2048-bit RSA key rated at only about 112-bit security?",
+   "choices": [
+    "RSA keys are stored in a compressed form",
+    "Half the bits are used for padding",
+    "Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys",
+    "NIST caps every algorithm at 112 bits"
+   ],
+   "answer": 2,
+   "explanation": "Factoring a 2048-bit modulus is easier than trying 2^2048 keys, because the number field sieve gives a sub-exponential shortcut. NIST SP 800-57 therefore rates RSA-2048 at about 112-bit security, RSA-3072 at 128-bit, and P-256 at 128-bit. The bits are not half used for padding, and the key is not stored in a compressed form.",
+   "anchor": {
+    "section": "aes-256-vs-sha-256-vs-rsa-2048",
+    "folds": [
+     "why-a-2048-bit-rsa-key-is-only-112-bit-strength"
+    ]
+   }
+  },
+  {
+   "id": "p02-01",
+   "topic": 2,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What does the security of RSA rely on?",
+   "choices": [
+    "The secrecy of the exponent 65537",
+    "How hard it is to factor a large number n = p × q",
+    "How hard it is to reverse SHA-256",
+    "Elliptic-curve point multiplication"
+   ],
+   "answer": 1,
+   "explanation": "RSA is hard to break because factoring a large number n = p × q is hard, while multiplying the two primes is easy. The public exponent (often 65537) is not a secret. RSA does not rest on reversing SHA-256 or on elliptic-curve discrete log — that last one is the basis of ECC.",
+   "anchor": {
+    "section": "rsa-in-60-seconds"
+   }
+  },
+  {
+   "id": "p02-02",
+   "topic": 2,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Which pair has roughly the same 128-bit security strength, according to NIST SP 800-57?",
+   "choices": [
+    "RSA-1024 and Ed25519",
+    "RSA-3072 and ECDSA P-256",
+    "RSA-4096 and AES-256",
+    "RSA-2048 and ECDSA P-384"
+   ],
+   "answer": 1,
+   "explanation": "NIST rates RSA-3072, ECDSA P-256 and AES-128 as about 128-bit security. RSA-2048 is only about 112-bit, so it is not a match for P-384. RSA-1024 is weaker still, and RSA-4096 is not equivalent to AES-256.",
+   "anchor": {
+    "section": "key-sizes-and-equivalent-strength",
+    "folds": [
+     "equivalence-table-and-size-chart"
+    ]
+   }
+  },
+  {
+   "id": "p02-03",
+   "topic": 2,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Moving from RSA-2048 to RSA-4096 makes certificates safe against a large quantum computer.",
+   "answer": false,
+   "explanation": "A larger RSA key does not help against a large quantum computer. Shor's algorithm breaks RSA and elliptic-curve cryptography at any key size. The fix is new algorithms such as ML-KEM and ML-DSA, not RSA-4096.",
+   "anchor": {
+    "section": "what-quantum-computers-threaten",
+    "folds": [
+     "algorithm-by-algorithm-table"
+    ]
+   }
+  },
+  {
+   "id": "p02-04",
+   "topic": 2,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Which elliptic curves are allowed for ECDSA on a publicly trusted TLS certificate, under the CA/B Forum Baseline Requirements?",
+   "choices": [
+    "P-256, P-384 or P-521",
+    "secp256k1 only",
+    "Curve25519 (Ed25519) only",
+    "Any curve the CA chooses"
+   ],
+   "answer": 0,
+   "explanation": "Publicly trusted TLS certificates may use ECDSA with P-256, P-384 or P-521. Ed25519 (Curve25519) is the default SSH key type but is not allowed for publicly trusted TLS. secp256k1 is used in other systems and is not a CA/B TLS curve, and a CA may not pick an arbitrary curve.",
+   "anchor": {
+    "section": "ecc-in-60-seconds",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p02-05",
+   "topic": 2,
+   "difficulty": "hard",
+   "type": "tf",
+   "prompt": "An ECDSA leaf certificate can be issued by an intermediate CA that itself uses an RSA key.",
+   "answer": true,
+   "explanation": "The leaf's key type and the CA's signing key are independent. The intermediate uses its own RSA private key to sign the leaf; the leaf can still contain an ECDSA public key. The two algorithms do not have to match.",
+   "anchor": {
+    "section": "performance-and-where-each-is-used",
+    "folds": [
+     "how-it-works",
+     "edge-cases"
+    ]
+   }
+  },
+  {
+   "id": "p03-01",
+   "topic": 3,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Which key does a Certificate Authority use to sign a certificate?",
+   "choices": [
+    "The subscriber's public key",
+    "The CA's public key",
+    "The subscriber's private key",
+    "The CA's private key"
+   ],
+   "answer": 3,
+   "explanation": "A CA signs with its own private key. The common mix-up is to pick the CA's public key: that key is used later, by anyone, to verify the signature. The subscriber's keys are not used for the CA's signature.",
+   "anchor": {
+    "section": "in-plain-english",
+    "folds": [
+     "the-three-objects"
+    ]
+   }
+  },
+  {
+   "id": "p03-02",
+   "topic": 3,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "A certificate contains the subject's private key.",
+   "answer": false,
+   "explanation": "A certificate binds a name to a public key and is shared freely. The private key never goes into the certificate and never leaves its owner.",
+   "anchor": {
+    "section": "in-plain-english",
+    "folds": [
+     "the-three-objects"
+    ]
+   }
+  },
+  {
+   "id": "p03-03",
+   "topic": 3,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "A browser reports an untrusted certificate for www.example.com. The server sends only the leaf. Where does the chain break?",
+   "chain": [
+    {
+     "label": "Leaf: www.example.com",
+     "detail": "SAN matches, valid dates, signed by Example Issuing CA 1"
+    },
+    {
+     "label": "Example Issuing CA 1 (not sent)",
+     "detail": "The server did not send this intermediate"
+    },
+    {
+     "label": "Example Root CA",
+     "detail": "Present in the client's trust store"
+    }
+   ],
+   "answer": 1,
+   "explanation": "The missing intermediate is the break: the client already has the root, and the leaf looks fine, but it cannot connect the two without the issuing CA certificate. The fix is to configure the full chain (leaf plus intermediates) on the server, not to replace the root.",
+   "anchor": {
+    "section": "the-chain-of-trust-animated-validation",
+    "folds": [
+     "how-it-works",
+     "edge-case-the-missing-intermediate"
+    ]
+   }
+  },
+  {
+   "id": "p03-04",
+   "topic": 3,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Where does a client get the root certificates it trusts?",
+   "choices": [
+    "From the CA's OCSP responder",
+    "From the server during the handshake",
+    "From the certificate's SAN field",
+    "From its trust store (OS, browser or app root store)"
+   ],
+   "answer": 3,
+   "explanation": "Roots are pre-installed in the client's trust store (the OS, browser or application store). A server does not need to send the root, and the client must not learn a new root from the handshake, from OCSP or from the SAN field.",
+   "anchor": {
+    "section": "trust-stores",
+    "folds": [
+     "where-trust-stores-live"
+    ]
+   }
+  },
+  {
+   "id": "p03-05",
+   "topic": 3,
+   "difficulty": "hard",
+   "type": "tf",
+   "prompt": "ECDSA keys can encrypt data with the public key and decrypt it with the private key, the same way RSA keys can.",
+   "answer": false,
+   "explanation": "That encrypt-with-the-public-key, decrypt-with-the-private-key rule is how RSA encryption works. ECDSA is a signature algorithm only: the private key signs and the public key verifies. Elliptic-curve keys can also agree on a shared secret (ECDH). They cannot encrypt a message the way RSA can.",
+   "anchor": {
+    "section": "key-algorithms-you-will-see",
+    "folds": [
+     "algorithm-table"
+    ]
+   }
+  },
+  {
+   "id": "p03-06",
+   "topic": 3,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the steps of certificate path validation in the order a client performs them.",
+   "items": [
+    "Start at the leaf the server presented",
+    "Find the issuer certificate (intermediate) and check its signature on the leaf",
+    "Repeat up the chain until a certificate signed by a trusted root",
+    "Check names, dates, key usage and revocation along the way",
+    "Accept the connection"
+   ],
+   "explanation": "The client starts at the leaf and works up to a root already in its trust store, checking each signature. Name, dates, key usage and revocation are checked on the way, not after the chain has already been accepted. The connection is accepted only once those checks pass.",
+   "anchor": {
+    "section": "the-chain-of-trust-animated-validation",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p04-01",
+   "topic": 4,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Which certificate field do browsers use to match the hostname?",
+   "choices": [
+    "Subject Common Name only",
+    "Subject Alternative Name (SAN)",
+    "Issuer",
+    "Authority Information Access"
+   ],
+   "answer": 1,
+   "explanation": "Modern browsers match the hostname against the SAN DNS names. They ignore the Subject Common Name for name matching, even though older software used it. Issuer and AIA are not name-matching fields.",
+   "anchor": {
+    "section": "interactive-certificate"
+   }
+  },
+  {
+   "id": "p04-02",
+   "topic": 4,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each X.509 field to what it does.",
+   "pairs": [
+    [
+     "SAN",
+     "Names (DNS, IP) the certificate is valid for"
+    ],
+    [
+     "EKU",
+     "Purposes such as serverAuth or clientAuth"
+    ],
+    [
+     "AIA",
+     "Where to fetch the issuer cert and OCSP URL"
+    ],
+    [
+     "CDP",
+     "Where to download the CRL"
+    ],
+    [
+     "Basic Constraints",
+     "Says whether the certificate is a CA"
+    ]
+   ],
+   "explanation": "SAN holds the names the certificate is valid for. EKU states the purpose, such as serverAuth or clientAuth. AIA points to the issuer certificate and the OCSP URL; CDP points to the CRL — those two are easy to swap. Basic Constraints says whether the certificate is allowed to act as a CA.",
+   "anchor": {
+    "section": "interactive-certificate"
+   }
+  },
+  {
+   "id": "p04-03",
+   "topic": 4,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "A file starts with -----BEGIN CERTIFICATE-----. What format is it?",
+   "choices": [
+    "DER (raw binary)",
+    "JKS keystore",
+    "PFX / PKCS#12 bundle with private key",
+    "PEM (Base64 text of DER)"
+   ],
+   "answer": 3,
+   "explanation": "A file that starts with -----BEGIN CERTIFICATE----- is PEM: Base64-encoded DER with header and footer lines. DER is the same certificate in raw binary, with no BEGIN line. A PFX or PKCS#12 file is a password-protected bundle and does not start that way.",
+   "anchor": {
+    "section": "file-formats-and-encodings",
+    "folds": [
+     "format-table"
+    ]
+   }
+  },
+  {
+   "id": "p04-04",
+   "topic": 4,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "A .pfx / .p12 file can hold a private key together with its certificate chain, protected by a password.",
+   "answer": true,
+   "explanation": "A .pfx or .p12 (PKCS#12) file can hold a private key, its certificate and usually the chain, encrypted with a password. Treat the file as a secret — it is not just a public certificate.",
+   "anchor": {
+    "section": "file-formats-and-encodings",
+    "folds": [
+     "format-table"
+    ]
+   }
+  },
+  {
+   "id": "p04-05",
+   "topic": 4,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Which Key Usage bit must an ECDSA server certificate have for TLS 1.3?",
+   "choices": [
+    "Key Encipherment",
+    "Data Encipherment",
+    "Digital Signature",
+    "Certificate Sign"
+   ],
+   "answer": 2,
+   "explanation": "ECDSA keys, and every TLS 1.3 server, sign the handshake, so Digital Signature is the bit that matters. Key Encipherment is only for RSA key transport in TLS 1.2; it is the common wrong pick here. Data Encipherment and Certificate Sign are for other jobs (encrypting data, or a CA signing certificates).",
+   "anchor": {
+    "section": "interactive-certificate"
+   }
+  },
+  {
+   "id": "p04-06",
+   "topic": 4,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "A user opens https://shop.example.com and gets a name mismatch error. Which certificate is the problem?",
+   "chain": [
+    {
+     "label": "Leaf: www.example.com",
+     "detail": "SAN: www.example.com, example.com · valid dates"
+    },
+    {
+     "label": "Example Issuing CA 1",
+     "detail": "Valid, sent by the server"
+    },
+    {
+     "label": "Example Root CA",
+     "detail": "In the trust store"
+    }
+   ],
+   "answer": 0,
+   "explanation": "The chain is fine: the issuing CA was sent and the root is trusted. The leaf's SAN lists www.example.com and example.com, but not shop.example.com, so the name does not match. Reissue the leaf with the right SAN entries (or a suitable wildcard).",
+   "anchor": {
+    "section": "interactive-certificate"
+   }
+  },
+  {
+   "id": "p05-01",
+   "topic": 5,
+   "difficulty": "easy",
+   "type": "next",
+   "prompt": "TLS 1.3: the server has sent ServerHello and its key share. What does the server send next?",
+   "flow": "tls13",
+   "pauseAfter": 2,
+   "choices": [
+    "Certificate (leaf + intermediates)",
+    "CRL download",
+    "ChangeCipherSpec + ServerKeyExchange",
+    "Client Certificate"
+   ],
+   "answer": 0,
+   "explanation": "In TLS 1.3 the server's Certificate (leaf plus intermediates) comes immediately after ServerHello, and it is already encrypted. ChangeCipherSpec and ServerKeyExchange are TLS 1.2 messages, not used in 1.3. A client certificate appears only in mTLS, after a CertificateRequest. The client does not download a CRL as the next handshake message.",
+   "anchor": {
+    "section": "animated-handshake",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p05-02",
+   "topic": 5,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "TLS 1.3: the server has sent its certificate chain. What proves it actually holds the private key?",
+   "flow": "tls13",
+   "pauseAfter": 3,
+   "choices": [
+    "CertificateVerify + Finished",
+    "The client downloads the CRL",
+    "The CA sends a confirmation to the client",
+    "The client checks the certificate's serial number"
+   ],
+   "answer": 0,
+   "explanation": "CertificateVerify is a signature over the handshake transcript made with the certificate's private key, which proves the server holds that key. Finished then authenticates the whole handshake. Checking the serial number, downloading a CRL or waiting for a message from the CA does not prove possession of the private key.",
+   "anchor": {
+    "section": "animated-handshake",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p05-03",
+   "topic": 5,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "mTLS: after ServerHello and the key share, which extra message does the server send to ask the client for a certificate?",
+   "flow": "mtls",
+   "pauseAfter": 2,
+   "choices": [
+    "OCSP request",
+    "Session ticket",
+    "Client Finished",
+    "CertificateRequest"
+   ],
+   "answer": 3,
+   "explanation": "CertificateRequest is the extra message that makes the handshake mutual: the server asks the client to present a certificate. Client Finished comes later, after the client has sent its certificate. An OCSP request or a session ticket is not what turns TLS into mTLS.",
+   "anchor": {
+    "section": "tls-vs-mtls",
+    "folds": [
+     "comparison-table-and-the-clientauth-change"
+    ]
+   }
+  },
+  {
+   "id": "p05-04",
+   "topic": 5,
+   "difficulty": "hard",
+   "type": "next",
+   "prompt": "mTLS: the client has sent its Certificate and CertificateVerify. What does the server do next?",
+   "flow": "mtls",
+   "pauseAfter": 6,
+   "choices": [
+    "Sends a second CertificateRequest",
+    "Asks the CA to sign the client's key",
+    "Skips checks because the client already validated the server",
+    "Server validates client cert"
+   ],
+   "answer": 3,
+   "explanation": "The server must validate the client certificate (a CA it trusts for clients, dates, and the clientAuth purpose) and map the identity before the handshake finishes. It must not skip those checks just because the client already validated the server, and it does not ask the CA to sign the client's key at this point.",
+   "anchor": {
+    "section": "tls-vs-mtls",
+    "folds": [
+     "comparison-table-and-the-clientauth-change"
+    ]
+   }
+  },
+  {
+   "id": "p05-05",
+   "topic": 5,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "From 15 March 2027, Chrome requires public TLS leaf certificates to allow only server authentication (serverAuth). Because of that, mTLS client certificates should be issued by a private CA.",
+   "answer": true,
+   "explanation": "Chrome's root program will require public TLS leaves issued on or after 15 March 2027 to be serverAuth only, so they will no longer work as mTLS client certificates. Public CAs are already dropping clientAuth (DigiCert stopped including it by default on 1 October 2025 and removes it fully on 1 March 2027). Plan client certificates on a private or dedicated client-authentication CA, not on a public TLS certificate.",
+   "anchor": {
+    "section": "tls-vs-mtls",
+    "folds": [
+     "comparison-table-and-the-clientauth-change"
+    ]
+   }
+  },
+  {
+   "id": "p05-06",
+   "topic": 5,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Which command shows the certificate chain a server sends, including SNI?",
+   "choices": [
+    "openssl s_client -connect host:443 -servername host -showcerts",
+    "openssl genrsa 2048",
+    "certutil -dspublish",
+    "ssh-keygen -l -f host"
+   ],
+   "answer": 0,
+   "explanation": "openssl s_client opens a TLS connection to the server. -servername sets the SNI name the server should use, and -showcerts prints every certificate the server sends. genrsa only creates a key, certutil -dspublish is an ADCS publishing command, and ssh-keygen does not speak TLS.",
+   "anchor": {
+    "section": "troubleshooting-toolbox",
+    "folds": [
+     "commands"
+    ]
+   }
+  },
+  {
+   "id": "p05-07",
+   "topic": 5,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Compared with TLS 1.2, which statement about TLS 1.3 is correct?",
+   "choices": [
+    "CBC cipher suites are the default",
+    "It needs two round trips before application data",
+    "RSA key transport is still allowed",
+    "The server certificate is encrypted and forward secrecy is mandatory"
+   ],
+   "answer": 3,
+   "explanation": "TLS 1.3 finishes in one round trip, allows only AEAD ciphers (not CBC suites as the default), removes RSA key transport and static Diffie-Hellman so forward secrecy is mandatory, and encrypts the server certificate. The other choices describe TLS 1.2, not 1.3.",
+   "anchor": {
+    "section": "tls-1-2-vs-tls-1-3",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p06-01",
+   "topic": 6,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each validation level to what the CA checks.",
+   "pairs": [
+    [
+     "DV",
+     "Control of the domain only"
+    ],
+    [
+     "OV",
+     "Domain control plus the organization's legal existence"
+    ],
+    [
+     "EV",
+     "Domain plus stricter, documented organization vetting"
+    ]
+   ],
+   "explanation": "All three levels give the same encryption. They differ only in how much identity the CA vets: DV is domain control only, OV adds the organization's legal existence, and EV uses a stricter, documented organization check. EV is not 'stronger encryption.'",
+   "anchor": {
+    "section": "three-levels",
+    "folds": [
+     "comparison-table"
+    ]
+   }
+  },
+  {
+   "id": "p06-02",
+   "topic": 6,
+   "difficulty": "easy",
+   "type": "next",
+   "prompt": "DNS domain control validation: the requester has published the TXT record and asked the CA to check. What does the CA do next?",
+   "flow": "dcvdns",
+   "pauseAfter": 3,
+   "choices": [
+    "CA queries DNS from multiple perspectives",
+    "Emails the WHOIS contact",
+    "Asks the browser to confirm",
+    "Issues immediately without checking"
+   ],
+   "answer": 0,
+   "explanation": "The CA queries DNS from several networks (multi-perspective issuance corroboration, or MPIC) before it accepts the validation. It does not issue immediately without checking, and since mid-2025 it must not use a WHOIS email contact for this.",
+   "anchor": {
+    "section": "domain-control-validation-animated",
+    "folds": [
+     "technical-detail-rule-changes"
+    ]
+   }
+  },
+  {
+   "id": "p06-03",
+   "topic": 6,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Since 15 July 2025, public CAs may no longer use email addresses taken from WHOIS records for domain validation.",
+   "answer": true,
+   "explanation": "From 15 July 2025, public CAs may not use email addresses taken from WHOIS records for domain validation. WHOIS data proved easy to get wrong and to hijack. Other domain control methods, such as DNS TXT records, are still allowed.",
+   "anchor": {
+    "section": "domain-control-validation-animated",
+    "folds": [
+     "technical-detail-rule-changes"
+    ]
+   }
+  },
+  {
+   "id": "p06-04",
+   "topic": 6,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "From 15 March 2029, for how long may a CA reuse a completed domain control validation?",
+   "choices": [
+    "47 days",
+    "200 days",
+    "398 days",
+    "10 days"
+   ],
+   "answer": 3,
+   "explanation": "SC-081v3 also shrinks how long a CA may reuse a completed domain control validation: 200 days from 2026, 100 days from 2027, and 10 days from 15 March 2029. 47 days is the certificate lifetime cap in 2029, not the DCV reuse window. 398 days is the older organization-data reuse period, not DCV.",
+   "anchor": {
+    "section": "domain-control-validation-animated",
+    "folds": [
+     "technical-detail-rule-changes"
+    ]
+   }
+  },
+  {
+   "id": "p06-05",
+   "topic": 6,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What does a DNS CAA record do?",
+   "choices": [
+    "Stores the TLS private key",
+    "Points browsers to CT logs",
+    "Lists which CAs may issue certificates for the domain",
+    "Publishes the domain's revocation list"
+   ],
+   "answer": 2,
+   "explanation": "A CAA record lists which CAs may issue certificates for the domain. Every public CA must check it before issuing. If you use two CAs, list both, or the second one will refuse. CAA does not store the private key, point browsers at CT logs or publish a revocation list.",
+   "anchor": {
+    "section": "organization-validation-in-practice",
+    "folds": [
+     "how-reuse-works-and-caa-records"
+    ]
+   }
+  },
+  {
+   "id": "p06-06",
+   "topic": 6,
+   "difficulty": "hard",
+   "type": "tf",
+   "prompt": "Organization (OV) validation data can be reused for up to 398 days, much longer than domain validation data.",
+   "answer": true,
+   "explanation": "Organization (OV) identity data may still be reused for up to 398 days. Domain control validation reuse is much shorter and shrinks to 10 days by 2029. The two reuse windows are not the same length.",
+   "anchor": {
+    "section": "organization-validation-in-practice",
+    "folds": [
+     "how-reuse-works-and-caa-records"
+    ]
+   }
+  },
+  {
+   "id": "p07-01",
+   "topic": 7,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "Certificate Transparency: the CA built a precertificate. What does it do with it?",
+   "flow": "ct",
+   "pauseAfter": 2,
+   "choices": [
+    "Revokes it immediately",
+    "Installs it on the web server",
+    "Submit precertificate to CT logs",
+    "Sends it to the browser"
+   ],
+   "answer": 2,
+   "explanation": "The CA submits the precertificate to several Certificate Transparency logs, which return signed certificate timestamps (SCTs). The precertificate is not installed on the web server or sent to the browser — the poison extension would make clients reject it — and it is not revoked at this step.",
+   "anchor": {
+    "section": "from-request-to-padlock-animated-with-certificate-transparency",
+    "folds": [
+     "why-precertificates"
+    ]
+   }
+  },
+  {
+   "id": "p07-02",
+   "topic": 7,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "Certificate Transparency: the logs returned SCTs. What happens next?",
+   "flow": "ct",
+   "pauseAfter": 4,
+   "choices": [
+    "Embed SCTs and issue the final certificate",
+    "The applicant submits the SCTs to a browser vendor",
+    "The CA throws the SCTs away",
+    "The logs issue the certificate"
+   ],
+   "answer": 0,
+   "explanation": "The CA embeds the SCTs in the final certificate and then issues it. The logs do not issue the certificate themselves, and the applicant does not send the SCTs to a browser vendor.",
+   "anchor": {
+    "section": "from-request-to-padlock-animated-with-certificate-transparency"
+   }
+  },
+  {
+   "id": "p07-03",
+   "topic": 7,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Certificate Transparency prevents a CA from mis-issuing a certificate.",
+   "answer": false,
+   "explanation": "Certificate Transparency does not stop a CA from mis-issuing a certificate. It makes issuance publicly visible so a mis-issuance can be detected afterwards, for example by a domain owner monitoring the logs.",
+   "anchor": {
+    "section": "from-request-to-padlock-animated-with-certificate-transparency",
+    "folds": [
+     "why-precertificates",
+     "what-ct-does-not-do"
+    ]
+   }
+  },
+  {
+   "id": "p07-04",
+   "topic": 7,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Why does a precertificate carry a 'poison' extension?",
+   "choices": [
+    "To make it smaller",
+    "To encrypt it for the logs",
+    "To mark it as revoked",
+    "So it can't be used as a real certificate in TLS"
+   ],
+   "answer": 3,
+   "explanation": "The critical poison extension makes clients reject the precertificate, so logging it cannot put a usable certificate into circulation. The final certificate, which carries the SCTs, is issued without that extension. The poison extension is not there to encrypt the precertificate, shrink it or mark it revoked.",
+   "anchor": {
+    "section": "from-request-to-padlock-animated-with-certificate-transparency",
+    "folds": [
+     "why-precertificates"
+    ]
+   }
+  },
+  {
+   "id": "p07-05",
+   "topic": 7,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What is a practical reason to keep two public CAs ready?",
+   "choices": [
+    "If one CA is distrusted by a browser or has an outage, you can switch quickly",
+    "It doubles encryption strength",
+    "CT logs only accept one CA per domain",
+    "Browsers require two certificates per site"
+   ],
+   "answer": 0,
+   "explanation": "If a CA is distrusted by a browser or has a serious outage, you may have to replace certificates quickly. A second public CA, listed in your CAA record, is the usual mitigation. Two CAs do not double encryption, and browsers do not require two certificates per site.",
+   "anchor": {
+    "section": "how-public-trust-is-governed",
+    "folds": [
+     "how-it-works",
+     "technical-detail-what-s-changing",
+     "edge-case-distrust"
+    ]
+   }
+  },
+  {
+   "id": "p07-06",
+   "topic": 7,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each term to its meaning.",
+   "pairs": [
+    [
+     "CA/B Forum",
+     "Body of CAs and browsers that writes the Baseline Requirements"
+    ],
+    [
+     "Root program",
+     "A browser's or OS's rules for which roots it trusts"
+    ],
+    [
+     "SCT",
+     "A CT log's signed promise to log a certificate"
+    ],
+    [
+     "MPKI",
+     "A CA-hosted private PKI service"
+    ]
+   ],
+   "explanation": "The CA/Browser Forum writes the Baseline Requirements; each root program (Chrome, Mozilla, Apple, Microsoft) decides which roots it trusts and enforces those rules. An SCT is a log's signed promise to record a certificate. MPKI is a CA-hosted private PKI service, not a root program.",
+   "anchor": {
+    "section": "how-public-trust-is-governed",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p08-01",
+   "topic": 8,
+   "difficulty": "easy",
+   "type": "next",
+   "prompt": "ADCS autoenrollment: Group Policy turned autoenrollment on. What does the client do next?",
+   "flow": "autoenroll",
+   "pauseAfter": 1,
+   "choices": [
+    "Emails the CA administrator",
+    "Downloads the root CRL only",
+    "Read templates from AD",
+    "Copies a .pfx from a file share"
+   ],
+   "answer": 2,
+   "explanation": "The client reads the certificate templates published in Active Directory and uses the ones it has Enroll and Autoenroll rights on. It does not copy a .pfx from a file share or email the CA administrator.",
+   "anchor": {
+    "section": "enrollment-flows"
+   }
+  },
+  {
+   "id": "p08-02",
+   "topic": 8,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "ADCS autoenrollment: the request reached the issuing CA. What does the CA do before issuing?",
+   "flow": "autoenroll",
+   "pauseAfter": 4,
+   "choices": [
+    "Check template + permissions",
+    "Sends the private key back to the client",
+    "Issues whatever the request asks for",
+    "Asks a public CA to countersign"
+   ],
+   "answer": 0,
+   "explanation": "The CA enforces the template and its permissions, and usually builds the subject from Active Directory, before it issues. It does not issue whatever the request asks for, and it must never send the private key back — the client generated that key locally.",
+   "anchor": {
+    "section": "enrollment-flows"
+   }
+  },
+  {
+   "id": "p08-03",
+   "topic": 8,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Which certificate template setting is at the heart of the ESC1 attack?",
+   "choices": [
+    "The template uses RSA 4096",
+    "The template requires manager approval",
+    "Low-privileged users can enroll, choose the subject or SAN themselves, and the template allows client authentication",
+    "The template has a 1-year validity period"
+   ],
+   "answer": 2,
+   "explanation": "ESC1 works when a low-privileged user can enroll on a client-authentication template and supply any subject or SAN, including an administrator's name. The CA then issues a certificate the attacker can use to log on as that admin (PKINIT). Requiring manager approval, building the subject from Active Directory, or tightening Enroll rights are fixes, not the vulnerability. Key size and a one-year lifetime are not what makes ESC1 possible.",
+   "anchor": {
+    "section": "certificate-templates",
+    "folds": [
+     "built-in-templates-and-the-security-hotspot",
+     "technical-detail-notable-escs"
+    ]
+   }
+  },
+  {
+   "id": "p08-04",
+   "topic": 8,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put a typical two-tier ADCS hierarchy in order from top to bottom.",
+   "items": [
+    "Offline root CA",
+    "Enterprise issuing (subordinate) CA",
+    "Leaf certificate for a user or machine"
+   ],
+   "explanation": "A typical two-tier hierarchy has an offline root at the top, an online enterprise issuing (subordinate) CA under it, and leaf certificates for users or machines at the bottom. The root stays offline and only signs subordinate CAs and CRLs; it does not issue daily leaves itself.",
+   "anchor": {
+    "section": "two-tier-hierarchy-animated",
+    "folds": [
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p08-05",
+   "topic": 8,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Even when a root CA is kept offline, its CRL still has to be published to the CRL distribution points before that CRL expires.",
+   "answer": true,
+   "explanation": "An offline root still issues a CRL with a nextUpdate time. If that CRL is allowed to lapse, clients that check revocation will fail every chain that depends on the root, including the issuing CA. Keep a publication schedule for the root CRL even though the root itself stays offline.",
+   "anchor": {
+    "section": "cdp-and-aia-publishing",
+    "folds": [
+     "details-and-commands"
+    ]
+   }
+  },
+  {
+   "id": "p08-06",
+   "topic": 8,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What does NDES (Network Device Enrollment Service) do?",
+   "choices": [
+    "Publishes CT logs",
+    "Replaces the root CA",
+    "Acts as a SCEP front end, requesting certificates from the CA for devices that can't do domain enrollment",
+    "Signs SSH host keys"
+   ],
+   "answer": 2,
+   "explanation": "NDES is a SCEP front end: network devices and MDM-managed devices send a SCEP request to NDES, which forwards it to the issuing CA. It does not replace the root CA, publish Certificate Transparency logs, or sign SSH host keys.",
+   "anchor": {
+    "section": "enrollment-flows"
+   }
+  },
+  {
+   "id": "p09-01",
+   "topic": 9,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What does a hardware security module (HSM) do with a private key?",
+   "choices": [
+    "It generates and uses the key inside tamper-resistant hardware and never exports it in readable form",
+    "It stores the key encrypted in a database so applications can fetch it when they need to sign",
+    "It splits the key across several application servers so no one server holds all of it",
+    "It hands the key to the application over TLS for each signing request and then deletes it"
+   ],
+   "answer": 0,
+   "explanation": "An HSM creates the key inside the device and performs signing and decryption there, so only results leave. Storing the key encrypted in a database is the tempting answer, but the application would have to fetch and decrypt it, which puts the key in the server's memory where an attacker can copy it. Splitting the key across servers or sending it over TLS both still expose key material outside the hardware.",
+   "anchor": {
+    "section": "what-an-hsm-is-and-how-it-differs-from-a-tpm-or-smart-card",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p09-02",
+   "topic": 9,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "A TPM is the same kind of device as an HSM, just smaller, so it is a good place to keep a certificate authority's signing key.",
+   "answer": false,
+   "explanation": "A TPM is a chip tied to one machine: it measures boot state, seals keys to it and attests to it, but it holds few keys and signs slowly. An HSM is built to protect keys for a whole service, with high throughput, many keys, officer roles and quorum control. Both are tamper-resistant, which is why they get confused, but a CA key needs the HSM's shared, audited, high-volume design.",
+   "anchor": {
+    "section": "what-an-hsm-is-and-how-it-differs-from-a-tpm-or-smart-card",
+    "folds": [
+     "hsm-tpm-smart-card-and-software-key-file-compared"
+    ]
+   }
+  },
+  {
+   "id": "p09-03",
+   "topic": 9,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each place a key can live to what it is best described as binding the key to.",
+   "pairs": [
+    [
+     "TPM",
+     "One machine and its boot state"
+    ],
+    [
+     "Smart card or USB token",
+     "One person"
+    ],
+    [
+     "HSM",
+     "A service that many systems depend on"
+    ],
+    [
+     "Software key file",
+     "Nothing beyond file permissions"
+    ]
+   ],
+   "explanation": "A TPM binds a key to the machine it is built into, which suits disk encryption and boot attestation. A smart card or token binds a key to a person who knows the PIN. An HSM binds a key to a service, such as a CA or signing service used by many systems. A software key file is protected only by whatever file permissions or passphrase surround it. Smart card and TPM are the pair people swap most: the card travels with a person, the TPM stays with the computer.",
+   "anchor": {
+    "section": "what-an-hsm-is-and-how-it-differs-from-a-tpm-or-smart-card",
+    "folds": [
+     "hsm-tpm-smart-card-and-software-key-file-compared",
+     "which-one-when"
+    ]
+   }
+  },
+  {
+   "id": "p09-04",
+   "topic": 9,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the main steps of a CA root key ceremony in the order they happen.",
+   "items": [
+    "Witnesses check the room, camera and script",
+    "Check the tamper-evident bag serial numbers against the log",
+    "Key holders present their cards to unlock the HSM",
+    "Generate the CA key pair inside the HSM",
+    "Sign the CA certificate",
+    "Seal the cards, HSM and backups in new numbered bags and sign the log"
+   ],
+   "explanation": "Witnesses and recording come first, so every later step is observed. The bags are checked before anything is powered on, because a mismatch means stopping. The key holders unlock the HSM before it can generate a key, the key is generated inside it, and only then is the certificate signed. Sealing and signing the log comes last, so the record covers everything. The tempting mistake is to generate the key before the holders have unlocked the module: the HSM would not allow it, and the quorum is the control the ceremony exists to show.",
+   "anchor": {
+    "section": "protecting-ca-keys-offline-roots-and-key-ceremonies"
+   }
+  },
+  {
+   "id": "p09-05",
+   "topic": 9,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "Root key ceremony: the key holders have just presented their cards and unlocked the HSM. What happens next?",
+   "flow": "hsmceremony",
+   "pauseAfter": 4,
+   "choices": [
+    "Generate the CA key pair inside the HSM",
+    "Copy the private key to the administrator's laptop for safekeeping",
+    "Sign the CA certificate with a software key from the laptop",
+    "Seal everything in bags and sign the log"
+   ],
+   "answer": 0,
+   "explanation": "With the HSM unlocked by its quorum, the next scripted step is generating the CA key pair inside it, so the private key never exists anywhere else. Copying the key to a laptop would defeat the point of the ceremony. Signing with a software key would not use the new key at all. Sealing and signing the log is the last step, after the certificate is signed and the backups are made.",
+   "anchor": {
+    "section": "protecting-ca-keys-offline-roots-and-key-ceremonies"
+   }
+  },
+  {
+   "id": "p09-06",
+   "topic": 9,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "At which FIPS 140-3 level must a module first detect physical tampering and respond by zeroizing its keys?",
+   "choices": [
+    "Level 1",
+    "Level 2",
+    "Level 3",
+    "Level 4"
+   ],
+   "answer": 2,
+   "explanation": "Level 3 is where tamper detection and response appear, with zeroization of unprotected key material when the covers or doors are attacked, which is why it is the usual bar for CA keys. Level 2 is the tempting answer because it also involves tampering, but it only requires tamper evidence such as seals, which show an attack afterwards without wiping anything. Level 4 keeps that and adds a full detection envelope and environmental protection, but it is not where the response first appears. Level 1 has no physical-security requirement beyond production-grade parts.",
+   "anchor": {
+    "section": "fips-140-3-common-criteria-and-the-ca-b-forum-rules"
+   }
+  },
+  {
+   "id": "p09-07",
+   "topic": 9,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Since 21 September 2026, an HSM that holds only a FIPS 140-2 certificate can still be chosen for a new US federal system.",
+   "answer": false,
+   "explanation": "On that date NIST's CMVP moved all FIPS 140-2 certificates to the historical list. Historical modules may stay in existing systems, but they are not for new procurements, so new systems need FIPS 140-3. It is easy to think a certificate that still exists is still usable everywhere, but historical status specifically means existing use only.",
+   "anchor": {
+    "section": "fips-140-3-common-criteria-and-the-ca-b-forum-rules",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p09-08",
+   "topic": 9,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "In a PKCS#11 session, what does C_FindObjects give the application for a private key stored in the HSM?",
+   "choices": [
+    "A handle that refers to the key inside the HSM",
+    "The key bytes, encrypted under the session PIN",
+    "A file containing a copy of the key",
+    "Only the matching public key, because the private key cannot be referenced"
+   ],
+   "answer": 0,
+   "explanation": "The application receives a handle, a reference it passes back to the HSM in C_SignInit and C_Sign, and the key itself never leaves. Key bytes encrypted under the PIN is the tempting answer because the PIN is used at login, but the PIN authenticates the user and does not wrap keys for export. A file copy would defeat the HSM's purpose. The private key can be referenced by handle even though it cannot be read.",
+   "anchor": {
+    "section": "how-applications-use-an-hsm",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p09-09",
+   "topic": 9,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "A CA key was backed up from one HSM as a wrapped export, and the quorum cards are present with the correct PINs. A new replacement HSM still refuses to import it. Where does the chain break?",
+   "chain": [
+    {
+     "label": "Source HSM exports the key wrapped under the backup wrapping key",
+     "detail": "Export completed; only the encrypted copy left the HSM"
+    },
+    {
+     "label": "Replacement HSM was initialized as a separate, new trust domain",
+     "detail": "It has its own security domain and does not hold the wrapping key"
+    },
+    {
+     "label": "Quorum holders insert cards and enter PINs",
+     "detail": "Cards and PINs are correct and the quorum is complete"
+    }
+   ],
+   "answer": 1,
+   "explanation": "A wrapped key can only be unwrapped by an HSM in the same trust domain, the one that holds or can recover the wrapping key. A replacement initialized as its own domain cannot unwrap it, however many cards are inserted. The quorum is the tempting suspect, but the scenario says the cards and PINs are correct, and the cards only authorize use of a key the HSM already has. The export step worked as designed: the key left only in wrapped form. The fix is to bring the replacement into the original domain, not to redo the backup.",
+   "anchor": {
+    "section": "backup-quorum-high-availability-and-the-cloud",
+    "folds": [
+     "high-availability-and-backup-are-different-things",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p09-10",
+   "topic": 9,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "An HSM vendor says its new firmware supports ML-DSA. Before relying on it for a CA that needs FIPS 140-3 validation, what should you check first?",
+   "choices": [
+    "That the exact firmware version and mode appear on a CMVP certificate that lists ML-DSA",
+    "That the HSM offers PKCS#11 3.2 mechanisms for ML-DSA",
+    "That ML-DSA signatures are larger than RSA signatures",
+    "That the quorum is set to at least three cards"
+   ],
+   "answer": 0,
+   "explanation": "FIPS 140-3 validation attaches to an exact hardware and firmware version and operating mode, so the question is whether that combination is on a certificate that lists ML-DSA. PKCS#11 3.2 support is the tempting answer and is worth asking about, because it gives standard mechanism IDs, but it says nothing about validation. Larger signatures are simply how ML-DSA works and are not a check on the product. Quorum size is a separate operational choice and has nothing to do with algorithm validation.",
+   "anchor": {
+    "section": "hsms-and-post-quantum-readiness",
+    "folds": [
+     "what-to-ask-an-hsm-vendor"
+    ]
+   }
+  },
+  {
+   "id": "p10-01",
+   "topic": 10,
+   "difficulty": "easy",
+   "type": "order",
+   "prompt": "Put the certificate lifecycle stages in order.",
+   "items": [
+    "Discover",
+    "Request (CSR)",
+    "Approve / Validate",
+    "Issue",
+    "Deploy",
+    "Monitor",
+    "Renew",
+    "Revoke / Retire"
+   ],
+   "explanation": "The loop starts with Discover: you cannot renew a certificate you have not found. After Request, Approve, Issue and Deploy, Monitor watches expiry, Renew replaces the certificate in time, and Revoke or Retire ends it. With short lifetimes, renewal has to be automated.",
+   "anchor": {
+    "section": "the-loop-click-any-stage"
+   }
+  },
+  {
+   "id": "p10-02",
+   "topic": 10,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Under CA/B Forum ballot SC-081v3, what is the maximum lifetime of a public TLS certificate issued from 15 March 2029?",
+   "choices": [
+    "47 days",
+    "200 days",
+    "100 days",
+    "398 days"
+   ],
+   "answer": 0,
+   "explanation": "Under CA/B Forum ballot SC-081v3, the maximum lifetime depends on the issuance date: 200 days from 15 March 2026, 100 days from 15 March 2027, and 47 days from 15 March 2029. 398 days is the older cap; 200 and 100 apply only in the earlier windows, not in 2029.",
+   "anchor": {
+    "section": "public-tls-lifetimes-are-shrinking-ca-b-forum-ballot-sc-081v3",
+    "folds": [
+     "details-and-dates"
+    ]
+   }
+  },
+  {
+   "id": "p10-03",
+   "topic": 10,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the public TLS maximum lifetimes in date order.",
+   "items": [
+    "398 days (before 15 Mar 2026)",
+    "200 days (from 15 Mar 2026)",
+    "100 days (from 15 Mar 2027)",
+    "47 days (from 15 Mar 2029)"
+   ],
+   "explanation": "Each new cap starts on the date listed with that cap and applies to certificates issued on or after that date: 398 days until 15 March 2026, then 200, then 100, then 47 days from 15 March 2029. The dates are issuance dates, not a single cut-over that shortens certificates already in use.",
+   "anchor": {
+    "section": "public-tls-lifetimes-are-shrinking-ca-b-forum-ballot-sc-081v3",
+    "folds": [
+     "details-and-dates"
+    ]
+   }
+  },
+  {
+   "id": "p10-04",
+   "topic": 10,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "A 398-day public TLS certificate issued just before 15 March 2026 must be replaced on 15 March 2026.",
+   "answer": false,
+   "explanation": "The new lifetime caps apply by issuance date, not to certificates already in use. A 398-day certificate issued on 14 March 2026 can remain valid until about April 2027. What changes on 15 March 2026 is only the maximum lifetime of certificates issued from that day on.",
+   "anchor": {
+    "section": "public-tls-lifetimes-are-shrinking-ca-b-forum-ballot-sc-081v3",
+    "folds": [
+     "details-and-dates"
+    ]
+   }
+  },
+  {
+   "id": "p10-05",
+   "topic": 10,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "When renewing, what should happen to the private key?",
+   "choices": [
+    "Email the key to the CA",
+    "Generate a new key pair with the new certificate",
+    "Reuse the same key forever",
+    "Export it into the CSR"
+   ],
+   "answer": 1,
+   "explanation": "On renew, generate a new key pair with the new certificate, then deploy both before the old one expires. Do not reuse the same key forever, do not put the private key in the CSR, and never email the key to the CA — the private key should never leave the target or HSM.",
+   "anchor": {
+    "section": "the-loop-click-any-stage"
+   }
+  },
+  {
+   "id": "p10-06",
+   "topic": 10,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Which is the most common root cause of certificate expiry outages?",
+   "choices": [
+    "Certificates are revoked by browsers without notice",
+    "TLS 1.3 shortens certificate lifetimes",
+    "Nobody knew the certificate existed or who owned it",
+    "The CA's root expires every month"
+   ],
+   "answer": 2,
+   "explanation": "Most expiry outages happen because nobody knew the certificate existed or who owned it — including forgotten intermediates and appliances. That is why Discover and Monitor come first. Public certificates are not revoked by browsers without notice, TLS 1.3 does not shorten lifetimes by itself, and roots do not expire every month.",
+   "anchor": {
+    "section": "why-expiry-outages-happen",
+    "folds": [
+     "common-causes-and-a-famous-example"
+    ]
+   }
+  },
+  {
+   "id": "p11-01",
+   "topic": 11,
+   "difficulty": "easy",
+   "type": "next",
+   "prompt": "OCSP: the client has the server's certificate. What happens next?",
+   "flow": "ocsp",
+   "pauseAfter": 1,
+   "choices": [
+    "Client asks the root CA to re-sign",
+    "Server staples a response",
+    "OCSP request: status of serial X?",
+    "Client downloads the full CRL"
+   ],
+   "answer": 2,
+   "explanation": "The client sends an OCSP request for that certificate's serial number to the responder URL in the AIA extension. In this flow it does not download the full CRL, and the server is not stapling a response — that is a different revocation method.",
+   "anchor": {
+    "section": "pick-a-method-and-watch-it"
+   }
+  },
+  {
+   "id": "p11-02",
+   "topic": 11,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "OCSP stapling: the server already has a cached, signed OCSP response. The client sends ClientHello with status_request. What does the server send back?",
+   "flow": "staple",
+   "pauseAfter": 3,
+   "choices": [
+    "Certificate + stapled OCSP response",
+    "A new certificate from the CA",
+    "The certificate only, so the client must contact the OCSP responder itself",
+    "An empty CRL"
+   ],
+   "answer": 0,
+   "explanation": "The server returns its certificate plus the cached, CA-signed OCSP response, so the client does not have to contact the CA. That is the point of stapling: better privacy and fewer failed checks than a live OCSP lookup. The CA does not issue a new certificate in this step.",
+   "anchor": {
+    "section": "pick-a-method-and-watch-it"
+   }
+  },
+  {
+   "id": "p11-03",
+   "topic": 11,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "CRL: the client has downloaded the CRL file. What does it do next?",
+   "flow": "crl",
+   "pauseAfter": 4,
+   "choices": [
+    "Sends the CRL back to the server",
+    "Asks the OCSP responder to confirm",
+    "Deletes the certificate from its trust store",
+    "Look up the serial in the list"
+   ],
+   "answer": 3,
+   "explanation": "The client looks up the certificate's serial number in the signed list. If the serial is listed, the certificate is revoked. The client does not send the CRL back to the server, ask OCSP to confirm the same fact, or delete the CA from its trust store just because it downloaded a CRL.",
+   "anchor": {
+    "section": "pick-a-method-and-watch-it"
+   }
+  },
+  {
+   "id": "p11-04",
+   "topic": 11,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Most browsers soft-fail when an OCSP lookup does not get an answer. What does that mean?",
+   "choices": [
+    "If the certificate is revoked, the connection continues",
+    "The browser retries forever until it gets an answer",
+    "The browser never checks revocation",
+    "If the responder can't be reached, the connection continues"
+   ],
+   "answer": 3,
+   "explanation": "Soft-fail means that if the OCSP responder cannot be reached, the browser continues the connection anyway. An attacker who blocks OCSP can use that to hide a revocation. It does not mean a revoked certificate is allowed through when the responder does answer, and it is not the same as skipping revocation checks altogether. Hard-fail would block the connection instead.",
+   "anchor": {
+    "section": "pick-a-method-and-watch-it",
+    "folds": [
+     "technical-detail-soft-fail-vs-hard-fail"
+    ]
+   }
+  },
+  {
+   "id": "p11-05",
+   "topic": 11,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Let's Encrypt shut down its OCSP responders in August 2025 and now publishes revocation through CRLs.",
+   "answer": true,
+   "explanation": "Let's Encrypt removed OCSP URLs from new certificates on 7 May 2025 and shut the responders on 6 August 2025, citing privacy and cost. Revocation for those certificates is published through CRLs instead.",
+   "anchor": {
+    "section": "where-the-public-web-is-heading",
+    "folds": [
+     "details"
+    ]
+   }
+  },
+  {
+   "id": "p11-06",
+   "topic": 11,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each revocation method to what it does.",
+   "pairs": [
+    [
+     "CRL",
+     "Signed list of revoked serials, downloaded by the client"
+    ],
+    [
+     "OCSP",
+     "Client asks a responder about one serial"
+    ],
+    [
+     "OCSP stapling",
+     "Server attaches a recent signed status to the handshake"
+    ],
+    [
+     "CRLite / CRLSets",
+     "Browser-pushed compressed revocation data"
+    ]
+   ],
+   "explanation": "A CRL is a signed list of revoked serials that the client downloads. OCSP is a live question about one serial, which also tells the responder which site the user is visiting. Stapling has the server attach a recent OCSP response so the client skips that extra contact. CRLite and CRLSets are compact revocation data the browser vendor pushes to the client.",
+   "anchor": {
+    "section": "side-by-side",
+    "folds": [
+     "comparison-table"
+    ]
+   }
+  },
+  {
+   "id": "p12-01",
+   "topic": 12,
+   "difficulty": "easy",
+   "type": "next",
+   "prompt": "ACME: the CA has returned the order's authorization and challenges. What does the client do next?",
+   "flow": "acme",
+   "pauseAfter": 2,
+   "choices": [
+    "Finalize with CSR right away",
+    "Download the certificate",
+    "Revoke the old certificate",
+    "Publish TXT at _acme-challenge.example.com"
+   ],
+   "answer": 3,
+   "explanation": "For the DNS-01 challenge the client publishes a TXT record at _acme-challenge.example.com, with a value derived from the token and its account key. It is too early to finalize with a CSR or download a certificate, and this step is not a revocation.",
+   "anchor": {
+    "section": "acme-automatic-issuance-animated",
+    "folds": [
+     "enterprise-detail",
+     "technical-detail-which-challenge"
+    ]
+   }
+  },
+  {
+   "id": "p12-02",
+   "topic": 12,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "ACME: the order is ready (every authorization has passed). What does the client do next?",
+   "flow": "acme",
+   "pauseAfter": 6,
+   "choices": [
+    "Email the CA support desk",
+    "Finalize with CSR",
+    "Create a new account",
+    "Publish another TXT record"
+   ],
+   "answer": 1,
+   "explanation": "The client finalizes the order by submitting a CSR. The order then moves to processing, and to valid once the certificate can be downloaded. The client does not create a new account or publish another TXT record at this point.",
+   "anchor": {
+    "section": "acme-automatic-issuance-animated"
+   }
+  },
+  {
+   "id": "p12-03",
+   "topic": 12,
+   "difficulty": "hard",
+   "type": "order",
+   "prompt": "Put the ACME order statuses in order for a successful issuance.",
+   "items": [
+    "pending",
+    "ready",
+    "processing",
+    "valid"
+   ],
+   "explanation": "An ACME order is pending until every authorization passes, ready when the client may finalize, processing while the CA issues, and valid when the certificate can be downloaded. A failed authorization makes the order invalid — that status is not part of a successful run.",
+   "anchor": {
+    "section": "acme-automatic-issuance-animated",
+    "folds": [
+     "enterprise-detail",
+     "technical-detail-which-challenge",
+     "edge-cases"
+    ]
+   }
+  },
+  {
+   "id": "p12-04",
+   "topic": 12,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Which ACME challenge type is needed for a wildcard certificate (*.example.com)?",
+   "choices": [
+    "dns-01",
+    "tls-alpn-01",
+    "email",
+    "http-01"
+   ],
+   "answer": 0,
+   "explanation": "A wildcard such as *.example.com can only be validated with dns-01, by publishing a TXT record at _acme-challenge.example.com. http-01 and tls-alpn-01 cannot prove control of a wildcard. Email is not an ACME challenge type.",
+   "anchor": {
+    "section": "acme-automatic-issuance-animated",
+    "folds": [
+     "enterprise-detail",
+     "technical-detail-which-challenge"
+    ]
+   }
+  },
+  {
+   "id": "p12-05",
+   "topic": 12,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each enrollment protocol to its typical use.",
+   "pairs": [
+    [
+     "ACME",
+     "Automated web server certificates (RFC 8555)"
+    ],
+    [
+     "SCEP",
+     "Oldest, simplest device enrollment with a shared challenge password"
+    ],
+    [
+     "EST",
+     "Modern SCEP replacement over HTTPS (RFC 7030)"
+    ],
+    [
+     "CMP",
+     "Feature-rich protocol used in telecom, industrial and 5G"
+    ]
+   ],
+   "explanation": "All four automate issuance, but they are not interchangeable. ACME is the usual choice for web server certificates (RFC 8555). SCEP is the oldest, simplest device protocol and uses a shared challenge password. EST is the modern HTTPS replacement for SCEP (RFC 7030). CMP is a richer protocol common in telecom, industrial and 5G networks.",
+   "anchor": {
+    "section": "auto-provisioning-patterns",
+    "folds": [
+     "pattern-table",
+     "protocol-detail-scep-vs-est-vs-cmp"
+    ]
+   }
+  },
+  {
+   "id": "p12-06",
+   "topic": 12,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "On a load balancer, what does SSL bridging mean?",
+   "choices": [
+    "Traffic passes through encrypted without the load balancer reading it",
+    "TLS ends at the load balancer, then a new TLS session goes to the back-end servers",
+    "The client connects straight to the back end, bypassing the load balancer",
+    "TLS ends at the load balancer and plain HTTP goes to the back end"
+   ],
+   "answer": 1,
+   "explanation": "Bridging means TLS ends at the load balancer and a new TLS session is opened to the back-end servers. That is not pass-through (the load balancer never decrypts) and not offload (plain HTTP to the back end). The client also does not skip the load balancer and connect straight to the back end.",
+   "anchor": {
+    "section": "load-balancers-and-certificates-animated",
+    "folds": [
+     "load-balancer-objects-and-the-renewal-gotcha"
+    ]
+   }
+  },
+  {
+   "id": "p13-01",
+   "topic": 13,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "X9 Financial PKI certificates are trusted by web browsers out of the box.",
+   "answer": false,
+   "explanation": "X9 Financial PKI is a separate trust world for financial-industry connections. Web browsers do not ship the X9 root. Each relying party has to install the X9 root and issuing CA itself.",
+   "anchor": {
+    "section": "why-a-separate-pki-two-trust-worlds-animated",
+    "folds": [
+     "three-reasons"
+    ]
+   }
+  },
+  {
+   "id": "p13-02",
+   "topic": 13,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "A partner's MQ channel rejects your X9 certificate. The partner's trust store has only the X9 root. Where does the chain fail?",
+   "chain": [
+    {
+     "label": "Leaf: mq.bank.example",
+     "detail": "Server + client auth, valid dates"
+    },
+    {
+     "label": "X9 Financial PKI ICA (not in partner store, not sent)",
+     "detail": "Intermediate missing on the partner side"
+    },
+    {
+     "label": "X9 Financial PKI root",
+     "detail": "In the partner's trust store"
+    }
+   ],
+   "answer": 1,
+   "explanation": "Without the X9 issuing CA (ICA), the partner cannot link the leaf to the root it already trusts. The leaf itself may be fine. Either send the full chain or have the partner install the ICA, as the X9 checklist requires.",
+   "anchor": {
+    "section": "issuing-and-renewing-through-digicert-animated"
+   }
+  },
+  {
+   "id": "p13-03",
+   "topic": 13,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "mTLS to a partner fails. The chain is complete and trusted, but the partner needs your certificate as a client. Which certificate is the problem?",
+   "chain": [
+    {
+     "label": "Leaf: mq.bank.example",
+     "detail": "EKU: serverAuth only"
+    },
+    {
+     "label": "X9 Financial PKI ICA",
+     "detail": "Valid, trusted"
+    },
+    {
+     "label": "X9 Financial PKI root",
+     "detail": "In the partner's trust store"
+    }
+   ],
+   "answer": 0,
+   "explanation": "The chain is not the problem. The leaf allows only serverAuth, but this connection needs the certificate to act as a client (clientAuth). Order the certificate with the Extended Key Usage the role actually needs.",
+   "anchor": {
+    "section": "issuing-and-renewing-through-digicert-animated"
+   }
+  },
+  {
+   "id": "p13-04",
+   "topic": 13,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Who sets the rules for the X9 Financial PKI?",
+   "choices": [
+    "The CA/Browser Forum",
+    "ASC X9's certificate policy, with DigiCert operating the PKI",
+    "The IETF",
+    "Each browser's root program"
+   ],
+   "answer": 1,
+   "explanation": "X9 follows the ASC X9 certificate policy, and DigiCert operates the PKI. That is a different rule book from public web PKI, which follows the CA/Browser Forum Baseline Requirements and each browser's root program. The IETF does not set the X9 policy.",
+   "anchor": {
+    "section": "hierarchy-and-policy-differences",
+    "folds": [
+     "side-by-side-table-and-a-real-world-driver"
+    ]
+   }
+  },
+  {
+   "id": "p13-05",
+   "topic": 13,
+   "difficulty": "hard",
+   "type": "order",
+   "prompt": "Put the X9 issuance steps in order.",
+   "items": [
+    "Account enabled for X9 PKI for TLS",
+    "X9 organization validation",
+    "Domain control validation (DCV)",
+    "Generate key + CSR",
+    "Order / enroll",
+    "Cert issued (X9 ICA → X9 root)",
+    "Install cert; partners trust the X9 root + ICA",
+    "Renew before expiry"
+   ],
+   "explanation": "First the account is enabled for X9 PKI for TLS, then the organization is validated and domain control is proved. Only after that do you generate a key and CSR, place the order, install the certificate, and have partners trust the X9 root and issuing CA. Renewal has to happen before expiry, as with any other certificate.",
+   "anchor": {
+    "section": "issuing-and-renewing-through-digicert-animated"
+   }
+  },
+  {
+   "id": "p13-06",
+   "topic": 13,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "A production service rejects a certificate that worked in testing. Which certificate is the problem?",
+   "chain": [
+    {
+     "label": "Leaf: mq-uat.bank.example",
+     "detail": "Issued by the test (UAT) ICA"
+    },
+    {
+     "label": "X9 UAT ICA",
+     "detail": "Chains to the UAT root"
+    },
+    {
+     "label": "X9 UAT root",
+     "detail": "NOT in the production trust store, which has only the production root"
+    }
+   ],
+   "answer": 2,
+   "explanation": "A test (UAT) certificate was presented to production. Production's trust store has only the production root, so the UAT root is not trusted there. The fix is to use a production certificate, not to add the test root to production.",
+   "anchor": {
+    "section": "issuing-and-renewing-through-digicert-animated"
+   }
+  },
+  {
+   "id": "p14-01",
+   "topic": 14,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "On which side does ~/.ssh/authorized_keys live, and what does it hold?",
+   "choices": [
+    "On the CA: revoked certificates",
+    "On the server: private keys of users",
+    "On the server: public keys allowed to log in as that user",
+    "On the client: trusted server host keys"
+   ],
+   "answer": 2,
+   "explanation": "authorized_keys lives on the server and lists the public keys allowed to log in as that user. It does not hold private keys. known_hosts, on the client, is the list of trusted server host keys — that is the common mix-up.",
+   "anchor": {
+    "section": "files-to-know",
+    "folds": [
+     "file-table"
+    ]
+   }
+  },
+  {
+   "id": "p14-02",
+   "topic": 14,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "SSH user certificate: the user authenticated to the SSH CA. What happens next?",
+   "flow": "sshuser",
+   "pauseAfter": 1,
+   "choices": [
+    "CA signs your public key into a short-lived certificate",
+    "The server emails the user a password",
+    "The client edits known_hosts",
+    "Admin adds the key to authorized_keys on every server"
+   ],
+   "answer": 0,
+   "explanation": "The CA signs the user's public key into a short-lived certificate that carries principals and a validity window. The point of SSH certificates is that an admin does not have to add that key to authorized_keys on every server.",
+   "anchor": {
+    "section": "animated-login",
+    "folds": [
+     "go-deeper"
+    ]
+   }
+  },
+  {
+   "id": "p14-03",
+   "topic": 14,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "SSH user certificate: the client connected with key + certificate. What does the server check?",
+   "flow": "sshuser",
+   "pauseAfter": 3,
+   "choices": [
+    "That the user's password is correct",
+    "Check CA signature, principal, expiry and KRL",
+    "That the certificate chains to a public web root",
+    "That the key is in authorized_keys"
+   ],
+   "answer": 1,
+   "explanation": "The server trusts the CA public key listed in TrustedUserCAKeys, then checks the CA's signature, the principal, the validity window and the KRL. It does not expect an X.509 chain to a public web root, and with certificates it does not need the user's key to be in authorized_keys.",
+   "anchor": {
+    "section": "animated-login",
+    "folds": [
+     "go-deeper"
+    ]
+   }
+  },
+  {
+   "id": "p14-04",
+   "topic": 14,
+   "difficulty": "hard",
+   "type": "next",
+   "prompt": "SSH host certificate: the server has presented its host key and host certificate. What does the client look for?",
+   "flow": "sshhost",
+   "pauseAfter": 2,
+   "choices": [
+    "The server's authorized_keys file",
+    "A TOFU prompt asking the user to type yes",
+    "An X.509 chain to a public root",
+    "Client finds an @cert-authority line for the domain"
+   ],
+   "answer": 3,
+   "explanation": "The client looks in known_hosts for an @cert-authority line that trusts the host CA for that domain. That replaces the trust-on-first-use prompt asking the user to type yes. It does not look at the server's authorized_keys file, and OpenSSH host certificates do not chain to an X.509 public root.",
+   "anchor": {
+    "section": "animated-login",
+    "folds": [
+     "go-deeper"
+    ]
+   }
+  },
+  {
+   "id": "p14-05",
+   "topic": 14,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "OpenSSH certificates are X.509 certificates.",
+   "answer": false,
+   "explanation": "OpenSSH certificates are their own simpler format, with principals and a validity window. They do not chain to X.509 roots and are not X.509 certificates.",
+   "anchor": {
+    "section": "key-terms"
+   }
+  },
+  {
+   "id": "p14-06",
+   "topic": 14,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What is SSH key sprawl?",
+   "choices": [
+    "Uncontrolled spread of SSH keys across servers with no owner or inventory",
+    "Rotating keys too often",
+    "Using keys longer than 4096 bits",
+    "Running too many SSH daemons"
+   ],
+   "answer": 0,
+   "explanation": "SSH key sprawl is the uncontrolled spread of keys across servers, with no owner or inventory — often years of copy-and-paste, including keys left behind when people leave. It is not about rotating too often, using long keys, or running many sshd processes. The fix is discovery, ownership and short-lived certificates.",
+   "anchor": {
+    "section": "key-sprawl-why-it-matters",
+    "folds": [
+     "why-and-what-to-do"
+    ]
+   }
+  },
+  {
+   "id": "p15-01",
+   "topic": 15,
+   "difficulty": "easy",
+   "type": "order",
+   "prompt": "Put the SSH key lifecycle in order.",
+   "items": [
+    "Generate",
+    "Distribute",
+    "Use",
+    "Rotate",
+    "Revoke",
+    "Retire"
+   ],
+   "explanation": "An SSH key is generated, distributed, used, rotated, revoked and then retired. Certificates change the middle of that loop by expiring on their own, so rotation happens automatically when a new short-lived certificate is issued. Revoke still matters if a key or certificate must be blocked before it expires.",
+   "anchor": {
+    "section": "the-ssh-key-lifecycle",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p15-02",
+   "topic": 15,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put a safe SSH key rotation in order.",
+   "items": [
+    "Generate the new key pair",
+    "Add the NEW public key alongside the old one",
+    "Test login with the new key",
+    "Switch all callers to the new key",
+    "Remove the OLD public key everywhere",
+    "Verify: old key fails, inventory updated"
+   ],
+   "explanation": "A safe rotation adds the new public key beside the old one, tests it, switches every caller, then removes the old key and updates the inventory. The overlap avoids lockouts. Skipping the removal of the old key is the step that most often gets missed, and it is how sprawl grows.",
+   "anchor": {
+    "section": "rotation-revocation-and-ssh-certificates",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p15-03",
+   "topic": 15,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "How do you block an SSH user certificate before it expires?",
+   "choices": [
+    "Delete the user's known_hosts file",
+    "Add it (by serial or key ID) to a KRL referenced by RevokedKeys",
+    "Change the server's host key",
+    "Wait — certificates can't be revoked"
+   ],
+   "answer": 1,
+   "explanation": "To block an SSH user certificate before it expires, add it (by serial or key ID) to a KRL and point sshd at that file with RevokedKeys (ssh-keygen -k builds or updates the KRL). Certificates can be revoked; waiting for expiry is not the only option. Deleting known_hosts or changing the host key does not revoke a user certificate.",
+   "anchor": {
+    "section": "rotation-revocation-and-ssh-certificates",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p15-04",
+   "topic": 15,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What is OpenSSH's default key type for ssh-keygen since 9.5?",
+   "choices": [
+    "Ed25519",
+    "RSA 2048",
+    "DSA",
+    "ECDSA P-521"
+   ],
+   "answer": 0,
+   "explanation": "Since OpenSSH 9.5, ssh-keygen defaults to Ed25519: the keys are small, fast and have deterministic signatures. RSA was the old default, DSA is disabled in modern OpenSSH, and ECDSA P-521 is allowed but is not the default.",
+   "anchor": {
+    "section": "key-types-ed25519-ecdsa-rsa-and-hardware-keys"
+   }
+  },
+  {
+   "id": "p15-05",
+   "topic": 15,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Since OpenSSH 10.0, the default key exchange is the hybrid post-quantum mlkem768x25519-sha256.",
+   "answer": true,
+   "explanation": "OpenSSH 10.0 made the hybrid post-quantum key exchange mlkem768x25519-sha256 the default, so new SSH sessions get harvest-now protection automatically. The remaining risk is mostly older servers and network gear that have not been upgraded.",
+   "anchor": {
+    "section": "post-quantum-ssh",
+    "folds": [
+     "how-to-check-a-connection"
+    ]
+   }
+  },
+  {
+   "id": "p15-06",
+   "topic": 15,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What is an orphaned SSH key?",
+   "choices": [
+    "A host key that changed",
+    "A key with no passphrase",
+    "A key generated on a laptop",
+    "A key still trusted somewhere whose owner is gone or unknown"
+   ],
+   "answer": 3,
+   "explanation": "An orphaned SSH key is still trusted somewhere (for example in authorized_keys) even though its owner has left or is unknown. It is not simply a key without a passphrase, a host key that changed, or a key generated on a laptop. Discovery scans authorized_keys, matches fingerprints to owners and removes the orphans.",
+   "anchor": {
+    "section": "key-sprawl-and-orphaned-keys",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p16-01",
+   "topic": 16,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each NIST post-quantum standard to its job.",
+   "pairs": [
+    [
+     "ML-KEM (FIPS 203)",
+     "Key establishment (formerly Kyber)"
+    ],
+    [
+     "ML-DSA (FIPS 204)",
+     "Lattice-based signatures (formerly Dilithium)"
+    ],
+    [
+     "SLH-DSA (FIPS 205)",
+     "Stateless hash-based signatures (formerly SPHINCS+)"
+    ]
+   ],
+   "explanation": "NIST published all three on 13 August 2024. ML-KEM (FIPS 203, formerly Kyber) is for key establishment; ML-DSA (FIPS 204, formerly Dilithium) is the lattice signature scheme; SLH-DSA (FIPS 205, formerly SPHINCS+) is the stateless hash-based signature scheme. The jobs are not interchangeable: a KEM does not sign, and a signature scheme does not encapsulate a key.",
+   "anchor": {
+    "section": "the-nist-post-quantum-standards",
+    "folds": [
+     "status-table-fips-203-to-207"
+    ]
+   }
+  },
+  {
+   "id": "p16-02",
+   "topic": 16,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why does key exchange move to post-quantum before certificates do?",
+   "choices": [
+    "Recorded traffic can be decrypted later (harvest now, decrypt later); a forged signature only matters in real time",
+    "Certificates are already quantum-safe",
+    "Browsers forbid post-quantum certificates",
+    "Key exchange is easier to standardize than signatures"
+   ],
+   "answer": 0,
+   "explanation": "Recorded traffic can be decrypted later (harvest now, decrypt later), so key exchange has to move first. A forged signature only matters at the moment it is checked, so most certificates can switch later. The exceptions are long-lived trust anchors such as roots, firmware and code signing. Certificates are not already quantum-safe, and browsers have not forbidden post-quantum certificates.",
+   "anchor": {
+    "section": "harvest-now-decrypt-later",
+    "folds": [
+     "how-it-works",
+     "why-signatures-are-different"
+    ]
+   }
+  },
+  {
+   "id": "p16-03",
+   "topic": 16,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What security does the hybrid TLS group X25519MLKEM768 give you?",
+   "choices": [
+    "Faster handshakes than plain X25519",
+    "A post-quantum certificate signature",
+    "The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken",
+    "The connection is secure only if both X25519 and ML-KEM-768 remain unbroken"
+   ],
+   "answer": 2,
+   "explanation": "Both secrets are combined in the key schedule, so an attacker must break both algorithms; the connection stays secure if at least one of them still holds. The opposite wording — 'only if both remain unbroken' — is the common misreading. Only the key exchange is post-quantum; the certificate is still RSA or ECDSA, and the handshake is not faster than plain X25519.",
+   "anchor": {
+    "section": "hybrid-key-exchange-already-on-in-your-browser",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p16-04",
+   "topic": 16,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Under NIST IR 8547, RSA and ECC are deprecated after 2030 and disallowed after 2035.",
+   "answer": true,
+   "explanation": "NIST IR 8547 marks RSA and elliptic-curve cryptography as deprecated after 2030 and disallowed after 2035. Deprecated means use only with a documented risk decision; disallowed means not approved for that purpose at all. Deprecated is not the same as banned immediately in 2030.",
+   "anchor": {
+    "section": "timelines-nist-ir-8547-and-nsa-cnsa-2-0",
+    "folds": [
+     "date-by-date-table"
+    ]
+   }
+  },
+  {
+   "id": "p16-05",
+   "topic": 16,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What is the biggest operational danger with stateful hash-based signing keys (LMS and XMSS)?",
+   "choices": [
+    "Signatures are too small to verify",
+    "Reusing a one-time leaf, for example after restoring a backup or cloning a VM",
+    "They cannot be used in an HSM",
+    "Keys expire after 47 days"
+   ],
+   "answer": 1,
+   "explanation": "These schemes are stateful: each one-time leaf in the tree may be used to sign only once. Restoring a backup or cloning a virtual machine can replay a leaf and make a forged signature possible. Keep the keys in an HSM that enforces the counter, and never restore the signer from backup. The signatures are not too small, the keys can be used in an HSM, and they do not expire after 47 days.",
+   "anchor": {
+    "section": "stateful-hash-based-signatures-lms-and-xmss",
+    "folds": [
+     "how-it-works",
+     "edge-cases",
+     "operational-rules"
+    ]
+   }
+  },
+  {
+   "id": "p16-06",
+   "topic": 16,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "How do Merkle Tree Certificates shrink the post-quantum handshake?",
+   "choices": [
+    "The CA signs only a tree head; each certificate is an entry plus a short inclusion proof",
+    "They drop signatures entirely and rely on DNS",
+    "They compress ML-DSA keys to 64 bytes",
+    "They reuse the root's signature for every site"
+   ],
+   "answer": 0,
+   "explanation": "The CA signs the head of a Merkle tree, not every certificate separately. Each certificate is a leaf plus a short inclusion proof, which keeps the handshake small (in the usual mode, under 1 KB of proof plus one public key and one handshake signature). The CA does not reuse a single root signature as if every site shared one certificate, and it does not drop signatures or shrink ML-DSA keys to 64 bytes.",
+   "anchor": {
+    "section": "merkle-tree-certificates-mtc",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p17-01",
+   "topic": 17,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What does crypto agility mean?",
+   "choices": [
+    "Rotating passwords monthly",
+    "Buying certificates from many CAs",
+    "Using the newest algorithm everywhere immediately",
+    "Being able to swap algorithms, key sizes or CAs quickly without redesigning systems"
+   ],
+   "answer": 3,
+   "explanation": "Crypto agility is the ability to swap algorithms, key sizes or CAs quickly, without redesigning the system. It is not the same as buying from many CAs, rotating passwords, or rushing the newest algorithm everywhere at once. You cannot swap what you cannot find, so an inventory is the first step.",
+   "anchor": {
+    "section": "what-crypto-agility-means",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p17-02",
+   "topic": 17,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What is a CBOM?",
+   "choices": [
+    "A certificate bundle for browsers",
+    "A machine-readable inventory of cryptographic assets (CycloneDX 1.6+)",
+    "A type of CA hierarchy",
+    "A key escrow service"
+   ],
+   "answer": 1,
+   "explanation": "A CBOM is a Cryptographic Bill of Materials: a machine-readable inventory (CycloneDX 1.6 or later) of what cryptography is used where, who owns it and what it protects. It is not a certificate bundle, a CA hierarchy or a key escrow service.",
+   "anchor": {
+    "section": "building-a-cryptographic-inventory-cbom",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p17-03",
+   "topic": 17,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the phased PQC playbook in order.",
+   "items": [
+    "Govern",
+    "Discover",
+    "Prioritize",
+    "Automate",
+    "Hybrid key exchange",
+    "PQ PKI pilot",
+    "Migrate & retire"
+   ],
+   "explanation": "The playbook starts with Govern and Discover, then Prioritize and Automate, then hybrid key exchange, a post-quantum PKI pilot, and finally Migrate and retire. The phases overlap on purpose, but governance and inventory come first — you should not start a migration before you know what you have.",
+   "anchor": {
+    "section": "a-phased-pqc-playbook"
+   }
+  },
+  {
+   "id": "p17-04",
+   "topic": 17,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "With 47-day maximum lifetimes, roughly how many times a year does each public certificate need replacing at minimum?",
+   "choices": [
+    "About 8",
+    "About 4",
+    "About 2",
+    "About 47"
+   ],
+   "answer": 0,
+   "explanation": "365 ÷ 47 is about 7.8, so each public certificate needs replacing at least about eight times a year, and real renewals happen before expiry, so in practice more. That is why manual renewal stops scaling. It is not four, two, or once for every day of lifetime.",
+   "anchor": {
+    "section": "the-road-to-47-days",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p17-05",
+   "topic": 17,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "Automating issuance, renewal and deployment is a prerequisite for both 47-day certificates and a post-quantum algorithm swap.",
+   "answer": true,
+   "explanation": "Both 47-day public certificates and a post-quantum algorithm swap depend on automated issuance, renewal and deployment. If those are already automatic, swapping an algorithm is a configuration change rather than an emergency.",
+   "anchor": {
+    "section": "automation-is-the-prerequisite",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p17-06",
+   "topic": 17,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "By Mosca's theorem, which system should usually be migrated first?",
+   "choices": [
+    "One protecting data that must stay secret for 20+ years, with a long migration",
+    "A test server with no sensitive data",
+    "Systems already on hybrid ML-KEM",
+    "Short-lived public web certificates"
+   ],
+   "answer": 0,
+   "explanation": "Mosca's theorem says that if the years data must stay secret (x) plus the years the migration will take (y) is greater than the years until a quantum computer arrives (z), that data is already at risk. Systems with a long secrecy need and a long migration cross that line first, so they go first. A test server with no sensitive data, or systems already on hybrid ML-KEM, can wait; short-lived public web certificates are easier to replace later.",
+   "anchor": {
+    "section": "prioritizing-mosca-s-theorem",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p18-01",
+   "topic": 18,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each acronym to its meaning.",
+   "pairs": [
+    [
+     "CSR",
+     "Certificate Signing Request"
+    ],
+    [
+     "OCSP",
+     "Online Certificate Status Protocol"
+    ],
+    [
+     "CRL",
+     "Certificate Revocation List"
+    ],
+    [
+     "SAN",
+     "Subject Alternative Name"
+    ],
+    [
+     "EKU",
+     "Extended Key Usage"
+    ]
+   ],
+   "explanation": "These are the core PKI expansions used in the lessons: CSR, OCSP, CRL, SAN and EKU. The glossary has more if you need to look one up.",
+   "anchor": {
+    "section": "search-the-glossary"
+   }
+  },
+  {
+   "id": "p18-02",
+   "topic": 18,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each acronym to its meaning.",
+   "pairs": [
+    [
+     "ACME",
+     "Automatic Certificate Management Environment"
+    ],
+    [
+     "CAA",
+     "Certification Authority Authorization"
+    ],
+    [
+     "SCT",
+     "Signed Certificate Timestamp"
+    ],
+    [
+     "HSM",
+     "Hardware Security Module"
+    ],
+    [
+     "CBOM",
+     "Cryptographic Bill of Materials"
+    ]
+   ],
+   "explanation": "These are the automation, issuance-control, transparency and inventory expansions used in the lessons: ACME, CAA, SCT, HSM and CBOM.",
+   "anchor": {
+    "section": "search-the-glossary"
+   }
+  },
+  {
+   "id": "p18-03",
+   "topic": 18,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each acronym to its meaning.",
+   "pairs": [
+    [
+     "ADCS",
+     "Active Directory Certificate Services"
+    ],
+    [
+     "NDES",
+     "Network Device Enrollment Service"
+    ],
+    [
+     "SCEP",
+     "Simple Certificate Enrollment Protocol"
+    ],
+    [
+     "EST",
+     "Enrollment over Secure Transport"
+    ],
+    [
+     "KRL",
+     "Key Revocation List (OpenSSH)"
+    ]
+   ],
+   "explanation": "These are the enterprise enrollment and OpenSSH revocation expansions used in the lessons: ADCS, NDES, SCEP, EST and KRL. KRL here is the OpenSSH key revocation list, not an X.509 CRL.",
+   "anchor": {
+    "section": "search-the-glossary"
+   }
+  },
+  {
+   "id": "p18-04",
+   "topic": 18,
+   "difficulty": "hard",
+   "type": "match",
+   "prompt": "Match each acronym to its meaning.",
+   "pairs": [
+    [
+     "CRQC",
+     "Cryptographically Relevant Quantum Computer"
+    ],
+    [
+     "HNDL",
+     "Harvest now, decrypt later"
+    ],
+    [
+     "MPIC",
+     "Multi-Perspective Issuance Corroboration"
+    ],
+    [
+     "PFS",
+     "Perfect forward secrecy"
+    ],
+    [
+     "KEM",
+     "Key Encapsulation Mechanism"
+    ]
+   ],
+   "explanation": "These are the quantum, validation and key-exchange expansions used in the lessons: CRQC, HNDL, MPIC, PFS and KEM.",
+   "anchor": {
+    "section": "search-the-glossary"
+   }
+  },
+  {
+   "id": "p18-05",
+   "topic": 18,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "In plain English, what does \"harvest now, decrypt later\" (HNDL) mean?",
+   "choices": [
+    "Deleting expired certificates in bulk",
+    "Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists",
+    "Renewing every certificate the moment it is issued",
+    "Downloading a revocation list before every connection"
+   ],
+   "answer": 1,
+   "explanation": "HNDL is an attacker recording encrypted traffic now and waiting until a quantum computer can break the key exchange. That is why key exchange moves to post-quantum algorithms first. It has nothing to do with deleting certificates, renewing early or checking revocation.",
+   "anchor": {
+    "section": "search-the-glossary"
+   }
+  },
+  {
+   "id": "p18-06",
+   "topic": 18,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What does SNI (Server Name Indication) let a TLS client do?",
+   "choices": [
+    "Prove that it holds the private key",
+    "Tell the server which hostname it wants, so one IP address can serve many certificates",
+    "Check whether a certificate has been revoked",
+    "Ask a CA for a new certificate"
+   ],
+   "answer": 1,
+   "explanation": "SNI is a field in the TLS handshake where the client names the host it is trying to reach. The server uses it to pick the right certificate when many sites share one IP address. Proving possession of the private key is the job of the server's CertificateVerify signature, revocation checks use a CRL or OCSP, and certificate requests go to a CA as a CSR.",
+   "anchor": {
+    "section": "search-the-glossary"
+   }
+  }
+ ]
+}
