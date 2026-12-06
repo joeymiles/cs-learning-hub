@@ -67,7 +67,7 @@ The quickest a question can leave is day 1 (wrong), day 2 (box 1 → 2), day 5 (
 
 ### Adding questions
 
-Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-NN`: the lesson number, then a running number with no gaps), a `topic` (1–20), a `difficulty`, a `type`, an `explanation`, and an `anchor` (`section` id plus an optional `folds` chain) pointing into the lesson. The validator is part of the build tools, which are kept separately (see below), so edit this file carefully: every answer index must exist, and an anchor must name a real lesson section.
+Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-NN`: the lesson number, then a running number with no gaps), a `topic` (1–20), a `difficulty`, a `type`, an `explanation`, and an `anchor` (`section` id plus an optional `folds` chain) pointing into the lesson. After an edit, run `python tooling\validate_questions.py` from the app folder: it checks that every answer index exists and that each anchor names a real lesson section.
 
 ## Uninstall
 
@@ -92,14 +92,16 @@ app\server.py                  local server (Python standard library)
 app\VERSION, app\CSLH-APP-ROOT.txt
 app\static\                    index.html, app.js (prebuilt), app.css, icon.ico, icon.png
 app\content\questions.json     question bank
+app-src\                       lesson and app source (TypeScript): kit, shell, lessons
+tooling\                       build script, question validator, tests (run `npm ci` here before building)
 data\                          created on first run (your history, logs)
 ```
 
-Source and build tools are kept separately, so they are not in this copy. This folder holds only what the app needs to run. Lesson text can't be rebuilt from here, but the questions can still be edited.
+The app runs from `app\` alone: `app-src\` and `tooling\` are only needed to change lessons or rebuild. **Uninstall…** removes the whole folder, source included, so keep the Git copy if you want the source.
 
-## Rebuilding (source copy only)
+## Rebuilding
 
-In the source copy, `bash tooling/build.sh` runs a TypeScript check, bundles `app/static/app.js` with esbuild (React included), and validates the question bank. Node.js is needed to build, not to run the app. The shipped app needs only Python 3.9+ (standard library) and Microsoft Edge.
+Node.js is needed to build, not to run the app. Once, in `tooling\`, run `npm ci` to install the build tools (they go in `tooling\node_modules\`, which is not in Git). Then, from the app folder, `bash tooling/build.sh` runs a TypeScript check, bundles `app/static/app.js` with esbuild (React included), and validates the question bank. On Windows run it from Git Bash; the last step calls `python3`, so if that name isn't on your PATH, run `python tooling\validate_questions.py` yourself. The tests in `tooling\` were written on Linux, and `e2e.mjs` still expects the 1.2.0 top bar.
 
 ## Local-app standards this app follows
 
