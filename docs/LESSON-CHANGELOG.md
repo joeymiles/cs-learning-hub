@@ -3,6 +3,10 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 6 Dec 2026 · version 1.2.2: mind map zoom shows every keyword
+
+- **Mind map:** the zoomed view of a branch was a fixed height that fits six keywords, so HSMs (eight) and PQC & MTC (seven) lost their last rows. The view now grows with the number of keywords.
+
 ## 5 Dec 2026 · version 1.2.1: visual tidy-up (no lesson text or question changes)
 
 - **Sidebar:** lessons sit inside their level behind a thin guide line, with plain numerals instead of grey squares. The pushpin is gone. The level holding the lesson on screen opens by itself (still nothing is remembered between launches).

@@ -327,7 +327,8 @@ function FocusView({ i, p, onOpen }: { i: number; p: number; onOpen: () => void 
   const t = useGrokTheme();
   const b = BRANCHES[i];
   const col = t.dataviz.categorical[i % t.dataviz.categorical.length];
-  const FW = 1400, FH = 820, ox = 230, oy = FH / 2;
+  // Rows are 125 apart starting at y = 90; the canvas grows so a branch with more than six keywords is not cut off.
+  const FW = 1400, FH = Math.max(820, 180 + (b.leaves.length - 1) * 125), ox = 230, oy = FH / 2;
   const e = ease(p);
   return (
     <svg viewBox={`0 0 ${FW} ${FH}`} width="100%" style={{ display: "block", opacity: 0.3 + 0.7 * e }}>

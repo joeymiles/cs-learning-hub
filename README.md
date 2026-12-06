@@ -4,7 +4,7 @@
 
 ![CS Learning Hub home screen: lesson levels in the sidebar, the PKI mind map entry and quiz practice tiles](docs/screenshot.png)
 
-Version: see `app/VERSION` (1.2.1).
+Version: see `app/VERSION` (1.2.2).
 
 ## Web version
 
