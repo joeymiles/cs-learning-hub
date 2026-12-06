@@ -149,3 +149,13 @@ select.kit-field option { background:var(--bg); color:var(--ink); }
 /* pinned glossary */
 .side-item.pinned { font-weight:560; }
 .side-pin { display:inline-grid; place-items:center; width:22px; flex:0 0 22px; font-size:13px; }
+/* 1.2.0: collapsible Lessons section and level groups in the sidebar (in-session only, start collapsed) */
+.side-toggle { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:6px; width:100%; cursor:pointer; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); padding:14px 10px 4px; }
+.side-toggle:hover { color:var(--ink); }
+.side-caret { display:inline-block; width:12px; color:var(--ink3); font-size:11px; }
+.side-level-toggle { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:6px; width:100%; cursor:pointer; padding:6px 10px; border-radius:8px; font-size:13.5px; font-weight:600; color:var(--ink); }
+.side-level-toggle:hover { background:var(--fill); }
+.side-level-toggle:focus-visible, .side-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.side-level-toggle.has-cur { color:var(--accent); }
+.side-range { margin-left:auto; font-weight:400; font-size:12px; color:var(--ink3); }
+.side-level .side-item.lesson { padding-left:18px; }

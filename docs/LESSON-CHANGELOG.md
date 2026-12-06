@@ -1,7 +1,23 @@
 # CS Learning Hub · lesson changelog
 
-Source: the 17 original PKI study Pages (an 18th, HSMs, was added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
+Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
+
+## 5 Dec 2026 · version 1.2.0: Java and EJBCA lessons, turducken certificates, levels, shuffled quizzes
+
+**New order (20 lessons).** Two lessons were added and later lessons moved down. New number = old number:
+1–9 unchanged · **10 Java and cryptography = new** · 11 Lifecycle = 10 · 12 Revocation = 11 · 13 Automation & ACME = 12 · **14 EJBCA = new** · 15 X9 = 13 · 16 SSH keys = 14 · 17 SSH lifecycle = 15 · 18 PQC & MTC = 16 · 19 Crypto agility = 17 · 20 Glossary = 18.
+Titles, "PKI n" cross-references, Related pages, the mind map, the Learning Hub and the study Pages all use the new numbers.
+
+- **New lesson 10 · Java and cryptography: JCA, JCE, keystores** (ported from its Page): providers and engine classes, where the JCA/JCE names come from (JDK 9 and later), keystores and truststores, `cacerts` and `keytool`, and renewing a certificate in a Java keystore. Animations: provider lookup, the truststore demo and the renewal step player.
+- **New lesson 14 · EJBCA: an open-source CA platform** (ported from its Page, concepts only, no lab): CA, RA and VA, the two profiles, Community vs Enterprise, enrolment protocols, HSMs, SignServer, EJBCA next to ADCS, post-quantum readiness. Animations: issuance step player with a protocol switch, edition toggle, protocol chooser and the ADCS comparison.
+- **Lesson 18 (PQC & MTC): new section "Embedded Alternate Issuer Certificates (“turducken”)"** with three animations (peel the certificate for old, upgraded and classical-roots-removed clients; the downgrade race; issue, use and retire step player) and drill-down folds on the downgrade problem, how it is packed, and why it is temporary. Sources and key terms added.
+- **Mind map:** new Java crypto and EJBCA branches; a turducken leaf on PQC & MTC.
+- **Glossary (lesson 20):** new terms Bouncy Castle, cacerts, Certificate profile, Downgrade attack, EJBCA, End entity, End entity profile, Engine class, Keystore / truststore, keytool, LAMPS / PLANTS, PQOOC, Provider, SignServer, SunPKCS11, Turducken, VA. Page links follow the new numbers; JCE / JCA, JKS, RA, SCEP, EST, CMP, MTC and SCT also link to the new lessons.
+- **Lessons grouped by level** in the sidebar and on Home: Beginner 1–7, Intermediate 8–14, Advanced 15–19 (the glossary stays pinned on its own). The whole Lessons section and each group collapse and expand; every group starts collapsed each time the app opens and nothing is remembered between launches. The level mapping lives in one place (`LEVELS` in `app-src/shell/registry.ts`).
+- **Quiz shuffling:** every quiz start and every retake uses a new random question order and never repeats the exact order of the attempt before (2+ questions). Multiple-choice options, match terms and match meanings are shuffled; an order question never starts already in the correct order. Scoring, History, the missed deck and the first-answer rule stay keyed by question id and original option index. Tests: `tooling/test_shuffle.mjs` and the end-to-end run.
+- **Questions:** 14 new (Java 5, EJBCA 4, turducken 5), 126 in all. Ids of lessons that moved follow the new numbers; on first start, version 1.2.0 renames ids in saved history, the missed deck and the mastered list (plus "Lesson N ·" quiz labels and lesson filters) with `app/content/qid-map-v3.json`, after `qid-map-v2.json` if an older history still needs it. It runs once, in one transaction.
+- **Home:** 8-day learning path covering lessons 1–20.
 
 ## 5 Dec 2026 · version 1.1.1: Try again only after a wrong answer, drag hint spacing
 

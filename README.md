@@ -1,8 +1,8 @@
 # CS Learning Hub
 
-**Cryptographic Services Learning Hub** is a local, offline study app for PKI and certificate lifecycle management. It has 18 animated lessons (ordered for newcomers: crypto basics first, the acronym glossary last and pinned in the sidebar), a clickable mind map, and a quiz with history and a spaced-repetition "missed" deck.
+**Cryptographic Services Learning Hub** is a local, offline study app for PKI and certificate lifecycle management. It has 20 animated lessons (ordered for newcomers: crypto basics first, the acronym glossary last and pinned in the sidebar; the sidebar and Home group lessons 1–19 by level: Beginner 1–7, Intermediate 8–14, Advanced 15–19, every group collapsed when the app opens), a clickable mind map, and a quiz with history and a spaced-repetition "missed" deck.
 
-Version: see `app/VERSION` (1.1.1).
+Version: see `app/VERSION` (1.2.0).
 
 ## What you need on Windows
 
@@ -46,7 +46,7 @@ Everything the app writes goes in **`data\`** inside the app folder:
 
 ## Quiz and the missed deck
 
-- 112 questions cover all 18 lessons (five to ten per lesson). Formats: multiple choice, true/false, what-happens-next (an animated flow pauses before the next step), find the broken chain link, match the acronym, and put the steps in order.
+- 126 questions cover all 20 lessons (four to eleven per lesson). Every quiz start and every retake uses a new random question order (never the same order as the attempt before), answer options and match terms are shuffled, and an order question never starts already solved; scores, History and the missed deck are kept by question id. Formats: multiple choice, true/false, what-happens-next (an animated flow pauses before the next step), find the broken chain link, match the acronym, and put the steps in order.
 - Every answer shows an explanation and an **Open lesson** link to the exact section and fold.
 - **Put in order** questions: drag a row (mouse) or its ⠿ handle (touch) to a new place; a line shows where it will drop. The ↑ ↓ buttons, and the arrow keys on a focused handle, still work.
 - **Try again**: shown only after a wrong answer. It resets that question so you can pick or order it again. It is hidden when the answer is correct, including after a successful practice retry. Only your **first** answer counts toward the score, History and the missed deck; retries are marked "practice retry".
@@ -67,7 +67,7 @@ The quickest a question can leave is day 1 (wrong), day 2 (box 1 → 2), day 5 (
 
 ### Adding questions
 
-Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-NN`: the lesson number, then a running number with no gaps), a `topic` (1–18), a `difficulty`, a `type`, an `explanation`, and an `anchor` (`section` id plus an optional `folds` chain) pointing into the lesson. The validator is part of the build tools, which are kept separately (see below), so edit this file carefully: every answer index must exist, and an anchor must name a real lesson section.
+Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-NN`: the lesson number, then a running number with no gaps), a `topic` (1–20), a `difficulty`, a `type`, an `explanation`, and an `anchor` (`section` id plus an optional `folds` chain) pointing into the lesson. The validator is part of the build tools, which are kept separately (see below), so edit this file carefully: every answer index must exist, and an anchor must name a real lesson section.
 
 ## Uninstall
 

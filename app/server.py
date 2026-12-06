@@ -122,8 +122,11 @@ def db() -> sqlite3.Connection:
     return con
 
 
-QID_SCHEME = 2                                   # 2 = lesson order from 2026-12-05 (18 lessons, HSM is lesson 9)
-QID_MAP_FILE = CONTENT_DIR / "qid-map-v2.json"
+QID_SCHEME = 3                                   # 3 = lesson order from 2026-12-05 v1.2.0 (20 lessons: Java 10, EJBCA 14)
+# Each step renames ids from the previous scheme. Steps run in order, once, inside one transaction.
+QID_STEPS = [(2, CONTENT_DIR / "qid-map-v2.json"),   # 2 = 18 lessons, HSM is lesson 9 (2026-12-05 phase 2)
+             (3, CONTENT_DIR / "qid-map-v3.json")]
+QID_MAP_FILE = QID_STEPS[-1][1]
 
 
 def init_db() -> dict:
@@ -137,55 +140,68 @@ def init_db() -> dict:
         return migrate_qids(con, fresh=not existed)
 
 
-def migrate_qids(con: sqlite3.Connection, fresh: bool = False) -> dict:
-    """Rename question ids in history, the missed deck and the mastered list from the old lesson
-    order to the new one. Runs once (settings.qid_scheme marks it done), in one transaction, so
-    history is either fully renamed or left untouched. Ids not in the map are left as they are."""
-    row = con.execute("SELECT value FROM settings WHERE key='qid_scheme'").fetchone()
-    if row is not None and int(json.loads(row["value"])) >= QID_SCHEME:
-        return {"status": "already-current", "scheme": int(json.loads(row["value"]))}
-    if fresh:
-        con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('qid_scheme', ?)", (json.dumps(QID_SCHEME),))
-        return {"status": "fresh", "scheme": QID_SCHEME}
-    spec = json.loads(QID_MAP_FILE.read_text(encoding="utf-8"))
+def _apply_qid_step(con: sqlite3.Connection, spec: dict) -> dict:
     qmap: dict = spec["map"]
     tmap = {int(k): int(v) for k, v in spec["topics"].items()}
     rows = {}
+    for table in ("attempt_items", "deck", "graduated"):
+        n = 0
+        # two passes through a temporary prefix: old and new ids overlap (p10-01 exists in both
+        # schemes) and deck.qid is a primary key, so a direct rename could collide.
+        for old, new in qmap.items():
+            n += con.execute(f"UPDATE {table} SET qid=? WHERE qid=?", ("~" + new, old)).rowcount
+        con.execute(f"UPDATE {table} SET qid=substr(qid, 2) WHERE qid LIKE '~%'")
+        rows[table] = n
+    n_att = 0
+    for a in con.execute("SELECT id, label, filters FROM attempts").fetchall():
+        label, filters = a["label"], a["filters"]
+        try:
+            f = json.loads(filters)
+        except ValueError:
+            f = None
+        changed = False
+        if isinstance(f, dict) and isinstance(f.get("topic"), int) and f["topic"] in tmap:
+            f["topic"] = tmap[f["topic"]]; filters = json.dumps(f); changed = True
+        m = re.search(r"(^|· )Lesson (\d+) · ", label)
+        if m and int(m.group(2)) in tmap:
+            label = label[:m.start(2)] + str(tmap[int(m.group(2))]) + label[m.end(2):]; changed = True
+        if changed:
+            con.execute("UPDATE attempts SET label=?, filters=? WHERE id=?", (label, filters, a["id"]))
+            n_att += 1
+    rows["attempts"] = n_att
+    return rows
+
+
+def migrate_qids(con: sqlite3.Connection, fresh: bool = False) -> dict:
+    """Rename question ids in history, the missed deck and the mastered list from older lesson
+    orders to the current one, one scheme step at a time (v2, then v3). Runs once per step
+    (settings.qid_scheme records the scheme reached), in one transaction, so history is either
+    fully renamed or left untouched. Ids not in a map are left as they are."""
+    row = con.execute("SELECT value FROM settings WHERE key='qid_scheme'").fetchone()
+    cur = int(json.loads(row["value"])) if row is not None else 1
+    if cur >= QID_SCHEME:
+        return {"status": "already-current", "scheme": cur}
+    if fresh:
+        con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('qid_scheme', ?)", (json.dumps(QID_SCHEME),))
+        return {"status": "fresh", "scheme": QID_SCHEME}
+    steps = [(s, json.loads(f.read_text(encoding="utf-8"))) for s, f in QID_STEPS if s > cur]
+    done = []
     try:
         con.execute("SAVEPOINT qid_migration")
-        for table in ("attempt_items", "deck", "graduated"):
-            n = 0
-            # two passes through a temporary prefix: old and new ids overlap (p01-01 exists in both
-            # schemes) and deck.qid is a primary key, so a direct rename could collide.
-            for old, new in qmap.items():
-                n += con.execute(f"UPDATE {table} SET qid=? WHERE qid=?", ("~" + new, old)).rowcount
-            con.execute(f"UPDATE {table} SET qid=substr(qid, 2) WHERE qid LIKE '~%'")
-            rows[table] = n
-        n_att = 0
-        for a in con.execute("SELECT id, label, filters FROM attempts").fetchall():
-            label, filters = a["label"], a["filters"]
-            try:
-                f = json.loads(filters)
-            except ValueError:
-                f = None
-            changed = False
-            if isinstance(f, dict) and isinstance(f.get("topic"), int) and f["topic"] in tmap:
-                f["topic"] = tmap[f["topic"]]; filters = json.dumps(f); changed = True
-            m = re.match(r"Lesson (\d+) · ", label)
-            if m and int(m.group(1)) in tmap:
-                label = f"Lesson {tmap[int(m.group(1))]} · " + label[m.end():]; changed = True
-            if changed:
-                con.execute("UPDATE attempts SET label=?, filters=? WHERE id=?", (label, filters, a["id"]))
-                n_att += 1
-        rows["attempts"] = n_att
-        result = {"status": "migrated", "scheme": QID_SCHEME, "at": now_iso(), "rows": rows}
+        for scheme, spec in steps:
+            done.append({"scheme": scheme, "rows": _apply_qid_step(con, spec)})
+        rows: dict = {}                              # row updates summed over the steps
+        for d in done:
+            for k, v in d["rows"].items():
+                rows[k] = rows.get(k, 0) + v
+        result = {"status": "migrated", "from": cur, "scheme": QID_SCHEME, "at": now_iso(), "rows": rows, "steps": done}
         con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('qid_migration', ?)", (json.dumps(result),))
         con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('qid_scheme', ?)", (json.dumps(QID_SCHEME),))
         con.execute("RELEASE qid_migration")
     except Exception:
         con.execute("ROLLBACK TO qid_migration"); con.execute("RELEASE qid_migration")
         raise
-    log.info("question ids migrated to scheme %s: %s", QID_SCHEME, rows)
+    log.info("question ids migrated from scheme %s to %s: %s", cur, QID_SCHEME, done)
     return result
 
 
