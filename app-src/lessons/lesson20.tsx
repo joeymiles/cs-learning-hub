@@ -155,7 +155,7 @@ function Entry({ e }: { e: E }) {
           {e.d && <div style={{ color: t.text.secondary }}>{e.d}</div>}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {e.p.map(n => (
-              <a key={n} href={P + PAGES[n].id} style={{ textDecoration: "none", padding: "3px 10px", borderRadius: 999, background: t.fill.accentSubtle, color: t.text.accent, fontSize: 13 }}>{`PKI ${n} · ${PAGES[n].t}`}</a>
+              <a key={n} href={P + PAGES[n].id} style={{ textDecoration: "none", padding: "3px 10px", borderRadius: 999, background: t.fill.accentSubtle, color: t.text.accent, fontSize: 13 }}>{`CS ${n} · ${PAGES[n].t}`}</a>
             ))}
           </div>
         </div>
@@ -204,7 +204,7 @@ export default function Glossary() {
   const filtered = sorted.filter(e => (cat === "All" || e.c === cat) && (!letter || e.a.toUpperCase().startsWith(letter)) && (!q || (e.a + " " + e.x + " " + e.m).toLowerCase().includes(q.toLowerCase())));
   const letters = Array.from(new Set(sorted.map(e => e.a[0].toUpperCase())));
   return (
-    <Page title="PKI 20 · Acronym glossary A–Z" width="wide" summary="Every acronym used across the PKI pages: what it stands for, what it means in one line, and which page explains it. Search, filter, or drill into any entry. Doubles as a flashcard deck.">
+    <Page title="CS 20 · Acronym glossary A–Z" width="wide" summary="Every acronym used across the PKI pages: what it stands for, what it means in one line, and which page explains it. Search, filter, or drill into any entry. Doubles as a flashcard deck.">
       <Section heading="In plain English">
         <Text>PKI talk is mostly acronyms. Type in the box or tap a letter, then click an entry to see its one-line meaning and a link to the page that covers it. The flashcards at the bottom draw from whatever you've filtered.</Text>
       </Section>
@@ -241,7 +241,7 @@ export default function Glossary() {
       </Section>
 
       <Section heading="All pages">
-        <LinkCards links={Object.entries(PAGES).map(([n, v]) => ({ title: `PKI ${n} · ${v.t}`, href: P + v.id }))} />
+        <LinkCards links={Object.entries(PAGES).map(([n, v]) => ({ title: `CS ${n} · ${v.t}`, href: P + v.id }))} />
       </Section>
     </Page>
   );

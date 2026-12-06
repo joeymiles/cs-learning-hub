@@ -1,7 +1,7 @@
 import { shuffle, shuffleAvoiding, startingOrder, runOrder } from "./shuffle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, PointerEvent as RPointerEvent } from "react";
-import { Page, Section, Text, Button, Segmented, Select, Callout, Table, useGrokTheme } from "../kit";
+import { StableCaption, Page, Section, Text, Button, Segmented, Select, Callout, Table, useGrokTheme } from "../kit";
 import type { GrokTheme } from "../kit";
 import { LESSONS } from "./registry";
 import { go, LessonView } from "./nav";
@@ -192,7 +192,7 @@ function FlowMini({ flow, upto, reveal, t }: { flow: Flow; upto: number; reveal:
         <Button label="Replay" onClick={() => setReplay(r => r + 1)} />
         <span style={{ ...t.font.label, color: t.text.secondary }}>{flow.title} · paused before step {upto + 1}</span>
       </div>
-      {cur && <div style={{ marginTop: 8, padding: 12, borderRadius: 12, background: t.fill.accentSubtle, ...t.font.body2 }}><b>{cur.label}.</b> {cur.detail}</div>}
+      <StableCaption index={active >= 0 ? active : shown - 1} style={{ marginTop: 8, padding: 12, ...t.font.body2 }} items={flow.steps.slice(0, total).map(st => <><b>{st.label}.</b> {st.detail}</>)} />
     </div>
   );
 }

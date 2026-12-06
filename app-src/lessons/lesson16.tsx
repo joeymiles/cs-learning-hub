@@ -1,5 +1,5 @@
 // Lesson 16. Ported from the Grok Page source (pki07) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -57,7 +57,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -92,7 +92,7 @@ const HOST: Step[] = [
 export default function SSH() {
   const [m, setM] = useState<"key" | "cert" | "host">("key");
   return (
-    <Page title="PKI 16 · SSH keys and SSH certificates" width="wide" summary="How SSH key login works, why keys sprawl, and how SSH certificate authorities with short-lived certs fix it. For lifecycle, rotation, KRLs and post-quantum SSH, go deeper on PKI 17.">
+    <Page title="CS 16 · SSH keys and SSH certificates" width="wide" summary="How SSH key login works, why keys sprawl, and how SSH certificate authorities with short-lived certs fix it. For lifecycle, rotation, KRLs and post-quantum SSH, go deeper on CS 17.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Animated login" }, { label: "Files to know" }, { label: "Key sprawl: why it matters" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>SSH (Secure Shell) is how admins and scripts log in to servers remotely. Instead of a password, you hold a private key and the server keeps a list of public keys it accepts. It's simple and strong — but those keys never expire, so they pile up. SSH certificates fix that by letting a central signing key issue logins that expire in hours.</Text>
@@ -101,8 +101,8 @@ export default function SSH() {
         <Segmented options={[{ value: "key", label: "Plain SSH keys" }, { value: "cert", label: "User certificates (CA)" }, { value: "host", label: "Host certificates (no TOFU)" }]} value={m} onChange={v => setM(v as "key" | "cert" | "host")} />
         <FlowPlayer key={m} actors={m === "key" ? [{ id: "u", label: "User / script", sub: "holds private key" }, { id: "s", label: "Server", sub: "authorized_keys" }] : m === "cert" ? [{ id: "u", label: "User / script", sub: "holds private key" }, { id: "ca", label: "SSH CA", sub: "signs keys" }, { id: "s", label: "Server", sub: "trusts the CA" }] : [{ id: "ca", label: "SSH host CA", sub: "signs host keys" }, { id: "s", label: "Server", sub: "has a host certificate" }, { id: "u", label: "Client", sub: "trusts the host CA" }]} steps={m === "key" ? KEY : m === "cert" ? CERT : HOST} height={m === "host" ? 460 : 420} />
         <Callout lead="Not the same as X.509" tone="info">OpenSSH certificates are a simpler OpenSSH-specific format, not X.509. There is no chain and no CRL distribution point; revocation uses a KRL/RevokedKeys file, which is why short lifetimes matter.</Callout>
-        <Fold title="Go deeper" hint="→ PKI 17">
-          <Text>PKI 17 animates the full key lifecycle, a safe rotation, sprawl discovery and the SSH CA + KRL flow, and covers key types and OpenSSH's post-quantum timeline.</Text>
+        <Fold title="Go deeper" hint="→ CS 17">
+          <Text>CS 17 animates the full key lifecycle, a safe rotation, sprawl discovery and the SSH CA + KRL flow, and covers key types and OpenSSH's post-quantum timeline.</Text>
         </Fold>
       </Section>
       <Section heading="Files to know">
@@ -154,9 +154,9 @@ export default function SSH() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 17 · SSH key lifecycle deep dive", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "PKI 2 · RSA vs ECC (Ed25519)", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
-          { title: "PKI 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 17 · SSH key lifecycle deep dive", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+          { title: "CS 2 · RSA vs ECC (Ed25519)", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
+          { title: "CS 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

@@ -1,5 +1,5 @@
 // Lesson 18. Ported from the Grok Page source (pki14) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, Bars, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, Bars, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -55,7 +55,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -317,7 +317,7 @@ export default function PQC() {
   const t = useGrokTheme();
   const [mtc, setMtc] = useState<"standalone" | "landmark">("landmark");
   return (
-    <Page title="PKI 18 · Post-quantum cryptography and Merkle Tree Certificates" width="wide" summary="Why quantum computers threaten today's public-key crypto, the new NIST standards (ML-KEM, ML-DSA, SLH-DSA), hybrid key exchange, the US timelines, the certificate-size problem, and how Merkle Tree Certificates fix it, and how “turducken” certificates let old servers carry a post-quantum issuer. Includes a calm status check on the December 2026 headlines. Facts checked 4 Dec 2026.">
+    <Page title="CS 18 · Post-quantum cryptography and Merkle Tree Certificates" width="wide" summary="Why quantum computers threaten today's public-key crypto, the new NIST standards (ML-KEM, ML-DSA, SLH-DSA), hybrid key exchange, the US timelines, the certificate-size problem, and how Merkle Tree Certificates fix it, and how “turducken” certificates let old servers carry a post-quantum issuer. Includes a calm status check on the December 2026 headlines. Facts checked 4 Dec 2026.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "December 2026 headlines: what is actually established" }, { label: "Harvest now, decrypt later" },
         { label: "The NIST post-quantum standards" }, { label: "Hybrid key exchange (already on in your browser)" }, { label: "Timelines: NIST IR 8547 and NSA CNSA 2.0" },
@@ -336,7 +336,7 @@ export default function PQC() {
               ["3", "Leaf and issuing-CA certificates", "Only matter while being checked; short lifetimes help"],
             ]} />
             <Fold title="Edge case: it is a program, not a patch" level={3}>
-              <Text>Hardware (HSMs, smart cards, devices), partners and vendors set the pace. PKI 19 gives the phased playbook and the inventory work that has to come first.</Text>
+              <Text>Hardware (HSMs, smart cards, devices), partners and vendors set the pace. CS 19 gives the phased playbook and the inventory work that has to come first.</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -368,7 +368,7 @@ export default function PQC() {
             ]} />
           </Fold>
           <Fold title="What it means for certificate managers" level={2}>
-            <Text>Nothing in the verified record says "replace every certificate tonight". Everything in it says: finish the inventory, get to TLS 1.3 with hybrid key exchange, get PQC-capable CAs and HSMs on the roadmap, and make renewal fully automated so the swap is a config change (PKI 19).</Text>
+            <Text>Nothing in the verified record says "replace every certificate tonight". Everything in it says: finish the inventory, get to TLS 1.3 with hybrid key exchange, get PQC-capable CAs and HSMs on the roadmap, and make renewal fully automated so the swap is a config change (CS 19).</Text>
           </Fold>
         </Fold>
       </Section>
@@ -439,7 +439,7 @@ export default function PQC() {
         <Fold title="How it works" hint="where you'll see it">
           <BulletList items={[
             "TLS 1.3 groups (RFC 10024): X25519MLKEM768 (recommended), SecP256r1MLKEM768, SecP384r1MLKEM1024.",
-            "SSH: OpenSSH's default key exchange since 10.0 (April 2025) is mlkem768x25519-sha256; see PKI 17.",
+            "SSH: OpenSSH's default key exchange since 10.0 (April 2025) is mlkem768x25519-sha256; see CS 17.",
             "Only the key exchange is post-quantum here. The certificate and its signature are still RSA or ECDSA — that's the next, harder step.",
           ]} />
           <Fold title="Edge cases" level={2}>
@@ -678,9 +678,9 @@ export default function PQC() {
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 2 · RSA vs ECC", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
-          { title: "PKI 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
-          { title: "PKI 12 · Revocation and Certificate Transparency context", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
+          { title: "CS 2 · RSA vs ECC", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
+          { title: "CS 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
+          { title: "CS 12 · Revocation and Certificate Transparency context", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[
@@ -714,9 +714,9 @@ export default function PQC() {
       </Section>
       <Section heading="More in this series">
         <LinkCards links={[
-          { title: "PKI 19 · Crypto agility, inventory and a phased PQC playbook", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
-          { title: "PKI 17 · SSH key lifecycle (OpenSSH post-quantum)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "PKI 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+          { title: "CS 19 · Crypto agility, inventory and a phased PQC playbook", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 17 · SSH key lifecycle (OpenSSH post-quantum)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+          { title: "CS 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
         ]} />
       </Section>
     </Page>

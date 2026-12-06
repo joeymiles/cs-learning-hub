@@ -1,5 +1,5 @@
 // Lesson 10. Ported from the Grok Page source (pki-java) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -69,7 +69,7 @@ function FlowPlayer({ actors, steps, height = 360, mid }: { actors: Actor[]; ste
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{cur.label}. {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => `${s.label}. ${s.detail}`)} />
     </div>
   );
 }
@@ -112,11 +112,8 @@ function ProviderLookup() {
   const answered = ph >= 0.7;
   const back = seg(ph, 0.72, 0.9);
   const rowY = (k: number) => 70 + k * 62;
-  let caption = "";
-  if (ph < 0.08) caption = "1. The application asks for a service by name only: Cipher.getInstance(\"AES/GCM/NoPadding\").";
-  else if (!answered) caption = `2. The framework asks the providers in their configured order. Now asking: ${o.list[at].name}.`;
-  else if (ph < 0.9) caption = `3. ${o.list[winner].name} is the first provider that supports the request, so it supplies the Cipher object.`;
-  else caption = `4. ${o.key}`;
+  const caps = ["1. The application asks for a service by name only: Cipher.getInstance(\"AES/GCM/NoPadding\").", ...o.list.map(p => `2. The framework asks the providers in their configured order. Now asking: ${p.name}.`), `3. ${o.list[winner].name} is the first provider that supports the request, so it supplies the Cipher object.`, `4. ${o.key}`];
+  const ci = ph < 0.08 ? 0 : !answered ? 1 + at : ph < 0.9 ? 1 + o.list.length : 2 + o.list.length;
   return (
     <div>
       <Segmented options={[{ value: "jdk", label: "Default JDK order" }, { value: "hsm", label: "HSM provider first" }, { value: "bc", label: "Bouncy Castle added" }]} value={mode} onChange={(v: string) => { setMode(v); setPh(0); }} />
@@ -150,7 +147,7 @@ function ProviderLookup() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Restart" onClick={() => { setPh(0); setPlay(true); }} />
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{caption}</div>
+      <StableCaption index={ci} items={caps} />
     </div>
   );
 }
@@ -165,10 +162,8 @@ function TrustDemo() {
   const look = seg(ph, 0.35, 0.6);
   const verdict = ph >= 0.62;
   const ok = fixed;
-  let caption = "";
-  if (ph < 0.32) caption = "1. The server presents its certificate chain from its keystore: leaf plus intermediate, signed under a private root.";
-  else if (ph < 0.62) caption = "2. The Java client looks for that root in its truststore (cacerts, or the file set by javax.net.ssl.trustStore).";
-  else caption = ok ? "3. The private root is in the truststore, so the chain validates and the TLS connection continues." : "3. The root is not there, so Java stops with 'PKIX path building failed'. A browser on the same machine may still work, because it uses the operating system's trust store.";
+  const caps = ["1. The server presents its certificate chain from its keystore: leaf plus intermediate, signed under a private root.", "2. The Java client looks for that root in its truststore (cacerts, or the file set by javax.net.ssl.trustStore).", "3. The private root is in the truststore, so the chain validates and the TLS connection continues.", "3. The root is not there, so Java stops with 'PKIX path building failed'. A browser on the same machine may still work, because it uses the operating system's trust store."];
+  const ci = ph < 0.32 ? 0 : ph < 0.62 ? 1 : ok ? 2 : 3;
   const roots = fixed ? ["Public root A", "Public root B", "Public root C", "Example Private Root"] : ["Public root A", "Public root B", "Public root C"];
   return (
     <div>
@@ -194,7 +189,7 @@ function TrustDemo() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Restart" onClick={() => { setPh(0); setPlay(true); }} />
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{caption}</div>
+      <StableCaption index={ci} items={caps} />
     </div>
   );
 }
@@ -208,7 +203,7 @@ const RENEW_ACTORS: Actor[] = [
 const RENEW_STEPS: Step[] = [
   { from: "op", to: "ks", label: "keytool -genkeypair (or keep the existing key)", detail: "A new key pair is created inside the keystore. Rotating the key at renewal is good practice; the private key never leaves the file or the HSM." },
   { from: "ks", to: "op", label: "keytool -certreq produces a CSR", detail: "The certificate signing request carries the public key and the requested names, signed with the private key to prove possession." },
-  { from: "op", to: "ca", label: "Submit the CSR", detail: "By hand, through a lifecycle tool, or automatically with a protocol such as ACME or EST (PKI 13)." },
+  { from: "op", to: "ca", label: "Submit the CSR", detail: "By hand, through a lifecycle tool, or automatically with a protocol such as ACME or EST (CS 13)." },
   { from: "ca", to: "op", label: "CA returns the certificate and chain", detail: "The reply should include the issuing CA certificate, so the server can send the full chain." },
   { from: "op", to: "ks", label: "keytool -importcert the reply under the same alias", detail: "The new chain replaces the old one only if its public key matches the key stored under that alias." },
   { from: "op", to: "app", label: "Reload or restart the application", detail: "Many Java servers read the keystore only at start-up. Skipping this step is a classic cause of 'we renewed it but the old certificate is still served'." },
@@ -219,7 +214,7 @@ const P = "#/page/";
 
 export default function JavaCryptoPage() {
   return (
-    <Page title="PKI 10 · Java and cryptography: JCA, JCE, keystores" width="wide" summary="How Java applications do cryptography and hold certificates: the JCA/JCE framework, providers (including HSM providers), engine classes, PKCS12 and JKS keystores, keytool, and why Java's own truststore (cacerts) causes so many certificate outages. Covers JDK 9 and later. Facts checked 5 Dec 2026 against Oracle's JDK 21 documentation.">
+    <Page title="CS 10 · Java and cryptography: JCA, JCE, keystores" width="wide" summary="How Java applications do cryptography and hold certificates: the JCA/JCE framework, providers (including HSM providers), engine classes, PKCS12 and JKS keystores, keytool, and why Java's own truststore (cacerts) causes so many certificate outages. Covers JDK 9 and later. Facts checked 5 Dec 2026 against Oracle's JDK 21 documentation.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "How the framework is organised (animated)" }, { label: "JCA and JCE: where the names come from" },
         { label: "Keystores and truststores (animated)" }, { label: "Renewing a certificate in a Java keystore (animated)" },
@@ -230,7 +225,7 @@ export default function JavaCryptoPage() {
         <Text>Java does not ship one big crypto library. It ships a plug-in framework called the JCA (Java Cryptography Architecture). Your code says "give me AES" or "give me an RSA signer", and the framework finds a provider that can do it.</Text>
         <BulletList items={[
           "JCE (Java Cryptography Extension) is the encryption part: ciphers, key agreement and MACs. It began as a separate download because of old US export rules; since JDK 1.4 it is built in, and Oracle treats it as part of the JCA.",
-          "A provider does the actual maths. One provider can even pass the work to an HSM, so the private key never leaves the hardware (PKI 9).",
+          "A provider does the actual maths. One provider can even pass the work to an HSM, so the private key never leaves the hardware (CS 9).",
           "Java keeps its own files for keys and certificates: a keystore for its own identity and a truststore (usually cacerts) for the roots it trusts.",
           "That separate truststore is why a site can work in a browser and fail in a Java app. Fixing trust in Windows does not fix it in Java.",
         ]} />
@@ -267,7 +262,7 @@ export default function JavaCryptoPage() {
             <BulletList items={[
               "Code calls a static factory, for example `MessageDigest.getInstance(\"SHA-256\")`, naming the algorithm as a string.",
               "Each engine class has a matching service provider interface (SPI). Providers implement the SPI; that is the plug-in socket.",
-              "Because the algorithm is a string, an application can switch algorithms through configuration, which helps crypto agility (PKI 19).",
+              "Because the algorithm is a string, an application can switch algorithms through configuration, which helps crypto agility (CS 19).",
             ]} />
             <Fold title="Edge case: pinning a provider" level={3}>
               <Text>A second argument names the provider, for example `Signature.getInstance("SHA256withRSA", "SunPKCS11-Example")`. Do this when a key lives in an HSM, because that key object only works with its own provider. Oracle advises against naming a provider unless you know it will be installed.</Text>
@@ -287,12 +282,12 @@ export default function JavaCryptoPage() {
           <Text>Providers are listed in order in the JDK's `java.security` file (`security.provider.1`, `security.provider.2` and so on). Earlier wins.</Text>
           <Fold title="Technical detail: SunPKCS11 and HSMs" level={2}>
             <BulletList items={[
-              "SunPKCS11 contains no cryptography of its own. It loads the HSM vendor's PKCS#11 library and runs the same session, login and sign calls PKI 9 animates.",
+              "SunPKCS11 contains no cryptography of its own. It loads the HSM vendor's PKCS#11 library and runs the same session, login and sign calls CS 9 animates.",
               "The application code does not change: it still uses Signature or Cipher. Only the provider configuration and the keystore type (`PKCS11`) change.",
               "The Java key object is a handle. The private key stays inside the device.",
             ]} />
             <Fold title="Edge case: algorithm support" level={3}>
-              <Text>What Java can ask for is limited by the provider and by the HSM itself. Older HSM firmware or older Java keystores may not support every elliptic curve or newer algorithm, so test before switching templates (PKI 2).</Text>
+              <Text>What Java can ask for is limited by the provider and by the HSM itself. Older HSM firmware or older Java keystores may not support every elliptic curve or newer algorithm, so test before switching templates (CS 2).</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -355,13 +350,13 @@ export default function JavaCryptoPage() {
           <Table columns={["Symptom", "Usual cause"]} rows={[
             ["PKIX path building failed", "The private root, or an intermediate, is missing from the truststore Java uses"],
             ["Old certificate still served after renewal", "New chain imported, but the application was not reloaded, or a different keystore file was updated"],
-            ["Clients fail but browsers work", "The server does not send the intermediate; browsers sometimes cope, Java clients fail (PKI 3)"],
+            ["Clients fail but browsers work", "The server does not send the intermediate; browsers sometimes cope, Java clients fail (CS 3)"],
             ["Keystore will not open", "Wrong password, wrong type after a JKS to PKCS12 conversion, or the wrong alias"],
           ]} />
           <Fold title="How automation fits" level={2}>
-            <Text>Lifecycle tools and ACME clients deploy to Java keystores through connectors or scripts (PKI 13). Each deployment needs three answers: which file, which password and alias, and how the application reloads.</Text>
+            <Text>Lifecycle tools and ACME clients deploy to Java keystores through connectors or scripts (CS 13). Each deployment needs three answers: which file, which password and alias, and how the application reloads.</Text>
             <Fold title="Edge case: post-quantum" level={3}>
-              <Text>New algorithms reach Java through providers and newer JDKs; Bouncy Castle already includes NIST post-quantum algorithms. An application only gets them if its JDK or provider version supports them (PKI 18).</Text>
+              <Text>New algorithms reach Java through providers and newer JDKs; Bouncy Castle already includes NIST post-quantum algorithms. An application only gets them if its JDK or provider version supports them (CS 18).</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -397,12 +392,12 @@ export default function JavaCryptoPage() {
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 9 · HSMs: where private keys live", href: P + "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
-          { title: "PKI 3 · Foundations: trust stores and the chain of trust", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
-          { title: "PKI 11 · The certificate lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
-          { title: "PKI 13 · Automation, ACME, CLM platforms and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "PKI 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
-          { title: "PKI 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+          { title: "CS 9 · HSMs: where private keys live", href: P + "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
+          { title: "CS 3 · Foundations: trust stores and the chain of trust", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
+          { title: "CS 11 · The certificate lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
+          { title: "CS 13 · Automation, ACME, CLM platforms and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

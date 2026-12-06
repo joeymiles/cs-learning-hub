@@ -7,31 +7,31 @@ const lessonHref = (i: number) => `#/lesson/${i + 1}`;
 
 const PG = "#/page/";
 const PAGE_LINKS = [
-  { title: "PKI 1 · Crypto basics", id: "161d5edd-af3f-4590-bc8f-655b586696e2" },
-  { title: "PKI 2 · RSA vs ECC", id: "d6198664-219d-4314-8160-2aa48d20ccce" },
-  { title: "PKI 3 · Foundations: keys, CAs and the chain of trust", id: "3d5093db-9667-4a35-a4ae-a71329939582" },
-  { title: "PKI 4 · Anatomy of an X.509 certificate", id: "229c4be8-08f4-4357-b7af-204db137b3f9" },
-  { title: "PKI 5 · TLS and mTLS handshakes", id: "c734f450-83ed-40a7-9343-3e8029d72752" },
-  { title: "PKI 6 · Validation types: DV, OV and EV", id: "a1706bcf-697c-4a27-84cd-e637a10685c3" },
-  { title: "PKI 7 · Public CAs and managed PKI", id: "e14022bd-5b37-4300-b69e-7470e40cb44f" },
-  { title: "PKI 8 · Microsoft ADCS", id: "791b397a-e917-4684-8097-cfca38de06e0" },
-  { title: "PKI 9 · HSMs: where private keys live", id: "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
-  { title: "PKI 10 · Java and cryptography: JCA, JCE, keystores", id: "dca6975e-00cc-4853-a31a-17a309f9393a" },
-  { title: "PKI 11 · The certificate lifecycle", id: "c33f1323-3477-41d7-a469-6e0323e16934" },
-  { title: "PKI 12 · Revocation: CRL vs OCSP vs stapling", id: "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
-  { title: "PKI 13 · Automation, ACME, CLM platforms and load balancers", id: "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-  { title: "PKI 14 · EJBCA: an open-source CA platform", id: "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
-  { title: "PKI 15 · X9 Financial PKI", id: "940192b0-e8bf-4a42-9c70-132597e39194" },
-  { title: "PKI 16 · SSH keys and SSH certificates", id: "27992371-daa5-4123-b1db-6d9cdb90cf80" },
-  { title: "PKI 17 · SSH key lifecycle deep dive", id: "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-  { title: "PKI 18 · Post-quantum cryptography and Merkle Tree Certificates", id: "57812148-49be-4059-a5f7-5ddee8d9a841" },
-  { title: "PKI 19 · Crypto agility and inventory", id: "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
-  { title: "PKI 20 · Acronym glossary A–Z", id: "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+  { title: "CS 1 · Crypto basics", id: "161d5edd-af3f-4590-bc8f-655b586696e2" },
+  { title: "CS 2 · RSA vs ECC", id: "d6198664-219d-4314-8160-2aa48d20ccce" },
+  { title: "CS 3 · Foundations: keys, CAs and the chain of trust", id: "3d5093db-9667-4a35-a4ae-a71329939582" },
+  { title: "CS 4 · Anatomy of an X.509 certificate", id: "229c4be8-08f4-4357-b7af-204db137b3f9" },
+  { title: "CS 5 · TLS and mTLS handshakes", id: "c734f450-83ed-40a7-9343-3e8029d72752" },
+  { title: "CS 6 · Validation types: DV, OV and EV", id: "a1706bcf-697c-4a27-84cd-e637a10685c3" },
+  { title: "CS 7 · Public CAs and managed PKI", id: "e14022bd-5b37-4300-b69e-7470e40cb44f" },
+  { title: "CS 8 · Microsoft ADCS", id: "791b397a-e917-4684-8097-cfca38de06e0" },
+  { title: "CS 9 · HSMs: where private keys live", id: "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
+  { title: "CS 10 · Java and cryptography: JCA, JCE, keystores", id: "dca6975e-00cc-4853-a31a-17a309f9393a" },
+  { title: "CS 11 · The certificate lifecycle", id: "c33f1323-3477-41d7-a469-6e0323e16934" },
+  { title: "CS 12 · Revocation: CRL vs OCSP vs stapling", id: "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
+  { title: "CS 13 · Automation, ACME, CLM platforms and load balancers", id: "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+  { title: "CS 14 · EJBCA: an open-source CA platform", id: "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
+  { title: "CS 15 · X9 Financial PKI", id: "940192b0-e8bf-4a42-9c70-132597e39194" },
+  { title: "CS 16 · SSH keys and SSH certificates", id: "27992371-daa5-4123-b1db-6d9cdb90cf80" },
+  { title: "CS 17 · SSH key lifecycle deep dive", id: "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+  { title: "CS 18 · Post-quantum cryptography and Merkle Tree Certificates", id: "57812148-49be-4059-a5f7-5ddee8d9a841" },
+  { title: "CS 19 · Crypto agility and inventory", id: "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+  { title: "CS 20 · Acronym glossary A–Z", id: "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
 ];
 
 type Leaf = { k: string; d: string };
 const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
-  { name: "Crypto basics", page: "PKI 1", leaves: [
+  { name: "Crypto basics", page: "CS 1", leaves: [
     { k: "Symmetric (AES)", d: "One shared key; fast bulk encryption." },
     { k: "Asymmetric", d: "Key pair; used for key exchange and signatures." },
     { k: "Hash (SHA-256)", d: "Fixed-size fingerprint; one changed bit flips about half the output." },
@@ -39,7 +39,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "ECDHE", d: "Fresh key agreement per session over a public channel." },
     { k: "Forward secrecy", d: "A stolen long-term key can't decrypt past sessions." },
   ] },
-  { name: "RSA vs ECC", page: "PKI 2", leaves: [
+  { name: "RSA vs ECC", page: "CS 2", leaves: [
     { k: "Factoring", d: "RSA rests on how hard it is to factor n = p × q." },
     { k: "Discrete log", d: "ECC rests on the elliptic-curve discrete-log problem." },
     { k: "RSA-3072 ≈ P-256", d: "Both give about 128-bit security; ECC keys are far smaller." },
@@ -47,7 +47,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Shor's algorithm", d: "Would break RSA and ECC on a large quantum computer." },
     { k: "RSA-2048 unbroken", d: "Largest public factoring record is RSA-896 (Sept 2026)." },
   ] },
-  { name: "Foundations", page: "PKI 3", leaves: [
+  { name: "Foundations", page: "CS 3", leaves: [
     { k: "Private key", d: "Secret half of the pair; signs and decrypts. Leak = revoke." },
     { k: "Public key", d: "Shared half, carried inside the certificate; verifies and encrypts." },
     { k: "Sign vs encrypt", d: "Signing proves who sent it; encrypting keeps it secret." },
@@ -55,7 +55,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Trust stores", d: "Lists of trusted roots: Windows, Linux, Java cacerts, browsers, load balancers." },
     { k: "RSA / ECDSA", d: "Key algorithms: RSA 2048+ is common; ECDSA P-256 is smaller and faster." },
   ] },
-  { name: "X.509 anatomy", page: "PKI 4", leaves: [
+  { name: "X.509 anatomy", page: "CS 4", leaves: [
     { k: "Subject / Issuer", d: "Who the cert names, and which CA signed it." },
     { k: "SAN", d: "Hostnames/IPs the cert is valid for; browsers ignore the CN." },
     { k: "Key Usage / EKU", d: "What the key may do: serverAuth, clientAuth, code signing…" },
@@ -63,7 +63,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "AIA / CDP", d: "URLs for the issuer cert / OCSP and for the CRL." },
     { k: "PEM DER PFX CSR", d: "File formats: text, binary, cert+key bundle, signing request." },
   ] },
-  { name: "TLS / mTLS", page: "PKI 5", leaves: [
+  { name: "TLS / mTLS", page: "CS 5", leaves: [
     { k: "ClientHello / SNI", d: "Client opens with ciphers and the hostname it wants." },
     { k: "Server cert", d: "Server sends its chain; client validates name, dates, chain." },
     { k: "CertificateVerify", d: "A signature proving the sender holds the private key." },
@@ -71,7 +71,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "clientAuth phase-out", d: "Public TLS certs become serverAuth-only for certs issued from 15 Mar 2027." },
     { k: "openssl s_client", d: "The go-to command to see what a server presents." },
   ] },
-  { name: "DV / OV / EV", page: "PKI 6", leaves: [
+  { name: "DV / OV / EV", page: "CS 6", leaves: [
     { k: "DV", d: "Domain control only; minutes, fully automatable." },
     { k: "OV", d: "Domain + verified organization details in the cert." },
     { k: "EV", d: "Strictest org vetting; same padlock in browsers since 2019." },
@@ -79,7 +79,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "HTTP file", d: "Token file under /.well-known on the exact host." },
     { k: "Email / CAA", d: "Email to admin@-style addresses; CAA lists allowed CAs." },
   ] },
-  { name: "Public CAs", page: "PKI 7", leaves: [
+  { name: "Public CAs", page: "CS 7", leaves: [
     { k: "DigiCert CertCentral", d: "DigiCert's ordering and validation portal and API." },
     { k: "DigiCert TLM", d: "Trust Lifecycle Manager: DigiCert's CLM platform." },
     { k: "Sectigo SCM", d: "Sectigo Certificate Manager: CLM, ACME, agents." },
@@ -87,7 +87,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Two-vendor setup", d: "Fallback and no lock-in; CAA must allow both." },
     { k: "Managed PKI", d: "Vendor-hosted private CA for internal certs." },
   ] },
-  { name: "Microsoft ADCS", page: "PKI 8", leaves: [
+  { name: "Microsoft ADCS", page: "CS 8", leaves: [
     { k: "Offline root", d: "Powered-off root CA, used only to sign sub-CAs and its CRL." },
     { k: "Issuing CA", d: "Online enterprise CA that signs day-to-day certs." },
     { k: "Templates", d: "Recipes: EKU, validity, key size, who may enroll." },
@@ -95,7 +95,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "NDES / SCEP", d: "Enrollment for devices that can't join the domain." },
     { k: "ESC1–ESC16", d: "Known ADCS misconfigs attackers abuse (catalogued by Certipy); audit them." },
   ] },
-  { name: "HSMs", page: "PKI 9", leaves: [
+  { name: "HSMs", page: "CS 9", leaves: [
     { k: "HSM", d: "Tamper-resistant device that makes and uses keys; the private key never leaves it." },
     { k: "TPM / smart card", d: "A chip bound to one device, or one person's token; smaller jobs than an HSM." },
     { k: "Key ceremony", d: "Scripted, witnessed and recorded creation of a root or other high-value key." },
@@ -105,7 +105,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Backup vs HA", d: "Clusters keep keys online; wrapped backups bring them back after a loss." },
     { k: "Cloud HSM / KMS", d: "Single-tenant HSMs or multi-tenant key services run by a cloud provider." },
   ] },
-  { name: "Java crypto", page: "PKI 10", leaves: [
+  { name: "Java crypto", page: "CS 10", leaves: [
     { k: "JCA / JCE", d: "Java's crypto framework: apps ask for a service, providers do the work." },
     { k: "Providers", d: "SunJCE, SunPKCS11, Bouncy Castle: asked in order, first match wins." },
     { k: "Engine classes", d: "Cipher, Signature, MessageDigest, KeyStore: one class per kind of job." },
@@ -113,7 +113,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "cacerts", d: "Java's own truststore, separate from the operating system's." },
     { k: "keytool", d: "Make a CSR, import the CA reply under the same alias, then reload the app." },
   ] },
-  { name: "Lifecycle", page: "PKI 11", leaves: [
+  { name: "Lifecycle", page: "CS 11", leaves: [
     { k: "Discover", d: "Scan networks, CAs, load balancers and keystores to find every cert." },
     { k: "CSR → issue", d: "Make a key + CSR, get approval and validation, CA signs." },
     { k: "Deploy", d: "Install cert + chain everywhere it's used, then verify." },
@@ -121,7 +121,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Renew / revoke", d: "Replace before expiry; revoke if compromised or retired." },
     { k: "200→100→47 days", d: "Public TLS max lifetime: Mar 2026, Mar 2027, Mar 2029." },
   ] },
-  { name: "Revocation", page: "PKI 12", leaves: [
+  { name: "Revocation", page: "CS 12", leaves: [
     { k: "CRL", d: "Signed list of revoked serials, downloaded and cached." },
     { k: "Delta CRL", d: "Small CRL with only recent changes (ADCS)." },
     { k: "OCSP", d: "Real-time status query for one cert; privacy and load downsides." },
@@ -129,7 +129,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "LE OCSP off 2025", d: "Let's Encrypt shut OCSP on 6 Aug 2025; CRLs only." },
     { k: "CRLSets / CRLite", d: "Chrome and Firefox push revocation data to browsers." },
   ] },
-  { name: "Automation & ACME", page: "PKI 13", leaves: [
+  { name: "Automation & ACME", page: "CS 13", leaves: [
     { k: "ACME", d: "Open protocol (RFC 8555) for automatic issuance and renewal." },
     { k: "EAB / ARI", d: "Ties ACME to a paid account / tells the client when to renew." },
     { k: "CLM platforms", d: "Venafi (now Palo Alto Networks), Keyfactor, AppViewX, DigiCert TLM, Sectigo SCM…" },
@@ -137,7 +137,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Back-end TLS", d: "Load balancer side facing pool members: re-encrypts to servers." },
     { k: "Offload / bridging", d: "Decrypt at the load balancer only, or decrypt and re-encrypt." },
   ] },
-  { name: "EJBCA", page: "PKI 14", leaves: [
+  { name: "EJBCA", page: "CS 14", leaves: [
     { k: "CA / RA / VA", d: "Sign certificates, check requesters, answer OCSP and CRLs." },
     { k: "Two profiles", d: "End entity profile = who may ask; certificate profile = what they get." },
     { k: "Community vs Enterprise", d: "Community for learning and testing; Enterprise for production." },
@@ -145,7 +145,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "HSM keys", d: "CA keys in PKCS#11 HSMs, never in plain files." },
     { k: "SignServer", d: "The sibling product that signs code, documents and timestamps." },
   ] },
-  { name: "X9 Financial PKI", page: "PKI 15", leaves: [
+  { name: "X9 Financial PKI", page: "CS 15", leaves: [
     { k: "ASC X9 policy", d: "Financial-industry standards body writes the Certificate Policy." },
     { k: "DigiCert-operated", d: "DigiCert runs it and is currently the only issuer." },
     { k: "X9 root + ICA", d: "Separate roots you must install in every trust store." },
@@ -153,7 +153,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "1–3 yr, no wildcard", d: "Not bound by browser lifetimes; FQDNs and IPs only." },
     { k: "Message queues / FTPS", d: "Financial links such as MQ and FTPS can require X9 certs." },
   ] },
-  { name: "SSH keys & certs", page: "PKI 16", leaves: [
+  { name: "SSH keys & certs", page: "CS 16", leaves: [
     { k: "authorized_keys", d: "Server file of public keys allowed to log in." },
     { k: "known_hosts", d: "Client file of server host keys already trusted." },
     { k: "SSH CA", d: "Signs user/host keys so servers trust one CA key instead." },
@@ -161,7 +161,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Key sprawl", d: "Untracked keys that never expire; discover and rotate them." },
     { k: "Ed25519", d: "Modern default SSH key type." },
   ] },
-  { name: "SSH lifecycle", page: "PKI 17", leaves: [
+  { name: "SSH lifecycle", page: "CS 17", leaves: [
     { k: "Generate → retire", d: "Generate, distribute, use, rotate, revoke, retire." },
     { k: "Orphaned keys", d: "Keys still trusted after their owner is gone." },
     { k: "Rotate with overlap", d: "Add new key, switch callers, remove old key everywhere." },
@@ -169,7 +169,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Bastion / ProxyJump", d: "One controlled front door; no keys copied onto it." },
     { k: "ML-KEM kex default", d: "OpenSSH 10.0+ uses hybrid post-quantum key exchange." },
   ] },
-  { name: "PQC & MTC", page: "PKI 18", leaves: [
+  { name: "PQC & MTC", page: "CS 18", leaves: [
     { k: "ML-KEM", d: "Post-quantum key exchange standard (FIPS 203)." },
     { k: "ML-DSA", d: "Post-quantum signature standard (FIPS 204)." },
     { k: "SLH-DSA", d: "Hash-based post-quantum signatures (FIPS 205)." },
@@ -178,7 +178,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Merkle Tree Certs", d: "IETF draft keeping PQ certs small; Chrome targets 2027." },
     { k: "Turducken certs", d: "Draft: a post-quantum-issued certificate tucked inside an ordinary one." },
   ] },
-  { name: "Crypto agility", page: "PKI 19", leaves: [
+  { name: "Crypto agility", page: "CS 19", leaves: [
     { k: "Agility", d: "Swap algorithms by configuration, not code rewrites." },
     { k: "CBOM", d: "Machine-readable inventory of crypto assets." },
     { k: "Discovery tools", d: "Scanners, CT/CA exports, SSH scans, code scans, KMS APIs." },
@@ -186,7 +186,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "47-day schedule", d: "200 d (2026), 100 d (2027), 47 d (2029) forces automation." },
     { k: "Phased PQC playbook", d: "Govern, discover, prioritize, automate, hybrid, pilot, migrate." },
   ] },
-  { name: "Acronym glossary", page: "PKI 20", leaves: [
+  { name: "Acronym glossary", page: "CS 20", leaves: [
     { k: "100+ acronyms", d: "Every acronym used across the set, A to Z." },
     { k: "Search & filter", d: "Search text, pick a letter or a category." },
     { k: "Expansion + meaning", d: "What it stands for and what it means in one line." },

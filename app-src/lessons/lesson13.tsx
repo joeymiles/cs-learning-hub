@@ -1,5 +1,5 @@
 // Lesson 13. Ported from the Grok Page source (pki08) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -57,7 +57,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -93,7 +93,6 @@ function ACMEStates() {
     "The CA could not validate the challenge (wrong token, DNS not propagated, port 80 blocked, CAA mismatch). The authorization becomes 'invalid'.",
     "One invalid authorization makes the whole order 'invalid'. Fix the cause and start a NEW order; the old one cannot be revived. Watch for rate limits when retrying.",
   ];
-  const msg = ok ? msgOk[Math.min(s, 4)] : msgFail[Math.min(s, 2)];
   const nodeBox = (x: number, y: number, label: string, on: boolean, bad: boolean, good: boolean) => (
     <g key={label + y}>
       <rect x={x} y={y} width={170} height={56} rx={12} fill={on ? (bad ? t.fill.dangerSubtle : good ? t.fill.successSubtle : t.fill.accentSubtle) : t.fill.secondary} stroke={on ? (bad ? t.text.danger : good ? t.text.success : t.text.accent) : t.border.default} strokeWidth={on ? 3 : 1.5} />
@@ -119,7 +118,7 @@ function ACMEStates() {
         <line x1={190} y1={183} x2={260} y2={183} stroke={authz !== "pending" ? t.text.accent : t.border.default} strokeWidth={3} />
         {nodeBox(260, 155, ok ? "valid" : "invalid", authz !== "pending", !ok, ok)}
       </svg>
-      <div style={{ padding: 14, borderRadius: 12, background: ok || s < 1 ? t.fill.accentSubtle : t.fill.dangerSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{msg}</div>
+      <StableCaption index={ok ? Math.min(s, 4) : Math.min(s, 2)} items={ok ? msgOk : msgFail} style={{ marginTop: 0, background: ok || s < 1 ? t.fill.accentSubtle : t.fill.dangerSubtle }} />
     </div>
   );
 }
@@ -163,7 +162,7 @@ function LoadBalancerDiagram() {
 
 export default function Automation() {
   return (
-    <Page title="PKI 13 · Automation, ACME, CLM platforms and load balancers" width="wide" summary="How certificates get issued and installed without humans: ACME, CLM platforms and agents, and how load balancers hold and use certificates. Facts checked 4 Dec 2026.">
+    <Page title="CS 13 · Automation, ACME, CLM platforms and load balancers" width="wide" summary="How certificates get issued and installed without humans: ACME, CLM platforms and agents, and how load balancers hold and use certificates. Facts checked 4 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "ACME: automatic issuance (animated)" }, { label: "Auto-provisioning patterns" }, { label: "CLM platforms (neutral overview)" }, { label: "Load balancers and certificates (animated)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Automation means software requests, installs and renews certificates so no person has to remember. ACME is the standard protocol for web servers, other protocols cover devices, and a CLM platform ties it together across many CAs and endpoints like load balancers. With public certificates heading to 47-day lifetimes, this is no longer optional.</Text>
@@ -207,7 +206,7 @@ export default function Automation() {
         <Text>A CLM platform is the control tower: discovery, inventory, policy, approvals, issuance from many CAs, automated deployment, alerts and reporting.</Text>
         <Fold title="Examples and how they differ" hint="no endorsement">
         <Text>Examples include Venafi (acquired by CyberArk in 2024; Palo Alto Networks completed its acquisition of CyberArk on 11 Feb 2026), Keyfactor, AppViewX, DigiCert Trust Lifecycle Manager, Sectigo Certificate Manager and others. Each connects to multiple CAs (public, ADCS, X9) and endpoints like load balancers. Capabilities overlap heavily; the differences are mostly in integrations, deployment model (SaaS vs on-prem) and SSH/machine-identity coverage.</Text>
-          <Fold title="What to ask in an evaluation" level={2} hint="→ PKI 19">
+          <Fold title="What to ask in an evaluation" level={2} hint="→ CS 19">
             <BulletList items={["Does discovery export a CBOM (e.g. CycloneDX)?", "Can it issue and deploy post-quantum or hybrid certificates when CAs support them?", "Which load balancer, IIS, Java, Kubernetes and cloud connectors are native vs scripted?", "Does it manage SSH keys and SSH certificates?", "Can it handle 47-day renewal volume without manual approval steps?"]} />
           </Fold>
         </Fold>
@@ -224,7 +223,7 @@ export default function Automation() {
           ["Virtual server / listener", "Where profiles are attached; one listener can use SNI to pick among several front-end profiles"],
         ]} />
         <Callout lead="Renewal gotcha on load balancers" tone="warning">Renewing means importing a new cert+key and updating every profile that points at the old object (or replacing the object in place), then syncing the configuration to the standby peer in HA pairs. Missed profiles and unsynced peers are classic outage causes — why CLM connectors for load balancers exist.</Callout>
-          <Fold title="Edge case: post-quantum on load balancers" level={2} hint="→ PKI 18">
+          <Fold title="Edge case: post-quantum on load balancers" level={2} hint="→ CS 18">
             <Text>Hybrid X25519MLKEM768 key exchange must be supported on the front-end side (browsers already offer it) and, for bridging, on the back-end side too. Support depends on the product's software version and cipher settings — check the vendor's documentation for your version before promising it.</Text>
           </Fold>
         </Fold>
@@ -254,11 +253,11 @@ export default function Automation() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 14 · EJBCA: an open-source CA platform", href: P + "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
-          { title: "PKI 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
-          { title: "PKI 6 · DV / OV / EV and domain validation", href: P + "a1706bcf-697c-4a27-84cd-e637a10685c3" },
-          { title: "PKI 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
-          { title: "PKI 5 · TLS and mTLS", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
+          { title: "CS 14 · EJBCA: an open-source CA platform", href: P + "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
+          { title: "CS 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
+          { title: "CS 6 · DV / OV / EV and domain validation", href: P + "a1706bcf-697c-4a27-84cd-e637a10685c3" },
+          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 5 · TLS and mTLS", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

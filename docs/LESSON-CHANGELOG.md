@@ -3,6 +3,11 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 6 Dec 2026 · version 1.3.0: steady pages under animations, lessons numbered CS 1 to CS 20
+
+- **No more jumping:** the caption box under each animation changed height as its text went from one line to two or three, which moved everything below it every couple of seconds. Each caption now reserves the height of its tallest text up front (all flow players, the HSM, Java, Diffie-Hellman, ACME and EJBCA demos, and the quiz flow).
+- **Lesson labels:** lessons are numbered "CS 1" to "CS 20" (Cryptographic Services) instead of "PKI 1" to "PKI 20", in titles, cross-references, the mind map and the glossary. PKI as a term (public key infrastructure) is unchanged. Question ids (`pNN-NN`) and quiz history are unchanged. Older entries below keep the "PKI n" labels they were written with.
+
 ## 6 Dec 2026 · version 1.2.3: mind map names match the app
 
 - **Centre:** the map covers more than certificates (crypto basics, HSMs, Java, SSH keys, post-quantum), so its centre now reads "Cryptographic Services" with "PKI · keys · certificates" under it, and the page title is "Cryptographic Services Mind Map · the whole field at a glance". The Home card says "Start here: the mind map".

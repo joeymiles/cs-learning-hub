@@ -1,5 +1,5 @@
 // Lesson 7. Ported from the Grok Page source (pki11) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Grid, Button, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -57,7 +57,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -70,7 +70,7 @@ const ISSUE_CT: Step[] = [
   { from: "ca", to: "ca", label: "Embed SCTs, issue the final certificate", detail: "The real certificate carries the SCTs as an extension and is signed by the issuing CA." },
   { from: "ca", to: "sub", label: "Certificate delivered", detail: "Installed on the server (or load balancer) by the CLM platform or ACME client." },
   { from: "sub", to: "br", label: "TLS handshake presents the certificate", detail: "The browser receives the leaf and chain, including the embedded SCTs." },
-  { from: "br", to: "br", label: "Browser checks SCTs and the chain", detail: "No valid SCTs from trusted logs, no padlock under Chrome and Apple policy. Chain, name, dates and EKU are checked as in PKI 3 and 4." },
+  { from: "br", to: "br", label: "Browser checks SCTs and the chain", detail: "No valid SCTs from trusted logs, no padlock under Chrome and Apple policy. Chain, name, dates and EKU are checked as in CS 3 and 4." },
   { from: "log", to: "log", label: "Monitors watch the logs", detail: "Domain owners and researchers scan logs for certificates they did not request. That is how mis-issuance gets found, and why CT is a lifecycle tool, not just a browser rule." },
 ];
 
@@ -113,7 +113,7 @@ function Routing() {
 
 export default function CAs() {
   return (
-    <Page title="PKI 7 · Public CAs: DigiCert and Sectigo (plus managed PKI)" width="wide" summary="Two of the largest public CAs, DigiCert and Sectigo: their management platforms, a neutral comparison, and what DigiCert managed/private PKI covers. Facts checked 4 Dec 2026.">
+    <Page title="CS 7 · Public CAs: DigiCert and Sectigo (plus managed PKI)" width="wide" summary="Two of the largest public CAs, DigiCert and Sectigo: their management platforms, a neutral comparison, and what DigiCert managed/private PKI covers. Facts checked 4 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Which issuer for which job (animated)" }, { label: "From request to padlock (animated, with Certificate Transparency)" }, { label: "How public trust is governed" }, { label: "DigiCert" }, { label: "Sectigo" }, { label: "Neutral side-by-side" }, { label: "Managed PKI (“MPKI”)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>A public CA is a company whose root certificates ship inside every browser and operating system, so certificates it issues are trusted everywhere. DigiCert and Sectigo are two of the largest. They all follow the same industry rulebook; what differs is their portals, automation tools and extra services like private or industry PKIs.</Text>
@@ -138,7 +138,7 @@ export default function CAs() {
         <Text>Browser makers decide which CAs are trusted (root programs), the CA/Browser Forum writes the shared rules, and Certificate Transparency logs let anyone audit what was issued.</Text>
         <Fold title="How it works" hint="root programs, CA/B Forum, CT">
           <BulletList items={["Root programs: Chrome, Apple, Mozilla and Microsoft each decide which roots ship in their trust stores and can add stricter rules (e.g. Chrome's serverAuth-only rule for certs issued from 15 Mar 2027).", "CA/Browser Forum: CAs and browsers vote on ballots that change the Baseline Requirements (e.g. SC-081 lifetimes).", "Certificate Transparency (CT): every public TLS cert must be logged; the CA embeds SCTs (signed timestamps) as proof, and domain owners can monitor logs for mis-issuance."]} />
-          <Fold title="Technical detail: what's changing" level={2} hint="→ PKI 18">
+          <Fold title="Technical detail: what's changing" level={2} hint="→ CS 18">
             <BulletList items={["Let's Encrypt and others now run 'static' tiled CT logs (Let's Encrypt's are named Sycamore and Willow) that are cheaper to operate at scale.", "Chrome said in February 2026 it does not plan to add post-quantum X.509 roots for the public web; it plans a quantum-resistant root store built around Merkle Tree Certificates, targeted for 2027.", "Audits (WebTrust or ETSI) are required yearly for every publicly trusted CA."]} />
             <Fold title="Edge case: distrust" level={3}>
               <Text>Root programs can and do remove CAs after repeated compliance failures; certificates from a distrusted CA stop working in that browser for new issuance after a cutoff date. Having a second CA ready is the mitigation.</Text>
@@ -219,10 +219,10 @@ export default function CAs() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 6 · DV / OV / EV", href: P + "a1706bcf-697c-4a27-84cd-e637a10685c3" },
-          { title: "PKI 15 · X9 Financial PKI", href: P + "940192b0-e8bf-4a42-9c70-132597e39194" },
-          { title: "PKI 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "PKI 19 · The road to 47 days", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 6 · DV / OV / EV", href: P + "a1706bcf-697c-4a27-84cd-e637a10685c3" },
+          { title: "CS 15 · X9 Financial PKI", href: P + "940192b0-e8bf-4a42-9c70-132597e39194" },
+          { title: "CS 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 19 · The road to 47 days", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

@@ -413,3 +413,17 @@ export function TableOfContents({ items, title }: { items: { label: string; id?:
     </nav>
   );
 }
+
+// Caption under an animation. Every possible text is laid out in the same grid cell and only the current one
+// is visible, so the box always has the height of its tallest text and the page below does not move as the
+// animation runs.
+export function StableCaption({ items, index, style }: { items: ReactNode[]; index: number; style?: CSSProperties }) {
+  const t = useGrokTheme();
+  return (
+    <div style={{ display: "grid", marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px", ...style }}>
+      {items.map((it, k) => (
+        <div key={k} aria-hidden={k !== index} style={{ gridArea: "1 / 1", visibility: k === index ? "visible" : "hidden" }}>{it}</div>
+      ))}
+    </div>
+  );
+}

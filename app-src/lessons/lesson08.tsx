@@ -1,5 +1,5 @@
 // Lesson 8. Ported from the Grok Page source (pki06) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -57,7 +57,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -129,7 +129,7 @@ const ESC1: Step[] = [
 export default function ADCS() {
   const [m, setM] = useState<"auto" | "ndes" | "esc1">("auto");
   return (
-    <Page title="PKI 8 · Microsoft ADCS (private enterprise PKI)" width="wide" summary="Active Directory Certificate Services: the two-tier hierarchy, templates, autoenrollment, CDP/AIA publishing, NDES/SCEP and the attack paths to watch. Facts checked 4 Dec 2026.">
+    <Page title="CS 8 · Microsoft ADCS (private enterprise PKI)" width="wide" summary="Active Directory Certificate Services: the two-tier hierarchy, templates, autoenrollment, CDP/AIA publishing, NDES/SCEP and the attack paths to watch. Facts checked 4 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Two-tier hierarchy (animated)" }, { label: "Enrollment flows" }, { label: "Certificate templates" }, { label: "CDP and AIA publishing" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>ADCS (Active Directory Certificate Services) is the certificate authority built into Windows Server. Companies use it to hand out certificates to their own computers, users, Wi-Fi and VPN automatically. Only machines told to trust its root (usually through Active Directory) trust those certificates, which makes it a private PKI.</Text>
@@ -139,7 +139,7 @@ export default function ADCS() {
         <Hierarchy />
         <Fold title="Technical detail" hint="standalone vs enterprise CA">
           <BulletList items={["Standalone CA: not tied to AD; used for the offline root; no templates.", "Enterprise CA: domain-joined, reads templates from AD, supports autoenrollment.", "Root CA keys belong in an HSM; the root is powered on only to sign sub-CA certs and its CRL."]} />
-          <Fold title="Edge case: post-quantum" level={2} hint="→ PKI 18, 19">
+          <Fold title="Edge case: post-quantum" level={2} hint="→ CS 18, 19">
             <Text>The NSA's 2 Dec 2026 advisory tells national-security system owners to stand up post-quantum CAs and roots. For ADCS that depends on Windows, HSM and client support for ML-DSA; plan a parallel hierarchy rather than an in-place change.</Text>
           </Fold>
         </Fold>
@@ -204,11 +204,11 @@ export default function ADCS() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 14 · EJBCA: an open-source CA platform", href: P + "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
-          { title: "PKI 12 · Revocation", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
-          { title: "PKI 13 · Automation and enrollment protocols", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "PKI 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
-          { title: "PKI 20 · Acronym glossary", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+          { title: "CS 14 · EJBCA: an open-source CA platform", href: P + "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
+          { title: "CS 12 · Revocation", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
+          { title: "CS 13 · Automation and enrollment protocols", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 20 · Acronym glossary", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

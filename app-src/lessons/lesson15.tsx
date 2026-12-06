@@ -1,5 +1,5 @@
 // Lesson 15. Ported from the Grok Page source (pki10) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -57,7 +57,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -154,7 +154,7 @@ function X9Trust() {
 
 export default function X9() {
   return (
-    <Page title="PKI 15 · X9 Financial PKI (via DigiCert)" width="wide" summary="What the X9 Financial PKI is, why it's separate from browser trust, how its hierarchy and policy differ, and how X9 certificates are issued and renewed through DigiCert. Facts checked 4 Dec 2026.">
+    <Page title="CS 15 · X9 Financial PKI (via DigiCert)" width="wide" summary="What the X9 Financial PKI is, why it's separate from browser trust, how its hierarchy and policy differ, and how X9 certificates are issued and renewed through DigiCert. Facts checked 4 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Why a separate PKI? (two trust worlds, animated)" }, { label: "Hierarchy and policy differences" }, { label: "Issuing and renewing through DigiCert (animated)" }, { label: "Checklist for an X9 cert" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>The X9 Financial PKI is a separate certificate system just for the financial industry. Banks and clearing houses use it for computer-to-computer connections, where both sides show certificates. It exists because browser rules are moving public certificates away from client authentication and toward very short lifetimes, which doesn't fit bank-to-bank links.</Text>
@@ -186,8 +186,8 @@ export default function X9() {
           ["Certificate Transparency", "Required", "Not part of the browser CT regime"],
         ]} />
         <Callout lead="Real-world driver" tone="info">Financial-market infrastructure operators can require X9 certificates for member connections (for example over message queues, managed file transfer and FTPS): members must add the X9 root and ICA to their trust stores and present X9 certs by the operator's deadline, or connections fail.</Callout>
-          <Fold title="Edge case: post-quantum" level={2} hint="→ PKI 18">
-            <Text>X9 lists pre-production post-quantum test certificates alongside its UAT roots. Multi-year X9 certificates and long-lived financial data make it a natural early candidate for post-quantum planning (Mosca's rule, PKI 19).</Text>
+          <Fold title="Edge case: post-quantum" level={2} hint="→ CS 18">
+            <Text>X9 lists pre-production post-quantum test certificates alongside its UAT roots. Multi-year X9 certificates and long-lived financial data make it a natural early candidate for post-quantum planning (Mosca's rule, CS 19).</Text>
           </Fold>
         </Fold>
       </Section>
@@ -227,9 +227,9 @@ export default function X9() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 5 · TLS and mTLS", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
-          { title: "PKI 7 · Public CAs", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
-          { title: "PKI 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 5 · TLS and mTLS", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
+          { title: "CS 7 · Public CAs", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
+          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

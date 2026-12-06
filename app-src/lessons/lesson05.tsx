@@ -1,5 +1,5 @@
 // Lesson 5. Ported from the Grok Page source (pki04) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -63,7 +63,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: cur.extra ? t.fill.warningSubtle : t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} style={{ background: cur.extra ? t.fill.warningSubtle : t.fill.accentSubtle }} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -110,7 +110,7 @@ export default function Handshakes() {
   ];
   const steps = mode !== "mtls" ? [...base, ...mid, ...end] : [...base, req, ...mid, ...client, ...end];
   return (
-    <Page title="PKI 5 · TLS and mTLS handshakes" width="wide" summary="Watch a TLS 1.3 handshake message by message, then switch on mutual TLS or post-quantum hybrid key exchange. Facts checked 4 Dec 2026.">
+    <Page title="CS 5 · TLS and mTLS handshakes" width="wide" summary="Watch a TLS 1.3 handshake message by message, then switch on mutual TLS or post-quantum hybrid key exchange. Facts checked 4 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Animated handshake" }, { label: "TLS vs mTLS" }, { label: "TLS 1.2 vs TLS 1.3" }, { label: "Troubleshooting toolbox" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>TLS (Transport Layer Security) is what puts the padlock on HTTPS. In a few messages, the client and server agree on a fresh secret key and the server proves its identity with its certificate. In mutual TLS (mTLS) the client also shows a certificate, so both sides know who they're talking to.</Text>
@@ -119,8 +119,8 @@ export default function Handshakes() {
         <Segmented options={[{ value: "tls", label: "TLS (server auth only)" }, { value: "mtls", label: "mTLS (both sides)" }, { value: "pq", label: "TLS + post-quantum hybrid" }]} value={mode} onChange={v => setMode(v as "tls" | "mtls" | "pq")} />
         <FlowPlayer key={mode} actors={[{ id: "c", label: "Client", sub: "browser / app / bank" }, { id: "s", label: "Server", sub: "web / API / load balancer" }]} steps={steps} height={mode !== "mtls" ? 420 : 560} />
         <Fold title="How it works" hint="TLS 1.2 vs 1.3">
-          <Text>Simplified TLS 1.3. In TLS 1.2 the certificates travel unencrypted and there are more round trips, but the certificate checks are the same. The TLS 1.2 vs TLS 1.3 section below compares them step by step; PKI 1 animates the key exchange itself.</Text>
-          <Fold title="Technical detail: post-quantum key exchange" level={2} hint="→ PKI 18">
+          <Text>Simplified TLS 1.3. In TLS 1.2 the certificates travel unencrypted and there are more round trips, but the certificate checks are the same. The TLS 1.2 vs TLS 1.3 section below compares them step by step; CS 1 animates the key exchange itself.</Text>
+          <Fold title="Technical detail: post-quantum key exchange" level={2} hint="→ CS 18">
             <BulletList items={["Hybrid group X25519MLKEM768 (codepoint 0x11EC) is standardized for TLS 1.3 and on by default in major browsers and OpenSSL 3.5+.", "It protects against harvest-now-decrypt-later: traffic recorded today can't be decrypted by a future quantum computer.", "It does NOT make certificates quantum-safe; authentication still uses RSA/ECDSA until post-quantum certificates or Merkle Tree Certificates arrive."]} />
             <Fold title="Edge cases" level={3}>
               <BulletList items={["The larger ClientHello (over ~1.2 KB) can split across packets and break old middleboxes or load balancers that expect one packet.", "TLS 1.2-only endpoints can't use hybrid groups at all — another reason to move to TLS 1.3."]} />
@@ -206,10 +206,10 @@ export default function Handshakes() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 1 · Crypto basics (key exchange, forward secrecy)", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
-          { title: "PKI 2 · RSA vs ECC (TLS 1.2 vs 1.3)", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
-          { title: "PKI 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "PKI 12 · Revocation", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
+          { title: "CS 1 · Crypto basics (key exchange, forward secrecy)", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
+          { title: "CS 2 · RSA vs ECC (TLS 1.2 vs 1.3)", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
+          { title: "CS 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 12 · Revocation", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

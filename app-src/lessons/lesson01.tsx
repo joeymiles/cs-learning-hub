@@ -1,5 +1,5 @@
 // Lesson 1. Ported from the Grok Page source (pki12) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -55,7 +55,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -177,7 +177,7 @@ function PaintMix() {
         {blob(150, 270, [pub, aSec, bSec], "a·B = shared secret", k >= 4)}
         {blob(850, 270, [pub, bSec, aSec], "b·A = same secret", k >= 4)}
       </svg>
-      <div style={{ padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{k + 1}/6.</b> {msgs[k]}</div>
+      <StableCaption index={k} style={{ marginTop: 0 }} items={msgs.map((m, j) => <><b>{j + 1}/6.</b> {m}</>)} />
       <div style={{ fontFamily: t.font.family, fontSize: 13, color: t.text.tertiary, marginTop: 6 }}>Paint-mixing is only an analogy: mixing paint is easy and un-mixing is hard, just as computing a·G is easy and recovering a is hard.</div>
     </div>
   );
@@ -247,7 +247,7 @@ export default function CryptoBasics() {
   const t = useGrokTheme();
   const [m, setM] = useState<"sym" | "asym" | "hyb">("hyb");
   return (
-    <Page title="PKI 1 · Crypto basics: symmetric, asymmetric, hashes and key exchange" width="wide" summary="The building blocks under every certificate: two kinds of keys, hashes, MACs, signatures, key exchange, forward secrecy and randomness. Each section opens in plain English; click the ▸ lines to go deeper. Facts checked 4 Dec 2026.">
+    <Page title="CS 1 · Crypto basics: symmetric, asymmetric, hashes and key exchange" width="wide" summary="The building blocks under every certificate: two kinds of keys, hashes, MACs, signatures, key exchange, forward secrecy and randomness. Each section opens in plain English; click the ▸ lines to go deeper. Facts checked 4 Dec 2026.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "Symmetric vs asymmetric" }, { label: "Hashes: fingerprints for data" }, { label: "MACs and HMAC" },
         { label: "Signatures vs encryption" }, { label: "Key exchange: Diffie-Hellman and ECDHE" }, { label: "Forward secrecy" }, { label: "Randomness and entropy" },
@@ -284,7 +284,7 @@ export default function CryptoBasics() {
             ["Speed", "Very fast (bulk data)", "Hundreds to thousands of times slower"],
             ["Main problem", "How do both sides get the key safely?", "How do you know a public key really belongs to Bob? (answer: certificates / PKI)"],
             ["Keys needed for 100 people", "4,950 pairwise keys (n(n−1)/2)", "100 key pairs"],
-            ["Quantum impact", "Grover's algorithm only halves effective strength; AES-256 stays strong", "Shor's algorithm breaks RSA and ECC entirely (see PKI 2 and 18)"],
+            ["Quantum impact", "Grover's algorithm only halves effective strength; AES-256 stays strong", "Shor's algorithm breaks RSA and ECC entirely (see CS 2 and 18)"],
           ]} />
           <Fold title="Technical detail" level={2} hint="modes, AEAD, key sizes">
             <Text>AES is a block cipher: it scrambles 128-bit blocks. A mode of operation turns it into something usable. Modern protocols use AEAD modes (Authenticated Encryption with Associated Data), which encrypt and produce an authentication tag in one step: AES-GCM (Galois/Counter Mode) and ChaCha20-Poly1305. TLS 1.3 allows only AEAD ciphers.</Text>
@@ -312,7 +312,7 @@ export default function CryptoBasics() {
           <Fold title="Technical detail" level={2} hint="SHA-1, SHA-2, SHA-3">
             <BulletList items={[
               "SHA-2 family (FIPS 180-4): SHA-256, SHA-384, SHA-512. The workhorse for certificate signatures today.",
-              "SHA-3 (FIPS 202) is a different internal design (Keccak), a backup if SHA-2 ever weakens. SLH-DSA (PKI 18) can be built on SHA-2 or SHAKE.",
+              "SHA-3 (FIPS 202) is a different internal design (Keccak), a backup if SHA-2 ever weakens. SLH-DSA (CS 18) can be built on SHA-2 or SHAKE.",
               "SHA-1 is broken for collisions: researchers produced a real collision (SHAttered, 2017). Public CAs stopped SHA-1 TLS certs years ago.",
               "MD5 is long broken: the 2008 rogue-CA attack and the Flame malware (2012) used MD5 collisions to forge certificates.",
               "Quantum: Grover-style search gives at most a square-root speed-up, so SHA-256 and SHA-384 stay strong; CNSA 2.0 picks SHA-384/512.",
@@ -332,7 +332,7 @@ export default function CryptoBasics() {
         <Fold title="How it works" hint="HMAC in one picture">
           <Text>HMAC (Hash-based MAC, RFC 2104) runs the hash twice with the key mixed in: HMAC(K, m) = H((K ⊕ opad) ‖ H((K ⊕ ipad) ‖ m)). The double wrap stops "length-extension" tricks that break the naive H(key ‖ message).</Text>
           <BulletList items={[
-            "Where you meet it: ACME External Account Binding (an HMAC key ties ACME to your DigiCert/Sectigo account — PKI 13), JWT tokens signed with HS256, API request signing, TLS 1.2's PRF, TLS 1.3's HKDF key schedule.",
+            "Where you meet it: ACME External Account Binding (an HMAC key ties ACME to your DigiCert/Sectigo account — CS 13), JWT tokens signed with HS256, API request signing, TLS 1.2's PRF, TLS 1.3's HKDF key schedule.",
             "MAC vs signature: a MAC uses one shared secret, so either side could have made it — no non-repudiation. A digital signature uses a private key only one party holds.",
           ]} />
           <Fold title="Technical detail" level={2}>
@@ -345,7 +345,7 @@ export default function CryptoBasics() {
       </Section>
 
       <Section heading="Signatures vs encryption">
-        <Text>Signing uses YOUR private key (proves who). Encrypting uses the RECIPIENT's public key (keeps it secret). Certificates are all about signatures; the animation is on PKI 3.</Text>
+        <Text>Signing uses YOUR private key (proves who). Encrypting uses the RECIPIENT's public key (keeps it secret). Certificates are all about signatures; the animation is on CS 3.</Text>
         <Fold title="How it works" hint="hash, then sign">
           <Table columns={["", "Digital signature", "Public-key encryption / key exchange"]} rows={[
             ["Key used to create", "Signer's private key", "Recipient's public key (or both sides' ephemeral keys)"],
@@ -356,7 +356,7 @@ export default function CryptoBasics() {
           ]} />
           <Fold title="Technical detail" level={2}>
             <Text>A signature is computed over a hash of the message, not the message itself (sign(SHA-256(m))). That is why hash strength matters: a collision lets an attacker reuse a signature on a different document.</Text>
-            <Text>Key Usage in X.509 records which job a key may do: digitalSignature for signing, keyEncipherment for RSA key transport, keyAgreement for (EC)DH. Since TLS 1.3 removed RSA key transport, server keys only need digitalSignature (PKI 4).</Text>
+            <Text>Key Usage in X.509 records which job a key may do: digitalSignature for signing, keyEncipherment for RSA key transport, keyAgreement for (EC)DH. Since TLS 1.3 removed RSA key transport, server keys only need digitalSignature (CS 4).</Text>
             <Fold title="Edge cases" level={3}>
               <BulletList items={["RSA signatures come in two paddings: PKCS#1 v1.5 (common in certificates) and PSS (preferred for new designs); they are not interchangeable.", "A key must not be reused for both signing and encryption; it widens the attack surface and Key Usage should forbid it.", "'Signing with the public key' is a myth: verification uses the public key, signing never does."]} />
             </Fold>
@@ -375,7 +375,7 @@ export default function CryptoBasics() {
             "Key exchange alone does not prove WHO you're talking to. An active man-in-the-middle could run two exchanges. That's why the server also signs the handshake with its certificate key.",
           ]} />
           <Fold title="Technical detail" level={2} hint="KEMs and post-quantum">
-            <Text>A KEM (Key Encapsulation Mechanism) is the post-quantum way to do the same job: the client sends a public key, the server "encapsulates" a random secret into a ciphertext, the client "decapsulates" it. ML-KEM (FIPS 203) is the standard KEM. Browsers today combine both — X25519 plus ML-KEM-768 — in one hybrid group called X25519MLKEM768 (RFC 10024). Details on PKI 18.</Text>
+            <Text>A KEM (Key Encapsulation Mechanism) is the post-quantum way to do the same job: the client sends a public key, the server "encapsulates" a random secret into a ciphertext, the client "decapsulates" it. ML-KEM (FIPS 203) is the standard KEM. Browsers today combine both — X25519 plus ML-KEM-768 — in one hybrid group called X25519MLKEM768 (RFC 10024). Details on CS 18.</Text>
             <Fold title="Edge cases" level={3}>
               <BulletList items={[
                 "Static (non-ephemeral) DH or ECDH keys lose forward secrecy; TLS 1.3 removed them.",
@@ -393,8 +393,8 @@ export default function CryptoBasics() {
           <Text>With old TLS 1.2 "RSA key transport", the client encrypted the session secret with the server's long-term RSA public key. Anyone who recorded traffic and later got that private key could decrypt everything. With ECDHE each session's secret comes from throwaway keys, and the certificate key is only used to sign. TLS 1.3 made forward secrecy mandatory.</Text>
           <Fold title="Edge cases" level={2} hint="why it matters for PQC">
             <BulletList items={[
-              "Forward secrecy protects against a stolen key, not against breaking the key exchange math itself. A future quantum computer that breaks ECDHE can decrypt recorded sessions — the 'harvest now, decrypt later' threat. That is why browsers moved key exchange to hybrid ML-KEM first (PKI 18).",
-              "TLS inspection appliances that need the server's private key to passively decrypt traffic stop working with ECDHE; they must terminate TLS instead (like a load balancer doing SSL bridging, PKI 13).",
+              "Forward secrecy protects against a stolen key, not against breaking the key exchange math itself. A future quantum computer that breaks ECDHE can decrypt recorded sessions — the 'harvest now, decrypt later' threat. That is why browsers moved key exchange to hybrid ML-KEM first (CS 18).",
+              "TLS inspection appliances that need the server's private key to passively decrypt traffic stop working with ECDHE; they must terminate TLS instead (like a load balancer doing SSL bridging, CS 13).",
               "Session tickets and resumption keys can weaken FS if the ticket key is long-lived; rotate them.",
             ]} />
           </Fold>
@@ -435,7 +435,7 @@ export default function CryptoBasics() {
         ]} />
         </Fold>
         <Fold title="Why a 2048-bit RSA key is 'only' 112-bit strength">
-          <Text>Security level means "an attacker needs about 2^n operations". RSA keys must be much longer than symmetric keys because factoring has clever shortcuts (the General Number Field Sieve). NIST SP 800-57 equates RSA-2048 to 112 bits, RSA-3072 to 128, and P-256 to 128. PKI 2 compares them.</Text>
+          <Text>Security level means "an attacker needs about 2^n operations". RSA keys must be much longer than symmetric keys because factoring has clever shortcuts (the General Number Field Sieve). NIST SP 800-57 equates RSA-2048 to 112 bits, RSA-3072 to 128, and P-256 to 128. CS 2 compares them.</Text>
           <Fold title="Edge case: public factoring records" level={2}>
             <Text>The largest RSA challenge number factored in public is RSA-896 (896 bits, 270 digits), announced 19 September 2026 using GPUs and classical methods; its author states it does not affect deployed RSA-2048 keys but warns RSA-1024 is within reach of large GPU fleets. Nobody has published factors of an RSA-2048 challenge number.</Text>
           </Fold>
@@ -480,8 +480,8 @@ export default function CryptoBasics() {
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 3 · Foundations (animated signing vs encrypting)", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
-          { title: "PKI 5 · TLS and mTLS handshakes", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
+          { title: "CS 3 · Foundations (animated signing vs encrypting)", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
+          { title: "CS 5 · TLS and mTLS handshakes", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
         ]} />
         <Fold title="Sources" hint="authoritative references">
           <LinkCards links={[
@@ -499,9 +499,9 @@ export default function CryptoBasics() {
       </Section>
       <Section heading="More in this series">
         <LinkCards links={[
-          { title: "PKI 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
-          { title: "PKI 17 · SSH key lifecycle deep dive", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "PKI 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+          { title: "CS 17 · SSH key lifecycle deep dive", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
       </Section>
     </Page>

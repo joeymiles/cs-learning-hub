@@ -88,16 +88,16 @@ await nav("#/lesson/5", 800); await page.evaluate(() => { for (const b of docume
 await nav("#/lesson/5?s=tls-1-2-vs-tls-1-3", 1800);
 ok("TLS 1.2 vs 1.3 section is in lesson 5 (TLS and mTLS)", await page.evaluate(() => !!document.querySelector('[data-section="tls-1-2-vs-tls-1-3"], #tls-1-2-vs-tls-1-3') && document.body.innerText.includes("TLS 1.2")));
 await nav("#/lesson/2", 1500);
-ok("lesson 2 (RSA vs ECC) points to lesson 5 for TLS 1.2 vs 1.3", await hasText("now lives in PKI 5"));
+ok("lesson 2 (RSA vs ECC) points to lesson 5 for TLS 1.2 vs 1.3", await hasText("now lives in CS 5"));
 
 // ---------------- HSM lesson (new lesson 9)
 await nav("#/lesson/9", 1800);
 const hsm = await page.evaluate(() => ({ title: document.querySelector(".main h1")?.textContent || "", svgs: document.querySelectorAll(".main svg").length }));
-ok("HSM lesson is lesson 9 with its animations", hsm.title.startsWith("PKI 9 · HSMs") && hsm.svgs > 0, JSON.stringify(hsm));
+ok("HSM lesson is lesson 9 with its animations", hsm.title.startsWith("CS 9 · HSMs") && hsm.svgs > 0, JSON.stringify(hsm));
 await page.evaluate(() => document.querySelector(".main").scrollTo(0, 0)); await sleep(2500); await shot("08-hsm-lesson");
 
 // ---------------- new lessons 10 (Java) and 14 (EJBCA), turducken section in lesson 18
-for (const [n, title, shotName] of [[10, "PKI 10 · Java and cryptography", "11-lesson10-java"], [14, "PKI 14 · EJBCA", "12-lesson14-ejbca"]]) {
+for (const [n, title, shotName] of [[10, "CS 10 · Java and cryptography", "11-lesson10-java"], [14, "CS 14 · EJBCA", "12-lesson14-ejbca"]]) {
   await nav(`#/lesson/${n}`, 1800);
   const st = await page.evaluate(() => ({ title: document.querySelector(".main h1")?.textContent || "", svgs: document.querySelectorAll(".main svg").length }));
   ok(`lesson ${n} is the new ${title.split("· ")[1]} lesson with animations`, st.title.startsWith(title) && st.svgs > 0, JSON.stringify(st));
@@ -138,7 +138,7 @@ for (const k of ["beginner", "intermediate", "advanced"]) { await page.click(`[d
 const pin = await page.evaluate(() => { const a = document.querySelector("#nav-glossary"); const head = document.querySelector("#side-lessons-toggle"); return { exists: !!a, href: a?.getAttribute("href"), aboveLessons: !!(a && head && (a.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING)) }; });
 ok("Glossary is pinned in the sidebar above the lesson groups (not inside a group)", pin.exists && pin.href === "#/lesson/20" && pin.aboveLessons && !(await page.evaluate(() => !!document.querySelector(".side-level #nav-glossary, .side-level a[href=\"#/lesson/20\"]"))), JSON.stringify(pin));
 await page.click("#nav-glossary"); await sleep(1500);
-ok("pinned Glossary opens lesson 20 (the glossary) with the new terms", (await page.evaluate(() => location.hash)) === "#/lesson/20" && (await page.evaluate(() => document.querySelector(".main h1")?.textContent || "")).startsWith("PKI 20 · Acronym glossary") && await hasText("Hardware Security Module") && await hasText("EJBCA") && await hasText("Turducken"));
+ok("pinned Glossary opens lesson 20 (the glossary) with the new terms", (await page.evaluate(() => location.hash)) === "#/lesson/20" && (await page.evaluate(() => document.querySelector(".main h1")?.textContent || "")).startsWith("CS 20 · Acronym glossary") && await hasText("Hardware Security Module") && await hasText("EJBCA") && await hasText("Turducken"));
 await shot("09-pinned-glossary");
 await nav("#/home", 1500);
 const path = await page.evaluate(() => { const h = [...document.querySelectorAll(".main h2, .main h3")].find(x => /8-day/.test(x.textContent)); h?.scrollIntoView(); return [...document.querySelectorAll(".main button")].map(b => b.textContent.trim()).filter(t => /^\d+\. /.test(t)).slice(0, 20); });
@@ -165,7 +165,7 @@ await shot("04-deep-link-lesson01-hmac");
 await nav("#/map", 3800); await shot("05-mindmap");
 await page.evaluate(() => { const g = [...document.querySelectorAll(".main svg g")].find(x => x.style.cursor === "pointer"); g?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
 await sleep(1900); await shot("06-mindmap-zoomed");
-await clickText("Open PKI 1 lesson");
+await clickText("Open CS 1 lesson");
 await sleep(800);
 ok("mind map branch opens its lesson", (await page.evaluate(() => location.hash)).startsWith("#/lesson/1"));
 // HSM branch on the mind map, linked to lesson 9
@@ -174,7 +174,7 @@ const hsmBranch = await page.evaluate(() => { const g = [...document.querySelect
 await sleep(1900);
 ok("mind map has an HSM branch", hsmBranch && await hasText("Key ceremony"));
 await shot("07-mindmap-hsm-branch");
-await clickText("Open PKI 9 lesson"); await sleep(800);
+await clickText("Open CS 9 lesson"); await sleep(800);
 ok("HSM branch opens lesson 9", (await page.evaluate(() => location.hash)) === "#/lesson/9");
 
 // ---------------- quiz: every format

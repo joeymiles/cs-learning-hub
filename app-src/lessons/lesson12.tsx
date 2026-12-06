@@ -1,5 +1,5 @@
 // Lesson 12. Ported from the Grok Page source (pki05) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -57,7 +57,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -139,7 +139,7 @@ function RevocationRace() {
 export default function Revocation() {
   const [m, setM] = useState<"crl" | "ocsp" | "staple">("crl");
   return (
-    <Page title="PKI 12 · Revocation: CRL vs OCSP vs stapling" width="wide" summary="How a client learns a certificate was revoked before its expiry date, animated three ways, plus where the public web is heading. Facts checked 4 Dec 2026.">
+    <Page title="CS 12 · Revocation: CRL vs OCSP vs stapling" width="wide" summary="How a client learns a certificate was revoked before its expiry date, animated three ways, plus where the public web is heading. Facts checked 4 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Pick a method and watch it" }, { label: "Side by side" }, { label: "Where the public web is heading" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>A cert is trusted until it expires, unless it's revoked: the private key leaked, the server was retired, the info was wrong, or the CA mis-issued. Revoking is done at the CA; the hard part is telling every client.</Text>
@@ -173,7 +173,7 @@ export default function Revocation() {
         <Fold title="Details" hint="SC-063, Let's Encrypt, CRLSets, CRLite">
         <Callout lead="OCSP is fading for public TLS" tone="warning">CA/B Forum rules made OCSP optional and CRLs mandatory for public TLS CAs (ballot SC-063). Let's Encrypt dropped OCSP URLs from its certs on 7 May 2025 and shut down its OCSP responders on 6 Aug 2025, citing privacy and cost; it now publishes revocation only through CRLs. Browsers mostly use their own CRL-derived push lists (Chrome CRLSets, Firefox CRLite) rather than live OCSP.</Callout>
         <Text>Inside the enterprise, OCSP is still common (ADCS Online Responder, commercial CA responders). Non-browser software that hard-requires an OCSP URL can break with certs that lack one — a real CLM gotcha. Shorter lifetimes also reduce how much revocation matters: a 47-day cert ages out fast.</Text>
-          <Fold title="Post-quantum angle" level={2} hint="→ PKI 18">
+          <Fold title="Post-quantum angle" level={2} hint="→ CS 18">
             <Text>Merkle Tree Certificates (an IETF draft Chrome is testing) are designed around short lifetimes and transparency logs, so revocation leans even more on expiry and browser-pushed lists than on OCSP.</Text>
           </Fold>
         </Fold>
@@ -202,10 +202,10 @@ export default function Revocation() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
-          { title: "PKI 8 · ADCS (CRL publishing)", href: P + "791b397a-e917-4684-8097-cfca38de06e0" },
-          { title: "PKI 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "PKI 17 · SSH KRLs (SSH's revocation)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+          { title: "CS 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
+          { title: "CS 8 · ADCS (CRL publishing)", href: P + "791b397a-e917-4684-8097-cfca38de06e0" },
+          { title: "CS 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 17 · SSH KRLs (SSH's revocation)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

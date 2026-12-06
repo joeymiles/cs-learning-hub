@@ -1,5 +1,5 @@
 // Lesson 6. Ported from the Grok Page source (pki09) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -57,7 +57,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -133,7 +133,7 @@ function Ladder() {
 export default function Validation() {
   const [m, setM] = useState<"dns" | "http" | "email">("dns");
   return (
-    <Page title="PKI 6 · Validation types: DV, OV and EV" width="wide" summary="How public CAs like DigiCert and Sectigo check who you are before issuing, with the three domain-control methods animated. Facts checked 4 Dec 2026.">
+    <Page title="CS 6 · Validation types: DV, OV and EV" width="wide" summary="How public CAs like DigiCert and Sectigo check who you are before issuing, with the three domain-control methods animated. Facts checked 4 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Three levels" }, { label: "Domain control validation (animated)" }, { label: "Organization validation in practice" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Before a public CA issues a certificate, it checks that you really control the domain — and for higher levels, that your organization really exists. DV (Domain Validated) checks only the domain; OV (Organization Validated) adds the company; EV (Extended Validation) adds stricter legal checks. The encryption is identical; only the identity checking differs.</Text>
@@ -200,9 +200,9 @@ export default function Validation() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 7 · Public CAs and the CA/B Forum", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
-          { title: "PKI 13 · ACME and automation", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "PKI 19 · The road to 47 days", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 7 · Public CAs and the CA/B Forum", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
+          { title: "CS 13 · ACME and automation", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 19 · The road to 47 days", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

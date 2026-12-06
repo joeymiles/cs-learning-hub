@@ -87,7 +87,7 @@ const P = "#/page/";
 
 export default function RsaVsEcc() {
   return (
-    <Page title="PKI 2 · RSA vs ECC: how they work, key sizes and the quantum threat" width="wide" summary="The two public-key families behind almost every certificate today: how each works, equivalent key sizes, speed, where you meet them, what a quantum computer would break, and why TLS 1.3 matters. Facts checked 4 Dec 2026.">
+    <Page title="CS 2 · RSA vs ECC: how they work, key sizes and the quantum threat" width="wide" summary="The two public-key families behind almost every certificate today: how each works, equivalent key sizes, speed, where you meet them, what a quantum computer would break, and why TLS 1.3 matters. Facts checked 4 Dec 2026.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "RSA in 60 seconds" }, { label: "ECC in 60 seconds" }, { label: "Key sizes and equivalent strength" },
         { label: "Performance and where each is used" }, { label: "What quantum computers threaten" }, { label: "TLS 1.2 vs TLS 1.3" },
@@ -96,8 +96,8 @@ export default function RsaVsEcc() {
 
       <Section heading="In plain English">
         <Text>RSA and ECC (elliptic-curve cryptography) are two different kinds of math that both give you a public/private key pair. RSA relies on how hard it is to split a huge number back into its two prime factors. ECC relies on how hard it is to undo "multiplying" a point on a curve. ECC gets the same strength with much smaller keys, so it's faster and lighter.</Text>
-        <Fold title="The shared weakness" hint="why this page leads to PKI 18">
-          <Text>Both share one weakness: a large enough quantum computer running Shor's algorithm would break both. That is the whole reason for post-quantum cryptography (PKI 18).</Text>
+        <Fold title="The shared weakness" hint="why this page leads to CS 18">
+          <Text>Both share one weakness: a large enough quantum computer running Shor's algorithm would break both. That is the whole reason for post-quantum cryptography (CS 18).</Text>
           <Fold title="What 'break' means here" level={2}>
             <Text>Shor's algorithm turns factoring and discrete logs from impossible into practical, at any key size. It needs a large, error-corrected quantum computer that nobody has publicly built.</Text>
             <Fold title="Edge case: what is NOT affected" level={3}>
@@ -122,7 +122,7 @@ export default function RsaVsEcc() {
             <Fold title="Edge cases" level={3}>
               <BulletList items={[
                 "RSA-1024 is retired; the researcher behind the RSA-896 record notes 1024-bit keys are within reach of large GPU fleets.",
-                "Keys made with bad randomness can share a prime with other keys and be factored instantly (PKI 1, randomness).",
+                "Keys made with bad randomness can share a prime with other keys and be factored instantly (CS 1, randomness).",
                 "Old RSA PKCS#1 v1.5 encryption in TLS 1.2 key transport is the root of Bleichenbacher-style attacks (ROBOT, 2017). TLS 1.3 removed it.",
               ]} />
             </Fold>
@@ -148,7 +148,7 @@ export default function RsaVsEcc() {
               "Public TLS certificates may use ECDSA on P-256, P-384 or P-521 only (CA/B Forum BRs).",
             ]} />
             <Fold title="Edge cases" level={3} hint="December 2026 advisory">
-              <Text>NSA's December 2026 advisory asks national-security-system owners to inventory elliptic curves other than P-384 and P-521, and EdDSA. Some cryptographers read that as a hint that 256-bit curves may be weaker than thought; the advisory itself does not say any algorithm is broken. Treat it as a reason to inventory and plan, not as evidence of a break. See PKI 18.</Text>
+              <Text>NSA's December 2026 advisory asks national-security-system owners to inventory elliptic curves other than P-384 and P-521, and EdDSA. Some cryptographers read that as a hint that 256-bit curves may be weaker than thought; the advisory itself does not say any algorithm is broken. Treat it as a reason to inventory and plan, not as evidence of a break. See CS 18.</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -179,10 +179,10 @@ export default function RsaVsEcc() {
               "RSA-2048 signature: 256 bytes. RSA-4096: 512 bytes.",
               "ECDSA P-256 signature: 64 bytes raw (about 70–72 bytes DER-encoded in a certificate).",
               "Ed25519 signature: 64 bytes.",
-              "Compare post-quantum ML-DSA-44: 1,312-byte public key and 2,420-byte signature (FIPS 204) — the size problem on PKI 18.",
+              "Compare post-quantum ML-DSA-44: 1,312-byte public key and 2,420-byte signature (FIPS 204) — the size problem on CS 18.",
             ]} />
             <Fold title="Edge case: why size matters" level={3}>
-              <Text>A TLS handshake sends a certificate chain with several signatures and keys. Bigger objects mean more packets, slower handshakes on poor networks, and broken buffers in old devices — the practical reason post-quantum certificates are hard (PKI 18).</Text>
+              <Text>A TLS handshake sends a certificate chain with several signatures and keys. Bigger objects mean more packets, slower handshakes on poor networks, and broken buffers in old devices — the practical reason post-quantum certificates are hard (CS 18).</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -195,8 +195,8 @@ export default function RsaVsEcc() {
             ["Public TLS (DigiCert, Sectigo)", "RSA 2048/3072 or ECDSA P-256/P-384", "Old clients and some appliances still need RSA"],
             ["ADCS templates", "RSA 2048 (often), RSA 3072/4096 or ECDSA via CNG/KSP templates", "Legacy CSPs only support RSA"],
             ["Load balancers", "RSA and ECDSA certs, usually both can be attached to one front-end TLS profile", "Pick by client capability"],
-            ["SSH", "Ed25519 default; RSA still common", "PKI 17"],
-            ["X9 Financial PKI", "RSA 4096, RSA 2048 and ECC P-256 roots", "PKI 15"],
+            ["SSH", "Ed25519 default; RSA still common", "CS 17"],
+            ["X9 Financial PKI", "RSA 4096, RSA 2048 and ECC P-256 roots", "CS 15"],
             ["Code signing / HSM-backed roots", "RSA 3072/4096, ECDSA P-384", "Long-lived keys: top PQC priority"],
           ]} />
           <Fold title="Edge cases" level={2}>
@@ -234,14 +234,14 @@ export default function RsaVsEcc() {
           <Fold title="Technical detail" level={2} hint="why signatures and key exchange differ">
             <Text>Recorded key exchanges can be decrypted later once a CRQC exists (harvest now, decrypt later), so key exchange had to move first. Signatures only need to be replaced before a CRQC exists, because a forged signature is only useful in real time — except for long-lived trust anchors (roots, firmware, code signing), which must be quantum-safe well ahead of time.</Text>
             <Fold title="Edge case: December 2026 lattice papers" level={3}>
-              <Text>Anthropic published theoretical attacks on the lattice problems under ML-KEM/ML-DSA on 30 Nov 2026. Cloudflare and the UK NCSC both said on 1 Dec that deployed ML-KEM and ML-DSA are not threatened. Details and sources on PKI 18.</Text>
+              <Text>Anthropic published theoretical attacks on the lattice problems under ML-KEM/ML-DSA on 30 Nov 2026. Cloudflare and the UK NCSC both said on 1 Dec that deployed ML-KEM and ML-DSA are not threatened. Details and sources on CS 18.</Text>
             </Fold>
           </Fold>
         </Fold>
       </Section>
 
       <Section heading="TLS 1.2 vs TLS 1.3">
-        <Text>The step-by-step TLS 1.2 vs TLS 1.3 comparison now lives in PKI 5 · TLS and mTLS handshakes.</Text>
+        <Text>The step-by-step TLS 1.2 vs TLS 1.3 comparison now lives in CS 5 · TLS and mTLS handshakes.</Text>
       </Section>
 
       <Section heading="Say it in plain words">
@@ -277,9 +277,9 @@ export default function RsaVsEcc() {
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
-          { title: "PKI 5 · TLS and mTLS handshakes", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
-          { title: "PKI 3 · Foundations", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
+          { title: "CS 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
+          { title: "CS 5 · TLS and mTLS handshakes", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
+          { title: "CS 3 · Foundations", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[
@@ -298,9 +298,9 @@ export default function RsaVsEcc() {
       </Section>
       <Section heading="More in this series">
         <LinkCards links={[
-          { title: "PKI 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
-          { title: "PKI 17 · SSH key lifecycle (Ed25519, ECDSA, RSA keys)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "PKI 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+          { title: "CS 17 · SSH key lifecycle (Ed25519, ECDSA, RSA keys)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
       </Section>
     </Page>

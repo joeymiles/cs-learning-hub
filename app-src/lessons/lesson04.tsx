@@ -117,7 +117,7 @@ function ClientChecks() {
 
 export default function Anatomy() {
   return (
-    <Page title="PKI 4 · Anatomy of an X.509 certificate" width="wide" summary="What's inside a certificate, what each extension does, and the file formats you will handle every day.">
+    <Page title="CS 4 · Anatomy of an X.509 certificate" width="wide" summary="What's inside a certificate, what each extension does, and the file formats you will handle every day.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Interactive certificate" }, { label: "File formats and encodings" }, { label: "Common mistakes" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>A certificate is a small, signed data record: a public key, the names it's valid for, how long it's valid, what it may be used for, and the issuer's signature over all of it. Every field answers a question a client asks before trusting it. Click through the fields below.</Text>
@@ -129,8 +129,8 @@ export default function Anatomy() {
         <ClientChecks />
         <Fold title="Technical detail: encoding" hint="ASN.1, OIDs, TBS">
           <BulletList items={["The certificate is defined in ASN.1 and encoded in DER (binary).", "Three top-level parts: tbsCertificate (the 'to be signed' fields), signatureAlgorithm, signatureValue.", "Every algorithm, extension and policy is named by an OID (Object Identifier), e.g. 2.5.29.17 = SAN.", "Extensions can be marked critical: a client that doesn't understand a critical extension must reject the cert."]} />
-          <Fold title="Edge case: post-quantum certificates" level={2} hint="→ PKI 18">
-            <Text>An ML-DSA-44 public key is 1,312 bytes and its signature 2,420 bytes, versus 256 each for RSA-2048. A full post-quantum chain plus CT signatures adds many kilobytes per handshake, which is why Chrome is pursuing Merkle Tree Certificates for the public web (PKI 18).</Text>
+          <Fold title="Edge case: post-quantum certificates" level={2} hint="→ CS 18">
+            <Text>An ML-DSA-44 public key is 1,312 bytes and its signature 2,420 bytes, versus 256 each for RSA-2048. A full post-quantum chain plus CT signatures adds many kilobytes per handshake, which is why Chrome is pursuing Merkle Tree Certificates for the public web (CS 18).</Text>
           </Fold>
         </Fold>
       </Section>
@@ -189,10 +189,10 @@ export default function Anatomy() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 3 · Foundations", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
-          { title: "PKI 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
-          { title: "PKI 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "PKI 20 · Acronym glossary", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+          { title: "CS 3 · Foundations", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
+          { title: "CS 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
+          { title: "CS 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 20 · Acronym glossary", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

@@ -1,5 +1,5 @@
 // Lesson 9. Ported from the Grok Page source (hsm, f13d6a24-614e-40a2-a38a-6d17c2ccce7e) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 
 function usePhase(period: number, playing: boolean): [number, (v: number) => void] {
   const [ph, setPh] = useState(0);
@@ -65,7 +65,7 @@ function FlowPlayer({ actors, steps, height = 360, mid }: { actors: Actor[]; ste
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{cur.label}. {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => `${s.label}. ${s.detail}`)} />
     </div>
   );
 }
@@ -97,12 +97,10 @@ function SignDemo() {
   const stolen = seg(ph, 0.8, 0.95);
   const appX = 30, appW = 250, midX = 380, midW = 240, verX = 730, verW = 240;
   const sigStart = hsm ? midX + midW : appX + appW;
-  let caption = "";
-  if (ph < 0.2) caption = hsm ? "1. The application sends the data (or its hash) to the HSM and asks for a signature." : "1. The application signs the data itself, using the key file stored on the server.";
-  else if (ph < 0.38) caption = hsm ? "2. Inside the HSM, the private key signs. The key never appears outside the box." : "2. The key file is read into the server's memory and used to sign.";
-  else if (ph < 0.62) caption = "3. A signature comes out. Anyone can check it with the public key in the certificate.";
-  else if (ph < 0.8) caption = "4. An attacker now gets admin access to the application server and goes looking for the key.";
-  else caption = hsm ? "5. The HSM refuses to export the key. The attacker can still ask for signatures while connected, so access control and logs still matter." : "5. The key file is simply copied. The attacker can now sign anything, anywhere, for as long as the key is trusted.";
+  const caps = hsm
+    ? ["1. The application sends the data (or its hash) to the HSM and asks for a signature.", "2. Inside the HSM, the private key signs. The key never appears outside the box.", "3. A signature comes out. Anyone can check it with the public key in the certificate.", "4. An attacker now gets admin access to the application server and goes looking for the key.", "5. The HSM refuses to export the key. The attacker can still ask for signatures while connected, so access control and logs still matter."]
+    : ["1. The application signs the data itself, using the key file stored on the server.", "2. The key file is read into the server's memory and used to sign.", "3. A signature comes out. Anyone can check it with the public key in the certificate.", "4. An attacker now gets admin access to the application server and goes looking for the key.", "5. The key file is simply copied. The attacker can now sign anything, anywhere, for as long as the key is trusted."];
+  const ci = ph < 0.2 ? 0 : ph < 0.38 ? 1 : ph < 0.62 ? 2 : ph < 0.8 ? 3 : 4;
   const sx = sigStart + (verX - sigStart) * back;
   const dx = appX + appW + (midX - appX - appW) * send;
   return (
@@ -140,7 +138,7 @@ function SignDemo() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Restart" onClick={() => { setPh(0); setPlay(true); }} />
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{caption}</div>
+      <StableCaption index={ci} items={caps} />
     </div>
   );
 }
@@ -158,9 +156,8 @@ function Quorum() {
   const count = prog.filter(v => v >= 1).length;
   const unlocked = count >= need && ph > start + (need - 1) * gap + dur + 0.03 && ph < 0.94;
   const lockOpen = unlocked ? 1 : 0;
-  let caption = `${count} of ${need} cards inserted. The HSM stays locked until the threshold is met.`;
-  if (unlocked) caption = `${need} of 5 cards inserted: quorum reached, the HSM unlocks. No single holder, and no group smaller than ${need}, could do this.`;
-  else if (count === need - 1 && count > 0) caption = `${count} of ${need}: one short. A lost card or a single dishonest holder cannot open it, and neither can ${count} holders together.`;
+  const caps = [`${count} of ${need} cards inserted. The HSM stays locked until the threshold is met.`, `${need} of 5 cards inserted: quorum reached, the HSM unlocks. No single holder, and no group smaller than ${need}, could do this.`, `${count} of ${need}: one short. A lost card or a single dishonest holder cannot open it, and neither can ${count} holders together.`];
+  const ci = unlocked ? 1 : count === need - 1 && count > 0 ? 2 : 0;
   return (
     <div>
       <Segmented options={[{ value: "2", label: "2 of 5" }, { value: "3", label: "3 of 5" }, { value: "4", label: "4 of 5" }]} value={m} onChange={v => { setM(v as "2" | "3" | "4"); setPh(0); }} />
@@ -192,7 +189,7 @@ function Quorum() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Restart" onClick={() => { setPh(0); setPlay(true); }} />
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{caption}</div>
+      <StableCaption index={ci} items={caps} />
     </div>
   );
 }
@@ -209,13 +206,8 @@ function Tamper() {
   const gauge = seg(ph, 0.1, 0.3);
   const contact = ph >= 0.42;
   const fired = ph >= trig;
-  let caption = "";
-  if (ph < 0.12) caption = "A sealed HSM in normal operation. The key material sits in protected memory inside the enclosure.";
-  else if (lvl === "l4" && ph < 0.3) caption = "Level 4 also watches the environment: heat, cold or voltage outside the allowed range triggers a response before an attacker can use it.";
-  else if (ph < 0.42) caption = "Someone tries to open the cover and reach the memory with a probe.";
-  else if (lvl === "l2") caption = "Level 2 gives tamper evidence only: the seal is broken and an inspector will notice later, but nothing wipes the keys.";
-  else if (z < 1) caption = "The tamper circuit fires and zeroizes: the keys are being erased immediately, faster than the attacker can read them.";
-  else caption = lvl === "l3" ? "Level 3: tamper detection and response on covers and doors. The sensitive parameters are gone before the probe reaches them." : "Level 4: a full tamper-detection envelope plus environmental protection. Any attempt, physical or environmental, ends in zeroization.";
+  const caps = ["A sealed HSM in normal operation. The key material sits in protected memory inside the enclosure.", "Level 4 also watches the environment: heat, cold or voltage outside the allowed range triggers a response before an attacker can use it.", "Someone tries to open the cover and reach the memory with a probe.", "Level 2 gives tamper evidence only: the seal is broken and an inspector will notice later, but nothing wipes the keys.", "The tamper circuit fires and zeroizes: the keys are being erased immediately, faster than the attacker can read them.", "Level 3: tamper detection and response on covers and doors. The sensitive parameters are gone before the probe reaches them.", "Level 4: a full tamper-detection envelope plus environmental protection. Any attempt, physical or environmental, ends in zeroization."];
+  const ci = ph < 0.12 ? 0 : lvl === "l4" && ph < 0.3 ? 1 : ph < 0.42 ? 2 : lvl === "l2" ? 3 : z < 1 ? 4 : lvl === "l3" ? 5 : 6;
   return (
     <div>
       <Segmented options={[{ value: "l2", label: "Level 2: evidence" }, { value: "l3", label: "Level 3: response" }, { value: "l4", label: "Level 4: full envelope" }]} value={lvl} onChange={v => { setLvl(v as "l2" | "l3" | "l4"); setPh(0); }} />
@@ -249,7 +241,7 @@ function Tamper() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Restart" onClick={() => { setPh(0); setPlay(true); }} />
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{caption}</div>
+      <StableCaption index={ci} items={caps} />
     </div>
   );
 }
@@ -299,7 +291,7 @@ const P = "#/page/";
 export default function HSMPage() {
   const [bk, setBk] = useState<"backup" | "kms">("backup");
   return (
-    <Page title="PKI 9 · HSMs: where private keys live" width="wide" summary="What a hardware security module is, how it differs from a TPM or smart card, how CA root keys are protected and ceremonies run, what FIPS 140-3 and Common Criteria mean, how software uses an HSM, backup, quorum and cloud options, and post-quantum readiness. Facts checked 5 Dec 2026.">
+    <Page title="CS 9 · HSMs: where private keys live" width="wide" summary="What a hardware security module is, how it differs from a TPM or smart card, how CA root keys are protected and ceremonies run, what FIPS 140-3 and Common Criteria mean, how software uses an HSM, backup, quorum and cloud options, and post-quantum readiness. Facts checked 5 Dec 2026.">
       <TableOfContents items={[
         { label: "In plain English" },
         { label: "What an HSM is, and how it differs from a TPM or smart card" },
@@ -316,7 +308,7 @@ export default function HSMPage() {
       <Section heading="In plain English">
         <Text>A private key is the one secret that makes a certificate authority, a code-signing identity or a payment system trustworthy. If it is copied, everything it ever signed can be forged. A hardware security module (HSM) is a tamper-resistant device built to hold such keys: the key is created inside it, used inside it, and never leaves in readable form. Programs send the HSM data to sign or decrypt and receive the answer. They never see the key.</Text>
         <Text>This page covers what an HSM is, how CA root keys are protected, the standards that grade HSMs, how software talks to one, backup and quorum, cloud versions, and where post-quantum support stands.</Text>
-        <Callout tone="info" lead="Helpful first">PKI 1 (keys and signatures), PKI 3 (CAs and chains) and PKI 8 (the offline root CA) make this page easier. Every term is explained again here anyway.</Callout>
+        <Callout tone="info" lead="Helpful first">CS 1 (keys and signatures), CS 3 (CAs and chains) and CS 8 (the offline root CA) make this page easier. Every term is explained again here anyway.</Callout>
       </Section>
 
       <Section heading="What an HSM is, and how it differs from a TPM or smart card">
@@ -377,7 +369,7 @@ export default function HSMPage() {
             "Powered off and locked away, it cannot be reached over a network. The online issuing CAs below it do the daily work and can be revoked by the root if compromised.",
             "The CA/B Forum rule for public CAs requires the CA private key to be backed up, stored and recovered only by people in trusted roles using at least dual control in a physically secured place (TLS Baseline Requirements 5.2.2).",
             "Public CA practice statements describe roots held offline in safes and locked rooms with two-person access, and brought online only when needed. This is industry practice shown in those documents rather than a line in the Baseline Requirements.",
-            "PKI 8 shows the same offline root and online issuing CA design in Microsoft ADCS.",
+            "CS 8 shows the same offline root and online issuing CA design in Microsoft ADCS.",
           ]} />
           <Fold title="Technical detail" level={2} hint="what protects what">
             <Table columns={["Control", "What it prevents"]} rows={[
@@ -565,7 +557,7 @@ pkcs11-tool --module /path/to/vendor-pkcs11.so --login --id 01 \\
         <Text>A CA that signs with RSA or ECDSA today will need to sign with post-quantum algorithms such as ML-DSA, and the HSM that holds its key must learn them. That happens through firmware, and the new firmware has to be validated again. Follow a migration step by step.</Text>
         <FlowPlayer mid="ahPq" actors={[{ id: "u", label: "CA operator", sub: "plans the change" }, { id: "h", label: "HSM", sub: "new validated firmware" }, { id: "r", label: "Relying software", sub: "verifies signatures" }]} steps={PQ} height={430} />
         <Table columns={["Item", "Status on 5 Dec 2026"]} rows={[
-          ["NIST FIPS 203, 204, 205", "Final standards for ML-KEM, ML-DSA and SLH-DSA (see PKI 18)"],
+          ["NIST FIPS 203, 204, 205", "Final standards for ML-KEM, ML-DSA and SLH-DSA (see CS 18)"],
           ["PKCS#11 3.2", "OASIS Standard, 3 June 2026. Defines ML-KEM, ML-DSA and SLH-DSA mechanisms and key types"],
           ["FIPS 140-3 modules with PQC", "Several Level 3 certificates now list ML-DSA and ML-KEM, for example CMVP certificates 5450 and 5497 (5497, initial validation 19 August 2026, also lists SLH-DSA and LMS). Certificate 5503 is announced by its vendor"],
           ["KMIP", "Version 3.0 is still a committee draft; 2.1 is the OASIS Standard"],
@@ -591,7 +583,7 @@ pkcs11-tool --module /path/to/vendor-pkcs11.so --login --id 01 \\
             <BulletList items={[
               "Validation attaches to an exact firmware version and mode. Moving to a newer firmware means checking that version is validated too, or accepting a temporary gap.",
               "Algorithm validation (CAVP) and module validation (CMVP) are different checks. Read the algorithm list on the module's own certificate, not only a vendor's claim that an algorithm was tested.",
-              "Crypto agility for HSMs means being able to change algorithms through configuration and firmware, not hardware replacement. PKI 19 covers inventory and agility more broadly.",
+              "Crypto agility for HSMs means being able to change algorithms through configuration and firmware, not hardware replacement. CS 19 covers inventory and agility more broadly.",
             ]} />
             <Fold title="Edge cases" level={3}>
               <BulletList items={[
@@ -654,13 +646,13 @@ pkcs11-tool --module /path/to/vendor-pkcs11.so --login --id 01 \\
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 10 · Java and cryptography: JCA, JCE, keystores", href: P + "dca6975e-00cc-4853-a31a-17a309f9393a" },
-          { title: "PKI 8 · Microsoft ADCS (offline root and issuing CAs)", href: P + "791b397a-e917-4684-8097-cfca38de06e0" },
-          { title: "PKI 3 · Foundations: keys, CAs and the chain of trust", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
-          { title: "PKI 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
-          { title: "PKI 18 · Post-quantum cryptography and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "PKI 17 · SSH key lifecycle (the SSH CA key belongs in an HSM)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "PKI 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 10 · Java and cryptography: JCA, JCE, keystores", href: P + "dca6975e-00cc-4853-a31a-17a309f9393a" },
+          { title: "CS 8 · Microsoft ADCS (offline root and issuing CAs)", href: P + "791b397a-e917-4684-8097-cfca38de06e0" },
+          { title: "CS 3 · Foundations: keys, CAs and the chain of trust", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
+          { title: "CS 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
+          { title: "CS 18 · Post-quantum cryptography and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 17 · SSH key lifecycle (the SSH CA key belongs in an HSM)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

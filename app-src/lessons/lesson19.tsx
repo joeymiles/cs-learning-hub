@@ -205,7 +205,7 @@ function PlaybookTimeline() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Next phase" onClick={() => { setPlay(false); setSel((sel + 1) % PHASES.length); }} />
       </div>
-      <Callout tone="info" lead={PHASES[sel].n}>{`${PHASES[sel].d} Exit signal: ${PHASES[sel].m}.`}</Callout>
+      <div style={{ display: "grid" }}>{PHASES.map((p, k) => <div key={k} aria-hidden={k !== sel} style={{ gridArea: "1 / 1", visibility: k === sel ? "visible" : "hidden" }}><Callout tone="info" lead={p.n}>{`${p.d} Exit signal: ${p.m}.`}</Callout></div>)}</div>
       <Text>Years are illustrative relative years (Y0 = start), not a mandate. Phases overlap on purpose.</Text>
     </div>
   );
@@ -215,7 +215,7 @@ const P = "#/page/";
 
 export default function Agility() {
   return (
-    <Page title="PKI 19 · Crypto agility and inventory" width="wide" summary="What crypto agility means, how to build a cryptographic inventory (CBOM), how to prioritize with Mosca's theorem, why the 47-day schedule forces automation, and a phased post-quantum playbook. Facts checked 4 Dec 2026.">
+    <Page title="CS 19 · Crypto agility and inventory" width="wide" summary="What crypto agility means, how to build a cryptographic inventory (CBOM), how to prioritize with Mosca's theorem, why the 47-day schedule forces automation, and a phased post-quantum playbook. Facts checked 4 Dec 2026.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "What crypto agility means" }, { label: "Building a cryptographic inventory (CBOM)" }, { label: "Prioritizing: Mosca's theorem" },
         { label: "The road to 47 days" }, { label: "Automation is the prerequisite" }, { label: "A phased PQC playbook" },
@@ -293,7 +293,7 @@ export default function Agility() {
             "Key exchange protecting long-lived data comes first (harvest now, decrypt later). Signatures only need to be safe at the time they're checked, but long-lived roots and firmware-signing keys need early planning.",
           ]} />
           <Fold title="Source" level={2}>
-            <Text>Michele Mosca, "Cybersecurity in an era with quantum computers: will we be ready?" (IACR ePrint 2015/1075). PKI 18 has a timeline version of this calculator.</Text>
+            <Text>Michele Mosca, "Cybersecurity in an era with quantum computers: will we be ready?" (IACR ePrint 2015/1075). CS 18 has a timeline version of this calculator.</Text>
           </Fold>
         </Fold>
       </Section>
@@ -351,7 +351,7 @@ export default function Agility() {
           <Fold title="Edge cases" level={2}>
             <BulletList items={[
               "Private sector isn't bound by OMB or CNSA, but vendors, auditors and customers will follow those dates.",
-              "Public web PKI may skip post-quantum X.509 entirely for Merkle Tree Certificates (Chrome's plan) — see PKI 18.",
+              "Public web PKI may skip post-quantum X.509 entirely for Merkle Tree Certificates (Chrome's plan) — see CS 18.",
             ]} />
           </Fold>
         </Fold>
@@ -386,10 +386,10 @@ export default function Agility() {
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 18 · Post-quantum cryptography and MTC", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "PKI 13 · Automation, ACME, CLM and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "PKI 7 · Public CAs and the CA/B Forum", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
-          { title: "PKI 17 · SSH key lifecycle", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+          { title: "CS 18 · Post-quantum cryptography and MTC", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 13 · Automation, ACME, CLM and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 7 · Public CAs and the CA/B Forum", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
+          { title: "CS 17 · SSH key lifecycle", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

@@ -1,5 +1,5 @@
 // Lesson 17. Ported from the Grok Page source (pki16) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -55,7 +55,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}><b>{cur.label}.</b> {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -188,7 +188,7 @@ const P = "#/page/";
 export default function SSHLifecycle() {
   const [m, setM] = useState<"rotate" | "cert">("rotate");
   return (
-    <Page title="PKI 17 · SSH key lifecycle deep dive" width="wide" summary="Going deeper than PKI 16: how SSH keys are born, spread, rotated, revoked and retired; why they sprawl; how discovery, SSH CAs, KRLs and bastions fix it; key types; and OpenSSH's post-quantum defaults. Facts checked 4 Dec 2026.">
+    <Page title="CS 17 · SSH key lifecycle deep dive" width="wide" summary="Going deeper than CS 16: how SSH keys are born, spread, rotated, revoked and retired; why they sprawl; how discovery, SSH CAs, KRLs and bastions fix it; key types; and OpenSSH's post-quantum defaults. Facts checked 4 Dec 2026.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "The SSH key lifecycle" }, { label: "Key sprawl and orphaned keys" }, { label: "Rotation, revocation and SSH certificates" },
         { label: "Key types: Ed25519, ECDSA, RSA and hardware keys" }, { label: "Post-quantum SSH" }, { label: "Bastions and access paths" },
@@ -197,11 +197,11 @@ export default function SSHLifecycle() {
 
       <Section heading="In plain English">
         <Text>An SSH key is a login credential that never expires on its own. Once its public half is in a server's authorized_keys file, it works until someone removes that line. Over years, keys get copied to many servers, people leave, and nobody remembers which keys are still live. Managing the SSH key lifecycle means knowing every key, who owns it, where it's trusted, and removing it on time.</Text>
-        <Text>PKI 16 shows how an SSH login works. This page is about running thousands of keys safely.</Text>
+        <Text>CS 16 shows how an SSH login works. This page is about running thousands of keys safely.</Text>
       </Section>
 
       <Section heading="The SSH key lifecycle">
-        <Text>Six stages, same idea as the certificate lifecycle on PKI 11. Click any stage.</Text>
+        <Text>Six stages, same idea as the certificate lifecycle on CS 11. Click any stage.</Text>
         <Loop />
         <Fold title="How it works" hint="what good looks like at each stage">
           <Table columns={["Stage", "Good practice", "Common failure"]} rows={[
@@ -380,9 +380,9 @@ Host prod-*
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 16 · SSH keys and SSH certificates (basics, animated login)", href: P + "27992371-daa5-4123-b1db-6d9cdb90cf80" },
-          { title: "PKI 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "PKI 11 · Certificate lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
+          { title: "CS 16 · SSH keys and SSH certificates (basics, animated login)", href: P + "27992371-daa5-4123-b1db-6d9cdb90cf80" },
+          { title: "CS 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 11 · Certificate lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

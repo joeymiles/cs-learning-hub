@@ -1,5 +1,5 @@
 // Lesson 3. Ported from the Grok Page source (pki01) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Steps, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Steps, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -77,9 +77,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>
-        <b>{cur.label}.</b> {cur.detail}
-      </div>
+      <StableCaption index={i} items={steps.map(s => <><b>{s.label}.</b> {s.detail}</>)} />
     </div>
   );
 }
@@ -187,7 +185,7 @@ export default function PKIFoundations() {
     { from: "a", to: "a", label: "Decrypt with PRIVATE key", detail: "Only Alice's private key can unlock it. That's why private keys must never leave their protected home (HSM, key store)." },
   ];
   return (
-    <Page title="PKI 3 · Foundations: keys, CAs and the chain of trust" width="wide" summary="Public-key cryptography, what a Certificate Authority does, and how a client decides to trust a certificate — with animations.">
+    <Page title="CS 3 · Foundations: keys, CAs and the chain of trust" width="wide" summary="Public-key cryptography, what a Certificate Authority does, and how a client decides to trust a certificate — with animations.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Signing vs encrypting (animated)" }, { label: "The chain of trust (animated validation)" }, { label: "Trust stores" }, { label: "Key algorithms you will see" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Every party has a key pair: a <b>private key</b> kept secret and a <b>public key</b> shared freely. What the private key signs, anyone can check with the public key; what someone encrypts to the public key, only the private key can open. A <b>certificate</b> is a signed statement from a <b>Certificate Authority (CA)</b> saying “this public key belongs to this name.” <b>PKI</b> (Public Key Infrastructure) is all the people, policies, CAs, and systems that create, distribute, and revoke those statements.</Text>
@@ -197,10 +195,10 @@ export default function PKIFoundations() {
           <Callout lead="Public key" tone="info">Shared. Verifies signatures and encrypts. Lives inside the certificate.</Callout>
           <Callout lead="Certificate" tone="success">Public key + identity + validity dates, signed by a CA.</Callout>
         </Grid>
-          <Fold title="How the math makes this work" level={2} hint="→ PKI 1, 2">
-            <Text>The key pair is linked by a one-way math problem: easy to compute forward, infeasible to reverse. For RSA it is factoring a huge number; for elliptic curves it is the discrete-log problem. Crypto basics (PKI 1) and RSA vs ECC (PKI 2) explain both with interactive demos.</Text>
+          <Fold title="How the math makes this work" level={2} hint="→ CS 1, 2">
+            <Text>The key pair is linked by a one-way math problem: easy to compute forward, infeasible to reverse. For RSA it is factoring a huge number; for elliptic curves it is the discrete-log problem. Crypto basics (CS 1) and RSA vs ECC (CS 2) explain both with interactive demos.</Text>
             <Fold title="Edge case: quantum computers" level={3}>
-              <Text>A large enough quantum computer could reverse both problems. That is why post-quantum algorithms (ML-KEM, ML-DSA) are being rolled out now — see PKI 18.</Text>
+              <Text>A large enough quantum computer could reverse both problems. That is why post-quantum algorithms (ML-KEM, ML-DSA) are being rolled out now — see CS 18.</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -219,7 +217,7 @@ export default function PKIFoundations() {
           <Fold title="Edge case: the missing intermediate" level={2} hint="top outage cause">
         <Callout lead="Most common outage cause after expiry" tone="warning">The server forgets to send the intermediate certificate. Browsers sometimes cope (they cache or fetch it via AIA), but Java apps, curl and devices fail with “unable to get local issuer certificate.” Always deploy the full chain: leaf + intermediate(s), not the root.</Callout>
             <Fold title="Technical detail: what else is checked" level={3}>
-              <BulletList items={["Signature on each link verifies with the issuer's public key.", "Validity dates (notBefore / notAfter) cover the current time.", "Hostname matches a SAN entry (PKI 4).", "Basic Constraints CA:TRUE on issuers; path length limits respected.", "Key Usage / EKU allow this use (e.g. serverAuth).", "Revocation status where the client checks it (PKI 12).", "Rules: RFC 5280 section 6 (path validation)."]} />
+              <BulletList items={["Signature on each link verifies with the issuer's public key.", "Validity dates (notBefore / notAfter) cover the current time.", "Hostname matches a SAN entry (CS 4).", "Basic Constraints CA:TRUE on issuers; path length limits respected.", "Key Usage / EKU allow this use (e.g. serverAuth).", "Revocation status where the client checks it (CS 12).", "Rules: RFC 5280 section 6 (path validation)."]} />
             </Fold>
           </Fold>
         </Fold>
@@ -246,7 +244,7 @@ export default function PKIFoundations() {
           ["ECDSA (ECC)", "P-256 / P-384", "Modern TLS: smaller, faster"],
           ["Ed25519", "256-bit", "SSH keys; not common for public TLS yet"],
           ["Hashes", "SHA-256 / SHA-384", "Signatures; SHA-1 is retired"],
-          ["ML-KEM / ML-DSA", "FIPS 203 / 204", "Post-quantum key exchange and signatures; hybrid ML-KEM already in browsers (PKI 18)"],
+          ["ML-KEM / ML-DSA", "FIPS 203 / 204", "Post-quantum key exchange and signatures; hybrid ML-KEM already in browsers (CS 18)"],
         ]} />
         </Fold>
       </Section>
@@ -288,11 +286,11 @@ export default function PKIFoundations() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 10 · Java and cryptography: JCA, JCE, keystores", href: P + "dca6975e-00cc-4853-a31a-17a309f9393a" },
-          { title: "PKI 4 · X.509 anatomy", href: P + "229c4be8-08f4-4357-b7af-204db137b3f9" },
-          { title: "PKI 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
-          { title: "PKI 2 · RSA vs ECC", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
-          { title: "PKI 20 · Acronym glossary", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+          { title: "CS 10 · Java and cryptography: JCA, JCE, keystores", href: P + "dca6975e-00cc-4853-a31a-17a309f9393a" },
+          { title: "CS 4 · X.509 anatomy", href: P + "229c4be8-08f4-4357-b7af-204db137b3f9" },
+          { title: "CS 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
+          { title: "CS 2 · RSA vs ECC", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
+          { title: "CS 20 · Acronym glossary", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

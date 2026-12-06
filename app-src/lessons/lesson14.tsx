@@ -1,5 +1,5 @@
 // Lesson 14. Ported from the Grok Page source (pki-ejbca) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -69,7 +69,7 @@ function FlowPlayer({ actors, steps, height = 360, mid }: { actors: Actor[]; ste
         <Button label="Restart" onClick={() => { setI(0); setP(0); setPlaying(true); }} />
         <span style={{ color: t.text.secondary, fontSize: 14, fontFamily: t.font.family }}>Step {i + 1} of {steps.length}</span>
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{cur.label}. {cur.detail}</div>
+      <StableCaption index={i} items={steps.map(s => `${s.label}. ${s.detail}`)} />
     </div>
   );
 }
@@ -96,7 +96,7 @@ function issueSteps(door: string): Step[] {
     { from: "ca", to: "ca", label: "Apply the certificate profile and sign", detail: "The certificate profile sets key usage, extensions, validity and algorithms. The CA key signs inside an HSM." },
     { from: "ca", to: "req", label: "Certificate and chain returned", detail: "Through the same protocol the request came in on." },
     { from: "ca", to: "pub", label: "Publish certificate and CRL", detail: "Publishers can push certificates and CRLs to directories, files or other servers." },
-    { from: "ca", to: "va", label: "Status data to the VA", detail: "The VA answers 'is this certificate still good?' with OCSP responses and CRLs (PKI 12)." },
+    { from: "ca", to: "va", label: "Status data to the VA", detail: "The VA answers 'is this certificate still good?' with OCSP responses and CRLs (CS 12)." },
   ];
 }
 
@@ -151,9 +151,9 @@ function EditionToggle() {
 }
 
 const CASES: Record<string, { who: string; proto: string; why: string; ed: string }> = {
-  web: { who: "Web servers and containers", proto: "ACME", why: "Automated issue and renewal with the same clients used for public certificates (PKI 13).", ed: "Enterprise" },
+  web: { who: "Web servers and containers", proto: "ACME", why: "Automated issue and renewal with the same clients used for public certificates (CS 13).", ed: "Enterprise" },
   iot: { who: "IoT and network devices", proto: "EST", why: "Devices enrol and re-enrol over HTTPS, often authenticating with an existing certificate.", ed: "Enterprise" },
-  old: { who: "Older devices and MDM", proto: "SCEP", why: "Widely supported legacy protocol; the same one NDES speaks for ADCS (PKI 8).", ed: "Community (client mode) and Enterprise (RA mode)" },
+  old: { who: "Older devices and MDM", proto: "SCEP", why: "Widely supported legacy protocol; the same one NDES speaks for ADCS (CS 8).", ed: "Community (client mode) and Enterprise (RA mode)" },
   tel: { who: "Mobile networks and rich integrations", proto: "CMP", why: "Feature-rich protocol used by telecom equipment and enterprise integrations; 3GPP vendor mode is Enterprise.", ed: "Community and Enterprise" },
   win: { who: "Windows domain machines", proto: "Microsoft auto-enrolment", why: "Lets domain-joined Windows machines enrol from the CA without ADCS issuing the certificate.", ed: "Enterprise" },
 };
@@ -195,7 +195,7 @@ function ProtocolChooser() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Restart" onClick={() => { setPh(0); setPlay(true); }} />
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{`${sel.proto}: ${sel.why} Edition: ${sel.ed}.`}</div>
+      <StableCaption index={Object.keys(CASES).indexOf(c)} items={Object.values(CASES).map(x => `${x.proto}: ${x.why} Edition: ${x.ed}.`)} />
     </div>
   );
 }
@@ -235,7 +235,7 @@ function CompareView() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Restart" onClick={() => { setPh(0); setPlay(true); }} />
       </div>
-      <div style={{ marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px" }}>{s.note}</div>
+      <StableCaption index={Object.keys(ESTATES).indexOf(e)} items={Object.values(ESTATES).map(x => x.note)} />
     </div>
   );
 }
@@ -245,7 +245,7 @@ const P = "#/page/";
 export default function EjbcaPage() {
   const [door, setDoor] = useState("acme");
   return (
-    <Page title="PKI 14 · EJBCA: an open-source CA platform" width="wide" summary="What EJBCA is, how its CA, RA and VA roles and profiles work, which edition is meant for what, how it enrols certificates over ACME, EST, SCEP and CMP, how it uses HSMs, its signing sibling SignServer, and how it compares with Microsoft ADCS. Concepts only. Facts checked 5 Dec 2026 against Keyfactor's documentation.">
+    <Page title="CS 14 · EJBCA: an open-source CA platform" width="wide" summary="What EJBCA is, how its CA, RA and VA roles and profiles work, which edition is meant for what, how it enrols certificates over ACME, EST, SCEP and CMP, how it uses HSMs, its signing sibling SignServer, and how it compares with Microsoft ADCS. Concepts only. Facts checked 5 Dec 2026 against Keyfactor's documentation.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "The pieces: CA, RA and VA (animated)" }, { label: "Editions: Community and Enterprise (animated)" },
         { label: "Enrolment protocols (animated)" }, { label: "Keys and HSMs" }, { label: "SignServer: the signing sibling" },
@@ -259,11 +259,11 @@ export default function EjbcaPage() {
           "It was created by the Swedish company PrimeKey, which merged with Keyfactor in 2021. Keyfactor now owns the EJBCA trademark and sells the Enterprise edition.",
           "Think of it as a CA you can run almost anywhere and plug almost anything into: servers, devices, containers, mobile networks and even ePassports, each through the enrolment protocol that fits.",
           "Two editions: Community, which is open source and meant for learning and trying things out, and Enterprise, which is meant for production and adds ACME, EST, HSM support and vendor support.",
-          "Compared with Microsoft ADCS (PKI 8): ADCS is built around Active Directory and Windows; EJBCA is not tied to a directory or an operating system.",
+          "Compared with Microsoft ADCS (CS 8): ADCS is built around Active Directory and Windows; EJBCA is not tied to a directory or an operating system.",
         ]} />
         <Fold title="Where it sits in the course" hint="what you already know">
           <BulletList items={[
-            "Hierarchy and offline roots: PKI 8. Keys in hardware: PKI 9. Revocation: PKI 12. Enrolment protocols and automation: PKI 13.",
+            "Hierarchy and offline roots: CS 8. Keys in hardware: CS 9. Revocation: CS 12. Enrolment protocols and automation: CS 13.",
             "This lesson shows how one CA product puts those pieces together.",
           ]} />
           <Fold title="Edge case: concepts, not a lab" level={2}>
@@ -294,7 +294,7 @@ export default function EjbcaPage() {
               "A VA can also run alone and serve OCSP for CAs that are not EJBCA, by reading their CRLs.",
             ]} />
             <Fold title="Edge case: more roles means more to run" level={3}>
-              <Text>Splitting roles improves security but adds servers to patch, back up and monitor. The lifecycle thinking in PKI 11 applies to the CA itself.</Text>
+              <Text>Splitting roles improves security but adds servers to patch, back up and monitor. The lifecycle thinking in CS 11 applies to the CA itself.</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -329,21 +329,21 @@ export default function EjbcaPage() {
           <Fold title="Revocation and status" level={2}>
             <Text>CRLs and OCSP responses come from the VA role (RFC 5280, RFC 6960; OCSP must-staple per RFC 9654 is supported).</Text>
             <Fold title="Edge case: OCSP and the public web" level={3}>
-              <Text>Public CAs have been retiring OCSP (PKI 12). For a private CA, running OCSP is a design choice: decide by what your clients actually check.</Text>
+              <Text>Public CAs have been retiring OCSP (CS 12). For a private CA, running OCSP is a design choice: decide by what your clients actually check.</Text>
             </Fold>
           </Fold>
         </Fold>
       </Section>
 
       <Section heading="Keys and HSMs">
-        <Text>Keys that anchor trust belong in an HSM (PKI 9). EJBCA works with PKCS#11-based HSMs and REST-based key vaults; Keyfactor's documentation names cloud key services among them and lists HSM support as Enterprise.</Text>
-        <Fold title="Hierarchy still applies" hint="same as PKI 8">
+        <Text>Keys that anchor trust belong in an HSM (CS 9). EJBCA works with PKCS#11-based HSMs and REST-based key vaults; Keyfactor's documentation names cloud key services among them and lists HSM support as Enterprise.</Text>
+        <Fold title="Hierarchy still applies" hint="same as CS 8">
           <BulletList items={[
             "Root CA offline and powered on only to sign intermediates and CRLs.",
             "Issuing CAs online, their keys in an HSM, roles separated.",
           ]} />
           <Fold title="Edge case: algorithms depend on the HSM" level={2}>
-            <Text>Keyfactor notes that, with an HSM, the available algorithms can be limited by both the PKCS#11 provider and the HSM itself. The Java layer underneath is the JCA provider system from PKI 10.</Text>
+            <Text>Keyfactor notes that, with an HSM, the available algorithms can be limited by both the PKCS#11 provider and the HSM itself. The Java layer underneath is the JCA provider system from CS 10.</Text>
           </Fold>
         </Fold>
       </Section>
@@ -377,7 +377,7 @@ export default function EjbcaPage() {
             "Is a Windows-only CA acceptable? Many organisations run both: ADCS for the domain and another CA for devices or containers.",
           ]} />
           <Fold title="Edge case: no CA is set and forget" level={2}>
-            <Text>Both need a root-key ceremony, reachable CRLs or OCSP, backups of the CA database and keys, and a tested recovery (PKI 8, 9 and 11).</Text>
+            <Text>Both need a root-key ceremony, reachable CRLs or OCSP, backups of the CA database and keys, and a tested recovery (CS 8, 9 and 11).</Text>
           </Fold>
         </Fold>
       </Section>
@@ -385,7 +385,7 @@ export default function EjbcaPage() {
       <Section heading="Post-quantum readiness">
         <Text>Keyfactor's algorithm list for EJBCA includes ML-DSA and SLH-DSA, with ML-KEM certificates for Enterprise only.</Text>
         <Fold title="What 'supported' does and does not mean">
-          <Text>A CA being able to issue a certificate type does not mean clients, HSMs and browsers can use it yet (PKI 18). Check the whole path before planning a rollout.</Text>
+          <Text>A CA being able to issue a certificate type does not mean clients, HSMs and browsers can use it yet (CS 18). Check the whole path before planning a rollout.</Text>
           <Fold title="Edge case: vendor claims" level={2}>
             <Text>Treat "PQC ready" as "supports the algorithm names". Then test your HSM, clients and trust stores.</Text>
           </Fold>
@@ -417,12 +417,12 @@ export default function EjbcaPage() {
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "PKI 8 · Microsoft ADCS (private enterprise PKI)", href: P + "791b397a-e917-4684-8097-cfca38de06e0" },
-          { title: "PKI 9 · HSMs: where private keys live", href: P + "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
-          { title: "PKI 10 · Java and cryptography: JCA, JCE, keystores", href: P + "dca6975e-00cc-4853-a31a-17a309f9393a" },
-          { title: "PKI 12 · Revocation: CRL vs OCSP vs stapling", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
-          { title: "PKI 13 · Automation, ACME, CLM platforms and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "PKI 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 8 · Microsoft ADCS (private enterprise PKI)", href: P + "791b397a-e917-4684-8097-cfca38de06e0" },
+          { title: "CS 9 · HSMs: where private keys live", href: P + "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
+          { title: "CS 10 · Java and cryptography: JCA, JCE, keystores", href: P + "dca6975e-00cc-4853-a31a-17a309f9393a" },
+          { title: "CS 12 · Revocation: CRL vs OCSP vs stapling", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
+          { title: "CS 13 · Automation, ACME, CLM platforms and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[
