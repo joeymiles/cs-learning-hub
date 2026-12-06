@@ -106,3 +106,7 @@ Node.js is needed to build, not to run the app. Once, in `tooling\`, run `npm ci
 ## Local-app standards this app follows
 
 Runs from its own folder; loopback only with a token, Origin and Host checks and a CSP; its own Edge window with its own icon; in-app dialogs and toasts only (no browser pop-ups); hidden console; capped logs and a visible `last-launch-error.txt`; a visible **Quit** and **Uninstall…**; an automatic Desktop shortcut named **CS Learning Hub**; one running copy; a health check at `/api/health`; About with version, data folder and shortcut.
+
+## License and contributions
+
+MIT; see `LICENSE`. This is a personal project: issues and pull requests are closed, and contributions are not accepted. You are welcome to fork it.
