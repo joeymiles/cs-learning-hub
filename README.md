@@ -2,6 +2,8 @@
 
 **Cryptographic Services Learning Hub** is a local, offline study app for PKI and certificate lifecycle management. It has 20 animated lessons (ordered for newcomers: crypto basics first, the acronym glossary last and pinned in the sidebar; the sidebar and Home group lessons 1–19 by level: Beginner 1–7, Intermediate 8–14, Advanced 15–19, every group collapsed when the app opens, except that the group holding the lesson on screen opens by itself), a clickable mind map, and a quiz with history and a spaced-repetition "missed" deck.
 
+![CS Learning Hub home screen: lesson levels in the sidebar, the PKI mind map entry and quiz practice tiles](docs/screenshot.png)
+
 Version: see `app/VERSION` (1.2.1).
 
 ## What you need on Windows
