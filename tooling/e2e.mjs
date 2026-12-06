@@ -119,7 +119,7 @@ const s0 = await sideState();
 ok("sidebar: Lessons section shows three level groups, all collapsed at start", s0.lessonsToggle === "true" && s0.groups.length === 3 && s0.groups.every(g => g.open === "false") && s0.visibleLessons === 0 && JSON.stringify(s0.groups.map(g => g.key)) === '["beginner","intermediate","advanced"]', JSON.stringify(s0));
 await shot("14-sidebar-levels-collapsed");
 for (const k of ["beginner", "intermediate", "advanced"]) { await page.click(`[data-level-toggle="${k}"]`); await sleep(150); }
-const EXPECT_NAV = ["Crypto basics", "RSA vs ECC", "Foundations", "X.509 anatomy", "TLS / mTLS", "DV / OV / EV", "Public CAs", "Microsoft ADCS", "HSMs", "Java crypto", "Lifecycle", "Revocation", "Automation & ACME", "EJBCA", "X9 financial PKI", "SSH keys & certs", "SSH lifecycle", "PQC & MTC", "Crypto agility"];
+const EXPECT_NAV = ["Crypto basics", "RSA vs ECC", "Foundations", "X.509 anatomy", "TLS / mTLS", "DV / OV / EV", "Public CAs", "Microsoft ADCS", "HSMs", "Java crypto", "Lifecycle", "Revocation", "Automation & ACME", "EJBCA", "X9 Financial PKI", "SSH keys & certs", "SSH lifecycle", "PQC & MTC", "Crypto agility"];
 const navOrder = await page.evaluate(() => [...document.querySelectorAll(".side-item.lesson")].map(a => a.textContent.replace(/^\d+/, "").trim()));
 ok("sidebar groups list lessons 1-19 in order (Beginner 1-7, Intermediate 8-14, Advanced 15-19)", JSON.stringify(navOrder) === JSON.stringify(EXPECT_NAV), navOrder.map((x, i) => `${i + 1}. ${x}`).join(" | "));
 const perGroup = await page.evaluate(() => [...document.querySelectorAll(".side-level")].map(g => [...g.querySelectorAll(".side-item.lesson .side-num")].map(x => +x.textContent)));

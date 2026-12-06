@@ -3,6 +3,12 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 6 Dec 2026 · version 1.2.3: mind map names match the app
+
+- **Centre:** the map covers more than certificates (crypto basics, HSMs, Java, SSH keys, post-quantum), so its centre now reads "Cryptographic Services" with "PKI · keys · certificates" under it, and the page title is "Cryptographic Services Mind Map · the whole field at a glance". The Home card says "Start here: the mind map".
+- **Branch names** now match the sidebar: Foundations (was Keys & trust), DV / OV / EV (was Validation), Public CAs (was CAs & MPKI), Microsoft ADCS (was ADCS), Automation & ACME (was Automation & load balancers), SSH keys & certs (was SSH).
+- **X9 Financial PKI** is capitalised the same way in the sidebar and on Home as everywhere else.
+
 ## 6 Dec 2026 · version 1.2.2: mind map zoom shows every keyword
 
 - **Mind map:** the zoomed view of a branch was a fixed height that fits six keywords, so HSMs (eight) and PQC & MTC (seven) lost their last rows. The view now grows with the number of keywords.

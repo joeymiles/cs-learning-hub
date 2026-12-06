@@ -43,7 +43,7 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
               <ellipse cx={100} cy={60} rx={22} ry={13} fill={t.fill.accent} />
             </svg>
             <div style={{ flex: "1 1 260px" }}>
-              <div style={{ color: t.text.primary, fontSize: 20, fontWeight: 600, lineHeight: "26px" }}>Start here: PKI Mind Map →</div>
+              <div style={{ color: t.text.primary, fontSize: 20, fontWeight: 600, lineHeight: "26px" }}>Start here: the mind map →</div>
               <div style={{ color: t.text.secondary, fontSize: 15, lineHeight: "22px", marginTop: 4 }}>The whole field on one view. Click a branch to zoom in, then open its lesson.</div>
             </div>
           </div>
@@ -64,7 +64,7 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
           <PathCard title="Day 4 · Issuers and key protection" detail="Public CAs and managed PKI, ADCS, and HSMs." views={["7", "8", "9"]} />
           <PathCard title="Day 5 · Java and running certificates" detail="Java keystores, the lifecycle, and revocation." views={["10", "11", "12"]} />
           <PathCard title="Day 6 · Automation and CA software" detail="ACME, CLM and load balancers, then EJBCA." views={["13", "14"]} />
-          <PathCard title="Day 7 · Specialised PKI and SSH" detail="X9 financial PKI, SSH keys and certificates, and the SSH key lifecycle." views={["15", "16", "17"]} />
+          <PathCard title="Day 7 · Specialised PKI and SSH" detail="X9 Financial PKI, SSH keys and certificates, and the SSH key lifecycle." views={["15", "16", "17"]} />
           <PathCard title="Day 8 · What's next" detail="Post-quantum crypto, Merkle Tree and turducken certificates, crypto agility, and the glossary." views={["18", "19", "20"]} />
           <PathCard title="Review" detail="Explain each mind-map branch out loud, then take a mixed quiz and clear your missed deck." views={["map", "quiz", "missed"]} />
         </Grid>

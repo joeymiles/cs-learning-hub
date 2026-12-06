@@ -47,7 +47,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Shor's algorithm", d: "Would break RSA and ECC on a large quantum computer." },
     { k: "RSA-2048 unbroken", d: "Largest public factoring record is RSA-896 (Sept 2026)." },
   ] },
-  { name: "Keys & trust", page: "PKI 3", leaves: [
+  { name: "Foundations", page: "PKI 3", leaves: [
     { k: "Private key", d: "Secret half of the pair; signs and decrypts. Leak = revoke." },
     { k: "Public key", d: "Shared half, carried inside the certificate; verifies and encrypts." },
     { k: "Sign vs encrypt", d: "Signing proves who sent it; encrypting keeps it secret." },
@@ -71,7 +71,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "clientAuth phase-out", d: "Public TLS certs become serverAuth-only for certs issued from 15 Mar 2027." },
     { k: "openssl s_client", d: "The go-to command to see what a server presents." },
   ] },
-  { name: "Validation", page: "PKI 6", leaves: [
+  { name: "DV / OV / EV", page: "PKI 6", leaves: [
     { k: "DV", d: "Domain control only; minutes, fully automatable." },
     { k: "OV", d: "Domain + verified organization details in the cert." },
     { k: "EV", d: "Strictest org vetting; same padlock in browsers since 2019." },
@@ -79,7 +79,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "HTTP file", d: "Token file under /.well-known on the exact host." },
     { k: "Email / CAA", d: "Email to admin@-style addresses; CAA lists allowed CAs." },
   ] },
-  { name: "CAs & MPKI", page: "PKI 7", leaves: [
+  { name: "Public CAs", page: "PKI 7", leaves: [
     { k: "DigiCert CertCentral", d: "DigiCert's ordering and validation portal and API." },
     { k: "DigiCert TLM", d: "Trust Lifecycle Manager: DigiCert's CLM platform." },
     { k: "Sectigo SCM", d: "Sectigo Certificate Manager: CLM, ACME, agents." },
@@ -87,7 +87,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Two-vendor setup", d: "Fallback and no lock-in; CAA must allow both." },
     { k: "Managed PKI", d: "Vendor-hosted private CA for internal certs." },
   ] },
-  { name: "ADCS", page: "PKI 8", leaves: [
+  { name: "Microsoft ADCS", page: "PKI 8", leaves: [
     { k: "Offline root", d: "Powered-off root CA, used only to sign sub-CAs and its CRL." },
     { k: "Issuing CA", d: "Online enterprise CA that signs day-to-day certs." },
     { k: "Templates", d: "Recipes: EKU, validity, key size, who may enroll." },
@@ -129,7 +129,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "LE OCSP off 2025", d: "Let's Encrypt shut OCSP on 6 Aug 2025; CRLs only." },
     { k: "CRLSets / CRLite", d: "Chrome and Firefox push revocation data to browsers." },
   ] },
-  { name: "Automation & load balancers", page: "PKI 13", leaves: [
+  { name: "Automation & ACME", page: "PKI 13", leaves: [
     { k: "ACME", d: "Open protocol (RFC 8555) for automatic issuance and renewal." },
     { k: "EAB / ARI", d: "Ties ACME to a paid account / tells the client when to renew." },
     { k: "CLM platforms", d: "Venafi (now Palo Alto Networks), Keyfactor, AppViewX, DigiCert TLM, Sectigo SCM…" },
@@ -153,7 +153,7 @@ const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "1–3 yr, no wildcard", d: "Not bound by browser lifetimes; FQDNs and IPs only." },
     { k: "Message queues / FTPS", d: "Financial links such as MQ and FTPS can require X9 certs." },
   ] },
-  { name: "SSH", page: "PKI 16", leaves: [
+  { name: "SSH keys & certs", page: "PKI 16", leaves: [
     { k: "authorized_keys", d: "Server file of public keys allowed to log in." },
     { k: "known_hosts", d: "Client file of server host keys already trusted." },
     { k: "SSH CA", d: "Signs user/host keys so servers trust one CA key instead." },
@@ -256,7 +256,7 @@ export default function MindMap() {
   const options = [{ value: "all", label: "Full map" }, ...BRANCHES.map((b, i) => ({ value: String(i), label: `${b.name} (${b.page})` }))];
 
   return (
-    <Page title="PKI Mind Map · Certificate Lifecycle Management at a glance" width="full" summary="A Tony Buzan style map of the whole 20-lesson PKI learning set. Click a branch, or pick one from the menu, to zoom in and see each keyword explained. A text outline of every branch is below the map.">
+    <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole 20-lesson learning set. Click a branch, or pick one from the menu, to zoom in and see each keyword explained. A text outline of every branch is below the map.">
       <Section>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 8 }}>
           <div style={{ minWidth: 260 }}>
@@ -301,8 +301,9 @@ export default function MindMap() {
               );
             })}
             <ellipse cx={CX} cy={CY} rx={190 * (0.6 + 0.4 * ease(g * 3))} ry={100 * (0.6 + 0.4 * ease(g * 3))} fill={t.fill.accent} />
-            <text x={CX} y={CY - 4} textAnchor="middle" fill={t.text.onColor} fontSize={40} fontWeight={600} fontFamily={t.font.family}>Certificates</text>
-            <text x={CX} y={CY + 36} textAnchor="middle" fill={t.text.onColor} fontSize={24} fontFamily={t.font.family}>PKI · CLM</text>
+            <text x={CX} y={CY - 22} textAnchor="middle" fill={t.text.onColor} fontSize={36} fontWeight={600} fontFamily={t.font.family}>Cryptographic</text>
+            <text x={CX} y={CY + 16} textAnchor="middle" fill={t.text.onColor} fontSize={36} fontWeight={600} fontFamily={t.font.family}>Services</text>
+            <text x={CX} y={CY + 50} textAnchor="middle" fill={t.text.onColor} fontSize={19} fontFamily={t.font.family}>PKI · keys · certificates</text>
           </svg>
         ) : (
           <FocusView i={focus} p={fg} onOpen={() => nav.go(lessonHref(focus))} />
