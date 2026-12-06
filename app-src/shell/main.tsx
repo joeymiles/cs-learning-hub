@@ -8,7 +8,7 @@ import MindMap from "../lessons/mindmap";
 import { Home } from "./home";
 import { QuizHome, QuizRun, MissedDeck, HistoryList, HistoryDetail, useQuestions, QuizConfig } from "./quiz";
 import { ModalHost, useModal } from "./modal";
-import { apiGet, apiPost, reportError } from "./api";
+import { apiGet, apiPost, reportError, isWebPage } from "./api";
 import { AppIcon } from "./icon";
 import { useAppActions } from "./actions";
 
@@ -36,7 +36,7 @@ export type Boot = { app: string; fullName: string; version: string; dataDir: st
 window.addEventListener("error", e => reportError(`${e.message} @ ${e.filename}:${e.lineno}`));
 window.addEventListener("unhandledrejection", e => reportError(`unhandled: ${String((e as PromiseRejectionEvent).reason)}`));
 
-function Sidebar({ route, boot }: { route: string[]; boot: Boot }) {
+function Sidebar({ route, boot, locked, showClose, onClose, onNavigate }: { route: string[]; boot: Boot; locked?: boolean; showClose?: boolean; onClose?: () => void; onNavigate?: () => void }) {
   const cur = route.join("/");
   const item = (href: string, label: string, extra?: React.ReactNode, active?: boolean) => (
     <a href={"#/" + href} className={"side-item" + ((active ?? (cur === href || (href && cur.startsWith(href + "/")))) ? " on" : "")}>{label}{extra}</a>
@@ -47,12 +47,13 @@ function Sidebar({ route, boot }: { route: string[]; boot: Boot }) {
   const [lessonsOpen, setLessonsOpen] = useState(true);
   const [levelOpen, setLevelOpen] = useState<Record<string, boolean>>({});
   return (
-    <aside className="side">
+    <aside className="side" id="site-nav" ref={el => { if (!el) return; if (locked) el.setAttribute("inert", ""); else el.removeAttribute("inert"); }}>
+      {showClose && <button type="button" className="side-close" id="btn-nav-close" onClick={onClose}>Close</button>}
       <div className="side-brand" title={boot.fullName}>
         <AppIcon size={30} />
         <div><div className="side-name">CS Learning Hub</div><div className="side-sub">Cryptographic Services</div></div>
       </div>
-      <nav className="side-nav">
+      <nav className="side-nav" onClick={onNavigate ? e => { if ((e.target as HTMLElement).closest("a")) onNavigate(); } : undefined}>
         {item("home", "Home", undefined, cur === "" || cur === "home")}
         {item("map", "Mind map")}
         <a href={`#/lesson/${GLOSSARY_N}`} id="nav-glossary" className={"side-item pinned" + (cur === `lesson/${GLOSSARY_N}` ? " on" : "")} title="Acronym glossary">Glossary</a>
@@ -95,15 +96,16 @@ function crumbs(p: string[]): [string, string] {
   return ["", "Home"];
 }
 
-function TopBar({ boot, route, dark, setDark, onQuit }: { boot: Boot; route: string[]; dark: boolean; setDark: (d: boolean) => void; onQuit: () => void }) {
+function TopBar({ boot, route, dark, setDark, onQuit, web, showMenu, navOpen, onMenu }: { boot: Boot; route: string[]; dark: boolean; setDark: (d: boolean) => void; onQuit: () => void; web?: boolean; showMenu?: boolean; navOpen?: boolean; onMenu?: () => void }) {
   const [lead, here] = crumbs(route);
   return (
     <header className="topbar">
+      {showMenu && <button type="button" className="topbar-text topbar-menu" id="btn-nav" aria-expanded={!!navOpen} aria-controls="site-nav" onClick={onMenu}>{navOpen ? "Close" : "Menu"}</button>}
       <span className="topbar-title" title={boot.fullName}>{lead && <><span className="topbar-lead">{lead}</span><span className="topbar-sep" aria-hidden="true">/</span></>}<span className="topbar-here">{here}</span></span>
       <span className="topbar-spacer" />
       <button className="topbar-text" id="btn-theme" onClick={() => setDark(!dark)} title="Switch light / dark theme">{dark ? "Light theme" : "Dark theme"}</button>
-      <a className="topbar-text" href="#/about" title="Version, data folder, settings, uninstall">About</a>
-      <button className="kit-btn kit-btn-outline" id="btn-quit" onClick={onQuit} title="Quit CS Learning Hub and stop the local server">Quit</button>
+      <a className="topbar-text" href="#/about" title={web ? "Version, theme and resetting progress" : "Version, data folder, settings, uninstall"}>About</a>
+      {!web && <button className="kit-btn kit-btn-outline" id="btn-quit" onClick={onQuit} title="Quit CS Learning Hub and stop the local server">Quit</button>}
     </header>
   );
 }
@@ -115,6 +117,47 @@ function CopyPath({ value }: { value: string }) {
 }
 function SetRow({ title, detail, children }: { title: string; detail?: string; children: React.ReactNode }) {
   return <div className="set-row"><div className="set-text"><div className="set-title">{title}</div>{detail && <div className="set-detail">{detail}</div>}</div><div className="set-act">{children}</div></div>;
+}
+
+function WebAbout({ boot, refresh, dark, setDark }: { boot: Boot; refresh: () => void; dark: boolean; setDark: (d: boolean) => void }) {
+  const { confirm, toast } = useModal();
+  const reset = async () => {
+    const ok = await confirm({
+      title: "Reset progress stored in this browser?", danger: true, requireText: "RESET", confirmLabel: "Reset progress",
+      body: <><span>This deletes every quiz attempt and empties the missed-question deck saved in this browser.</span><span>The theme choice stays. Lessons are left as they are. This cannot be undone.</span></>,
+    });
+    if (!ok) return;
+    await apiPost("/api/history/clear", { confirm: "RESET" });
+    toast("Progress reset on this browser", "success");
+    refresh();
+  };
+  return (
+    <Page title="About CS Learning Hub" summary="A free study copy of the Cryptographic Services Learning Hub. Open it in a browser and study. Progress stays on this device.">
+      <Section heading="This copy">
+        <div className="kv">
+          <div className="kv-row"><span className="kv-key">App</span><span>{boot.app} ({boot.fullName})</span></div>
+          <div className="kv-row"><span className="kv-key">Version</span><span>{boot.version}</span></div>
+          <div className="kv-row"><span className="kv-key">Progress</span><span>Saved in this browser only (localStorage on this device).</span></div>
+          <div className="kv-row"><span className="kv-key">Account</span><span>None. The site has no login.</span></div>
+          <div className="kv-row"><span className="kv-key">Privacy</span><span>No analytics, no tracking and no cookies. Source links open in a new tab.</span></div>
+        </div>
+      </Section>
+      <Section heading="Settings">
+        <div className="set-list">
+          <SetRow title="Theme" detail="Also in the top bar. The choice is remembered in this browser.">
+            <Segmented options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} value={dark ? "dark" : "light"} onChange={v => setDark(v === "dark")} />
+          </SetRow>
+        </div>
+      </Section>
+      <Section heading="Your progress">
+        <div className="set-list">
+          <SetRow title="Reset progress stored in this browser" detail="Deletes every quiz attempt and empties the missed-question deck saved in this browser. The theme choice stays. Lessons are left as they are. This cannot be undone.">
+            <button type="button" className="kit-btn kit-btn-danger-outline" id="btn-reset-progress" onClick={reset}>Reset progress…</button>
+          </SetRow>
+        </div>
+      </Section>
+    </Page>
+  );
 }
 
 function About({ boot, refresh, dark, setDark }: { boot: Boot; refresh: () => void; dark: boolean; setDark: (d: boolean) => void }) {
@@ -179,24 +222,51 @@ function App() {
   const setDark = (d: boolean) => { setDarkState(d); apiPost("/api/settings", { theme: d ? "dark" : "light" }).catch(() => {}); };
   const theme = dark ? THEMES.dark : THEMES.light;
   useEffect(() => { document.documentElement.dataset.theme = theme.kind; document.documentElement.style.colorScheme = theme.kind; }, [theme.kind]);
-  if (err) return <div style={{ padding: 40, fontFamily: "Segoe UI, sans-serif" }}>Could not reach the local server: {err}</div>;
+  if (err) return <div style={{ padding: 40, fontFamily: "Segoe UI, sans-serif" }}>{isWebPage() ? "Could not open the study app: " : "Could not reach the local server: "}{err}</div>;
   if (!boot) return <div className="loading">Loading…</div>;
+  const web = isWebPage();
   return (
     <ThemeCtx.Provider value={theme}>
       <ModalHost>
-        {BUILD_VERSION && boot.version !== BUILD_VERSION ? <RestartNeeded boot={boot} />
+        {!web && BUILD_VERSION && boot.version !== BUILD_VERSION ? <RestartNeeded boot={boot} />
           : <Shell route={route} boot={boot} refresh={refresh} dark={dark} setDark={setDark} questions={questions} quizCfg={quizCfg} setQuizCfg={setQuizCfg} />}
       </ModalHost>
     </ThemeCtx.Provider>
   );
 }
 
+function useNarrow(enabled: boolean): boolean {
+  const [n, setN] = useState(() => enabled && window.matchMedia("(max-width: 800px)").matches);
+  useEffect(() => {
+    if (!enabled) return;
+    const mq = window.matchMedia("(max-width: 800px)");
+    const on = () => setN(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [enabled]);
+  return enabled && n;
+}
+
 function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQuizCfg }: any) {
   const { toast } = useModal();
   const { quit: onQuit } = useAppActions(boot);
+  const web = isWebPage();
+  const narrow = useNarrow(web);
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNav = () => { setNavOpen(false); document.documentElement.dataset.nav = ""; };
+  const toggleNav = () => setNavOpen(o => { const n = !o; document.documentElement.dataset.nav = n ? "open" : ""; return n; });
+  useEffect(() => { if (!narrow) closeNav(); }, [narrow]);
+  useEffect(() => {
+    if (!web) return;
+    const on = () => closeNav();
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, [web]);
   const noticed = useRef(false);
   // The server adds the Desktop shortcut during install / first run; tell the user once what happened.
   useEffect(() => {
+    if (web) return;
     const n = boot.settings.shortcutNotice;
     if (noticed.current || !n) return;
     noticed.current = true;
@@ -224,14 +294,15 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
   else if (p[0] === "missed") view = <MissedDeck questions={questions} boot={boot} refresh={refresh} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} />;
   else if (p[0] === "history" && p[1]) view = <HistoryDetail id={Number(p[1])} questions={questions} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} />;
   else if (p[0] === "history") view = <HistoryList questions={questions} />;
-  else if (p[0] === "about") view = <About boot={boot} refresh={refresh} dark={dark} setDark={setDark} />;
+  else if (p[0] === "about") view = web ? <WebAbout boot={boot} refresh={refresh} dark={dark} setDark={setDark} /> : <About boot={boot} refresh={refresh} dark={dark} setDark={setDark} />;
   else view = <NavCtx.Provider value={navDefault}><Home boot={boot} questions={questions} /></NavCtx.Provider>;
   useEffect(() => { if (!(p[0] === "lesson" && (route.q.get("s") || route.q.get("f")))) document.querySelector(".main")?.scrollTo({ top: 0 }); }, [p.join("/")]);
   return (
     <div className="shell">
-      <Sidebar route={p} boot={boot} />
+      {web && narrow && navOpen && <div className="nav-scrim" onClick={closeNav} />}
+      <Sidebar route={p} boot={boot} locked={web && narrow && !navOpen} showClose={web && narrow && navOpen} onClose={closeNav} onNavigate={web ? closeNav : undefined} />
       <div className="content">
-        <TopBar boot={boot} route={p} dark={dark} setDark={setDark} onQuit={onQuit} />
+        <TopBar boot={boot} route={p} dark={dark} setDark={setDark} onQuit={onQuit} web={web} showMenu={web && narrow} navOpen={navOpen} onMenu={toggleNav} />
         <main className="main">{view}</main>
       </div>
     </div>

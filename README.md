@@ -6,6 +6,24 @@
 
 Version: see `app/VERSION` (1.2.1).
 
+## Web version
+
+The same lessons, mind map and quizzes are built as a static site in `docs/`. Anyone can open it in a browser, with no account and no application server. Quiz history, the missed-question deck and the theme stay in that browser's localStorage. There are no analytics, no tracking and no cookies. About has **Reset progress stored in this browser**.
+
+The web site leaves out Quit, Uninstall, the Desktop shortcut and the restart-to-update notice. Those belong to the Windows app.
+
+GitHub Pages can serve the committed `docs/` folder (Settings → Pages → Deploy from a branch → `main` → `/docs`) at `https://joeymiles.github.io/cs-learning-hub/`. Publishing is a repository setting. The build does not turn Pages on, and it does not use GitHub Actions.
+
+Node.js is needed to rebuild, not to open the site. Once, in `tooling/`, run `npm ci`. Then, from the app folder:
+
+```bash
+bash tooling/build-web.sh
+```
+
+That type-checks `app-src`, bundles the same sources into `app/static/app.js` and `docs/app.js`, copies `app/content/questions.json` plus the styles and icon into `docs/`, and validates the question bank. Commit the updated `docs/` files. `node tooling/test_webstore.mjs` checks the missed-deck schedule against the same rules as the desktop app.
+
+Preview with `python3 -m http.server -d docs 8080` and open `http://127.0.0.1:8080/`.
+
 ## What you need on Windows
 
 - **Python 3.9 or newer** from python.org. It must include `pythonw.exe`, which the python.org installer provides. Only the Python standard library is used, so there is no `pip install`.
@@ -89,13 +107,14 @@ CS Learning Hub.cmd            double-click launcher (hidden console)
 start.ps1                      launcher: finds pythonw, starts the server, reports start errors
 Uninstall-CSLearningHub.ps1    uninstaller (used by the Uninstall… button)
 README.md, .gitignore
-docs\LESSON-CHANGELOG.md       what changed vs the original study Pages, lesson by lesson
+docs\                          static site (index.html, app.js, questions.json), changelog, screenshot
 app\server.py                  local server (Python standard library)
 app\VERSION, app\CSLH-APP-ROOT.txt
 app\static\                    index.html, app.js (prebuilt), app.css, icon.ico, icon.png
 app\content\questions.json     question bank
 app-src\                       lesson and app source (TypeScript): kit, shell, lessons
-tooling\                       build script, question validator, tests (run `npm ci` here before building)
+tooling\                       build scripts, question validator, tests (run `npm ci` here before building)
+tooling\build-web.sh           rebuild the static site in docs\ (local; no GitHub Actions)
 data\                          created on first run (your history, logs)
 ```
 

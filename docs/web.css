@@ -1,0 +1,42 @@
+/* Static-site extras. The desktop app does not load this file.
+   Narrow screens use an off-canvas sidebar so the lesson column can use the width. */
+.topbar-menu { font-weight: 650; }
+.side-close {
+  all: unset; box-sizing: border-box; cursor: pointer; display: block; margin: 10px 10px 0;
+  padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 650; text-align: center;
+  color: var(--ink); background: var(--fill);
+}
+.side-close:hover { background: var(--fill2); }
+.side-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.nav-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 65; }
+
+@supports (height: 100dvh) {
+  html, body, .shell, .content { height: 100dvh; }
+}
+
+@media (max-width: 800px) {
+  .shell { display: block; height: 100%; }
+  .content { width: 100%; height: 100%; }
+  .side {
+    position: fixed; z-index: 70; top: 0; bottom: 0; left: 0;
+    width: min(300px, 88vw); flex: none; max-width: 88vw;
+    transform: translateX(-105%);
+    transition: transform .2s cubic-bezier(.2,0,0,1);
+    box-shadow: none;
+  }
+  html[data-nav="open"] .side { transform: none; box-shadow: 12px 0 40px rgba(0,0,0,.28); }
+  .topbar { padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .kit-page { padding: 20px 16px 48px !important; }
+  .lesson-bar { padding-left: 16px !important; padding-right: 16px !important; }
+  .lesson-nav { padding-left: 16px !important; padding-right: 16px !important; }
+  .main { padding-bottom: env(safe-area-inset-bottom); }
+  .kv-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .match-row { grid-template-columns: minmax(0, 1fr); }
+  .cmp, .cmp-match { grid-template-columns: minmax(0, 1fr); }
+  .review-head { flex-wrap: wrap; }
+  .qprompt { font-size: 16px; line-height: 24px; }
+  .kit-btn, .choice { min-height: 44px; }
+  .set-row { align-items: stretch; }
+  .set-act { width: 100%; }
+  .set-act .kit-btn { width: 100%; }
+}
