@@ -262,7 +262,7 @@ export default function MindMap() {
           <div style={{ minWidth: 260 }}>
             <Select label="Zoom to branch" options={options} value={focus === null ? (ti === null ? "all" : String(ti)) : String(focus)} onChange={v => (v === "all" ? back() : open(Number(v)))} />
           </div>
-          {ti !== null ? <Button label="Back to full map" variant="quiet" onClick={back} /> : <Button label="Replay growth" variant="primary" onClick={() => setRun(r => r + 1)} />}
+          {ti !== null && <Button label="Back to full map" variant="quiet" onClick={back} />}
           {ti !== null && <Button label={`Open ${BRANCHES[ti].page} lesson →`} variant="primary" onClick={() => nav.go(lessonHref(ti))} />}
         </div>
 

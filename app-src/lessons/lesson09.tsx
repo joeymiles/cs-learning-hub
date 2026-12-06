@@ -124,6 +124,7 @@ function SignDemo() {
         {back >= 1 && <text x={verX + verW / 2} y={170} textAnchor="middle" fill={t.text.success} fontSize={16} fontWeight={600} fontFamily={t.font.family}>signature valid</text>}
         {hsm && send > 0 && send < 1 && <g><circle cx={dx} cy={150} r={9} fill={t.text.accent} /><text x={dx} y={134} textAnchor="middle" fill={t.text.secondary} fontSize={12} fontFamily={t.font.family}>data / hash</text></g>}
         {hsm && send >= 1 && <line x1={appX + appW} y1={150} x2={midX} y2={150} stroke={t.border.strong} strokeWidth={1.5} />}
+        {back > 0 && <line x1={sigStart} y1={150} x2={sx} y2={150} stroke={t.border.strong} strokeWidth={1.5} />}
         {back > 0 && back < 1 && <g><circle cx={sx} cy={hsm ? 150 : 150} r={9} fill={cat[2]} /><text x={sx} y={134} textAnchor="middle" fill={t.text.secondary} fontSize={12} fontFamily={t.font.family}>signature</text></g>}
         <rect x={appX} y={300} width={appW} height={56} rx={10} fill={t.fill.dangerSubtle} stroke={t.text.danger} strokeWidth={2} />
         <text x={appX + appW / 2} y={324} textAnchor="middle" fill={t.text.primary} fontSize={14} fontWeight={600} fontFamily={t.font.family}>Attacker</text>
@@ -223,10 +224,10 @@ function Tamper() {
         <text x={490} y={294} textAnchor="middle" fill={t.text.secondary} fontSize={12} fontFamily={t.font.family}>{lvl !== "l2" && z >= 1 ? "key memory: zeroized" : "key memory (protected)"}</text>
         <rect x={604} y={16} width={64} height={18} rx={3} fill={contact ? t.fill.dangerSubtle : t.fill.accentSubtle} stroke={contact ? t.text.danger : t.text.accent} strokeWidth={2} />
         <text x={636} y={29} textAnchor="middle" fill={t.text.primary} fontSize={11} fontFamily={t.font.family}>{contact ? "BROKEN" : "seal"}</text>
-        <line x1={960 - 300 * probe} y1={240 - 40 * probe} x2={1000 - 300 * probe + 20} y2={250 - 40 * probe} stroke={t.text.danger} strokeWidth={4} strokeLinecap="round" />
-        <circle cx={960 - 300 * probe} cy={240 - 40 * probe} r={7} fill={t.text.danger} />
-        <text x={900} y={330} textAnchor="middle" fill={t.text.danger} fontSize={13} fontWeight={600} fontFamily={t.font.family}>probe</text>
-        {lvl !== "l2" && fired && z < 1 && <circle cx={490} cy={180} r={30 + 200 * z} fill="none" stroke={t.text.danger} strokeWidth={3} opacity={1 - z} />}
+        <line x1={890 - 230 * probe} y1={240 - 40 * probe} x2={980 - 230 * probe} y2={254 - 40 * probe} stroke={t.text.danger} strokeWidth={4} strokeLinecap="round" />
+        <circle cx={890 - 230 * probe} cy={240 - 40 * probe} r={7} fill={t.text.danger} />
+        <text x={940 - 230 * probe} y={278 - 40 * probe} textAnchor="middle" fill={t.text.danger} fontSize={13} fontWeight={600} fontFamily={t.font.family}>probe</text>
+        {lvl !== "l2" && fired && z < 1 && <circle cx={490} cy={180} r={30 + 120 * z} fill="none" stroke={t.text.danger} strokeWidth={3} opacity={1 - z} />}
         {lvl === "l4" && (
           <g>
             <rect x={90} y={70} width={44} height={200} rx={8} fill="none" stroke={t.border.strong} strokeWidth={2} />

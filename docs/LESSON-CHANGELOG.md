@@ -3,6 +3,13 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 6 Dec 2026 · version 1.3.1: animation touch-ups, mind map without the Replay growth button
+
+- **Mind map:** the "Replay growth" button is removed. The map still grows once when the page opens.
+- **CS 9, signing demo:** the signature now leaves a line behind it on its way to "Anyone checking", the same as the request line from the application to the HSM.
+- **CS 9, tamper demo:** the probe is drawn whole inside the picture and its label travels with it (it used to start half off the right edge, with the label fixed far below). The alarm ring stays inside the picture.
+- **CS 12, revocation timeline:** the moving "after revocation" label switches to the left of its marker past the middle, so it no longer slides off the right edge.
+
 ## 6 Dec 2026 · version 1.3.0: steady pages under animations, lessons numbered CS 1 to CS 20
 
 - **No more jumping:** the caption box under each animation changed height as its text went from one line to two or three, which moved everything below it every couple of seconds. Each caption now reserves the height of its tallest text up front (all flow players, the HSM, Java, Diffie-Hellman, ACME and EJBCA demos, and the quiz flow).

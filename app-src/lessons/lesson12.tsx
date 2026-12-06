@@ -129,7 +129,7 @@ function RevocationRace() {
           );
         })}
         <line x1={X0 + lg(cur) * W} y1={36} x2={X0 + lg(cur) * W} y2={250} stroke={t.text.accent} strokeWidth={3} />
-        <text x={X0 + lg(cur) * W + 6} y={48} fill={t.text.accent} fontSize={13} fontWeight={600} fontFamily={t.font.family}>{`${fmt(Math.round(cur))} after revocation`}</text>
+        <text x={X0 + lg(cur) * W + (lg(cur) > 0.5 ? -6 : 6)} y={48} textAnchor={lg(cur) > 0.5 ? "end" : "start"} fill={t.text.accent} fontSize={13} fontWeight={600} fontFamily={t.font.family}>{`${fmt(Math.round(cur))} after revocation`}</text>
       </svg>
       <Text>Illustrative model with adjustable assumptions, not measured data. It shows why revocation is never instant, and why a short-lived certificate is itself a backstop.</Text>
     </div>
