@@ -1,8 +1,8 @@
 # CS Learning Hub
 
-**Cryptographic Services Learning Hub** is a local, offline study app for PKI and certificate lifecycle management. It has 20 animated lessons (ordered for newcomers: crypto basics first, the acronym glossary last and pinned in the sidebar; the sidebar and Home group lessons 1–19 by level: Beginner 1–7, Intermediate 8–14, Advanced 15–19, every group collapsed when the app opens), a clickable mind map, and a quiz with history and a spaced-repetition "missed" deck.
+**Cryptographic Services Learning Hub** is a local, offline study app for PKI and certificate lifecycle management. It has 20 animated lessons (ordered for newcomers: crypto basics first, the acronym glossary last and pinned in the sidebar; the sidebar and Home group lessons 1–19 by level: Beginner 1–7, Intermediate 8–14, Advanced 15–19, every group collapsed when the app opens, except that the group holding the lesson on screen opens by itself), a clickable mind map, and a quiz with history and a spaced-repetition "missed" deck.
 
-Version: see `app/VERSION` (1.2.0).
+Version: see `app/VERSION` (1.2.1).
 
 ## What you need on Windows
 
@@ -21,7 +21,7 @@ Nothing gets installed. The app runs from its own folder.
 
 If the app can't start, `data\last-launch-error.txt` opens in Notepad and explains why.
 
-**Quit:** the red **Quit** button in the top bar (top right, on every screen), or just close the window. Either way the local server stops and its port is freed. Next to it are **Uninstall…**, **About**, and the light/dark switch.
+**Quit:** the red **Quit** button in the top bar (top right, on every screen), or just close the window. Either way the local server stops and its port is freed. Next to it are **About** and the light/dark theme switch. **Uninstall…** is on the About page, under Danger zone.
 
 ## Where your data lives and why
 
@@ -48,7 +48,7 @@ Everything the app writes goes in **`data\`** inside the app folder:
 
 - 126 questions cover all 20 lessons (four to eleven per lesson). Every quiz start and every retake uses a new random question order (never the same order as the attempt before), answer options and match terms are shuffled, and an order question never starts already solved; scores, History and the missed deck are kept by question id. Formats: multiple choice, true/false, what-happens-next (an animated flow pauses before the next step), find the broken chain link, match the acronym, and put the steps in order.
 - Every answer shows an explanation and an **Open lesson** link to the exact section and fold.
-- **Put in order** questions: drag a row (mouse) or its ⠿ handle (touch) to a new place; a line shows where it will drop. The ↑ ↓ buttons, and the arrow keys on a focused handle, still work.
+- **Put in order** questions: drag a row (mouse), or drag it by its number (touch), to a new place; a line shows where it will drop. The Up and Down buttons, shown on the row under the pointer or with keyboard focus, and the arrow keys on a focused number, still work.
 - **Try again**: shown only after a wrong answer. It resets that question so you can pick or order it again. It is hidden when the answer is correct, including after a successful practice retry. Only your **first** answer counts toward the score, History and the missed deck; retries are marked "practice retry".
 - Modes: by lesson, mixed, missed only, plus a difficulty filter. Any quiz can be retaken from the results screen or from History.
 
@@ -71,7 +71,7 @@ Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-N
 
 ## Uninstall
 
-**Uninstall…** (top bar, or on the About page) asks you to type `UNINSTALL` and warns first that **all quiz history is deleted and can't be recovered**. It then closes the app and removes:
+**Uninstall…** (on the About page, under Danger zone) asks you to type `UNINSTALL` and warns first that **all quiz history is deleted and can't be recovered**. It then closes the app and removes:
 
 - the Desktop shortcut the app created (only if it points at this folder), and
 - the whole app folder, including `data\`.

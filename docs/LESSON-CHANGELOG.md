@@ -3,6 +3,18 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 5 Dec 2026 · version 1.2.1: visual tidy-up (no lesson text or question changes)
+
+- **Sidebar:** lessons sit inside their level behind a thin guide line, with plain numerals instead of grey squares. The pushpin is gone. The level holding the lesson on screen opens by itself (still nothing is remembered between launches).
+- **One drawn chevron** replaces the mixed triangle carets in the sidebar, section headings and folds. Notes no longer carry a symbol before their title, and buttons are words only.
+- **Top bar:** shows where you are (level / lesson) instead of repeating the app name. Dark theme and About are text links, Quit is a quiet outlined button, and Uninstall lives on the About page only.
+- **Home:** practice tiles show a large figure with a short label; each learning-path day lists its lessons as numbered links; the mind-map card has a hairline border. Buttons use an 8px corner; capsules are kept for tabs and filters.
+- **Folds:** grey guide lines at every level; only the innermost open fold is blue.
+- **Step diagrams:** a step that the right-hand actor does alone now puts its label to the left of the lifeline, so it is no longer cut off at the edge (all 15 lesson players and the quiz player).
+- **Quiz:** answers are labelled "Your answer" and "Correct answer" in words; feedback is a ruled note instead of a filled block, with one Try again button and a lesson link. Put-in-order rows drag by the whole row (by the number on touch), with Up and Down shown on the active row. Results and History line up ordering and matching answers in two columns with the wrong rows in red.
+- **About and settings:** paths are in a fixed-width font with a Copy link; Theme and Desktop shortcut are settings rows; Clear quiz history and Uninstall are grouped under Danger zone.
+- Not updated: `tooling/e2e.mjs` still expects the old top bar, pushpin and learning-path buttons.
+
 ## 5 Dec 2026 · version 1.2.0: Java and EJBCA lessons, turducken certificates, levels, shuffled quizzes
 
 **New order (20 lessons).** Two lessons were added and later lessons moved down. New number = old number:
