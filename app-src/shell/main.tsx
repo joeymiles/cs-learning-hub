@@ -11,6 +11,7 @@ import { ModalHost, useModal } from "./modal";
 import { apiGet, apiPost, reportError, isWebPage } from "./api";
 import { AppIcon } from "./icon";
 import { useAppActions } from "./actions";
+import { SideSearch } from "./search";
 
 // Set by tooling/build.sh from app/VERSION. If the server that is running is an older copy (the app was
 // updated while it was open), show a restart notice instead of mixing new lessons and question ids with old code.
@@ -53,6 +54,7 @@ function Sidebar({ route, boot, locked, showClose, onClose, onNavigate }: { rout
         <AppIcon size={30} />
         <div><div className="side-name">CS Learning Hub</div><div className="side-sub">Cryptographic Services</div></div>
       </div>
+      <SideSearch />
       <nav className="side-nav" onClick={onNavigate ? e => { if ((e.target as HTMLElement).closest("a")) onNavigate(); } : undefined}>
         {item("home", "Home", undefined, cur === "" || cur === "home")}
         {item("map", "Mind map")}

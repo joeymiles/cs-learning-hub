@@ -3,11 +3,18 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 7 Dec 2026 · version 1.4.0: topic search in the sidebar
+
+- **Search topics:** a search box at the top of the sidebar, on every page, in the desktop and web versions. Press `/` to jump to it. It searches lesson titles, section headings, glossary entries and mind map keywords, and it forgives typos ("merkel tree", "fips140").
+- **Results** are grouped as Lessons, Sections, Glossary and Mind map, best match first. Use the arrow keys and Enter, or click. A section result opens its lesson at that section; a glossary result opens the glossary with that entry shown and open.
+- **Not searched yet:** the full text of the lessons. Search covers titles, headings, glossary entries and mind map keywords.
+- **Mind map:** zooming into a branch, or going back to the full map, now brings the top of the map into view. Before, a reader who had scrolled down to click a lower branch was left looking below the zoomed view.
+
 ## 7 Dec 2026 · version 1.3.2: Home shows your practice straight away
 
 - **Home, missed deck tile:** the big number is now how many questions are in the missed deck (it used to be only those due today, which is 0 right after a quiz because a missed question first comes due the next day). The line under it says how many are due today and when the next ones come due.
 - **Home, question bank tile:** also shows how many quizzes you have taken.
-- **Home, mastered tile:** the line under the number now says mastering takes 3 correct reviews in a row, spread over 11 days.
+- **Home, mastered tile:** the line under the number now says mastering takes 3 correct reviews in a row over 11 days.
 
 ## 6 Dec 2026 · version 1.3.1: animation touch-ups, mind map without the Replay growth button
 

@@ -30,7 +30,7 @@ const PAGE_LINKS = [
 ];
 
 type Leaf = { k: string; d: string };
-const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
+export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
   { name: "Crypto basics", page: "CS 1", leaves: [
     { k: "Symmetric (AES)", d: "One shared key; fast bulk encryption." },
     { k: "Asymmetric", d: "Key pair; used for key exchange and signatures." },
@@ -220,6 +220,10 @@ export default function MindMap() {
   const [z, setZ] = useState(0);
   const [fg, setFg] = useState(0);
   const target = useRef<number | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  // The zoomed view replaces the map at the top of the page, so bring the top back into view:
+  // a reader who scrolled down to click a lower branch would otherwise be left looking below it.
+  const toTop = () => top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
 
   useEffect(() => {
     let raf = 0; const s = performance.now();
@@ -234,15 +238,15 @@ export default function MindMap() {
     requestAnimationFrame(tick);
   };
   const open = (i: number) => {
-    target.current = i; setFocus(null); setFg(0);
+    target.current = i; setFocus(null); setFg(0); toTop();
     animate(1, () => {
-      setFocus(i);
+      setFocus(i); requestAnimationFrame(toTop);
       const s = performance.now();
       const tick = (n: number) => { const v = Math.min(1, Math.max(0, n - s) / 900); setFg(v); if (v < 1) requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     });
   };
-  const back = () => { setFocus(null); animate(0, () => { target.current = null; }); };
+  const back = () => { setFocus(null); toTop(); animate(0, () => { target.current = null; }); };
 
   const ti = target.current;
   let vb = `0 0 ${W} ${H}`;
@@ -258,7 +262,7 @@ export default function MindMap() {
   return (
     <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole 20-lesson learning set. Click a branch, or pick one from the menu, to zoom in and see each keyword explained. A text outline of every branch is below the map.">
       <Section>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 8 }}>
+        <div ref={top} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 8, scrollMarginTop: 16 }}>
           <div style={{ minWidth: 260 }}>
             <Select label="Zoom to branch" options={options} value={focus === null ? (ti === null ? "all" : String(ti)) : String(focus)} onChange={v => (v === "all" ? back() : open(Number(v)))} />
           </div>

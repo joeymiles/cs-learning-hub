@@ -63,7 +63,7 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
         <Grid columns={3}>
           <><div className="tile"><div className="tile-label">Questions in the bank</div><div className="tile-num">{questions ? questions.questions.length : "…"}</div><div className="tile-detail">{takenText}{seen} answered at least once</div></div><div><Button label="Start a quiz" variant="primary" onClick={() => go("#/quiz")} /></div></>
           <><div className="tile"><div className="tile-label">Questions in the missed deck</div><div className="tile-num">{inDeck}</div><div className="tile-detail">{deckDetail}</div></div><div><Button label="Review missed" onClick={() => go("#/missed")} disabled={!inDeck} /></div></>
-          <><div className="tile"><div className="tile-label">Questions mastered</div><div className="tile-num">{boot.deck?.graduated || 0}</div><div className="tile-detail">3 correct reviews in a row, spread over 11 days</div></div><div><Button label="History" onClick={() => go("#/history")} /></div></>
+          <><div className="tile"><div className="tile-label">Questions mastered</div><div className="tile-num">{boot.deck?.graduated || 0}</div><div className="tile-detail">3 correct reviews in a row over 11 days</div></div><div><Button label="History" onClick={() => go("#/history")} /></div></>
         </Grid>
       </Section>
       <Section heading="Suggested 8-day learning path">

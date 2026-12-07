@@ -4,7 +4,7 @@
 
 ![CS Learning Hub home screen: lesson levels in the sidebar, the mind map entry and quiz practice tiles](docs/screenshot.png)
 
-Version: see `app/VERSION` (1.3.2).
+Version: see `app/VERSION` (1.4.0).
 
 ## Web version
 

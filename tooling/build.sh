@@ -2,6 +2,7 @@
 # Rebuild app/static/app.js from app-src (type-check first). Dev-only; the shipped app needs no Node.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 tooling/build_search_index.py
 ( cd app-src && ../tooling/node_modules/.bin/tsc -p tsconfig.json )
 tooling/node_modules/.bin/esbuild app-src/shell/main.tsx --bundle --minify --format=iife --target=es2020 \
   --jsx=automatic --define:process.env.NODE_ENV='"production"' --define:__CSLH_VERSION__="\"$(tr -d '[:space:]' < app/VERSION)\"" --legal-comments=eof \

@@ -28,7 +28,7 @@ const PAGES: Record<number, { id: string; t: string }> = {
 type Cat = "PKI" | "Crypto" | "Protocol" | "Format" | "Policy";
 type E = { a: string; x: string; m: string; p: number[]; c: Cat; d?: string };
 
-const G: E[] = [
+export const GLOSSARY: E[] = [
   { a: "ACDI", x: "Automated Cryptography Discovery and Inventory", m: "CISA's term for tools that find crypto in use automatically.", p: [19], c: "Policy" },
   { a: "ACME", x: "Automatic Certificate Management Environment", m: "Protocol (RFC 8555) that lets software request, validate and renew certificates with no human.", p: [13, 19], c: "Protocol", d: "Created for Let's Encrypt; challenges are HTTP-01, DNS-01 and TLS-ALPN-01." },
   { a: "ADCS", x: "Active Directory Certificate Services", m: "Microsoft's Windows Server role for running an internal CA.", p: [8], c: "PKI", d: "Integrates with Active Directory for auto-enrollment via certificate templates." },
@@ -137,9 +137,9 @@ const G: E[] = [
   { a: "XMSS", x: "eXtended Merkle Signature Scheme", m: "Stateful hash-based signature (RFC 8391), sibling of LMS.", p: [9, 18], c: "Crypto" },
 ];
 
-function Entry({ e }: { e: E }) {
+function Entry({ e, startOpen = false }: { e: E; startOpen?: boolean }) {
   const t = useGrokTheme();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const toggle = () => setOpen(!open);
   return (
     <div style={{ borderBottom: `1px solid ${t.border.subtle}`, padding: "10px 4px" }}>
@@ -169,7 +169,7 @@ function FlashCard({ pool }: { pool: E[] }) {
   const [i, setI] = useState(0);
   const [flip, setFlip] = useState(false);
   const [rev, setRev] = useState(false);
-  const e = pool.length ? pool[i % pool.length] : G[0];
+  const e = pool.length ? pool[i % pool.length] : GLOSSARY[0];
   useEffect(() => { setFlip(false); }, [i]);
   const face = (front: boolean): ReactNode => (
     <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", transform: front ? "none" : "rotateY(180deg)", borderRadius: 16, border: `2px solid ${front ? t.text.accent : t.dataviz.categorical[1]}`, background: front ? t.fill.accentSubtle : t.fill.secondary, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center", fontFamily: t.font.family, color: t.text.primary }}>
@@ -197,10 +197,13 @@ function FlashCard({ pool }: { pool: E[] }) {
 
 export default function Glossary() {
   const t = useGrokTheme();
-  const [q, setQ] = useState("");
+  // The sidebar search opens this page with the picked acronym in the address (g=...); the page is
+  // remounted on every visit, so reading it once here is enough.
+  const [picked] = useState(() => new URLSearchParams(location.hash.split("?")[1] || "").get("g") || "");
+  const [q, setQ] = useState(picked);
   const [cat, setCat] = useState<string>("All");
   const [letter, setLetter] = useState<string>("");
-  const sorted = [...G].sort((x, y) => x.a.localeCompare(y.a));
+  const sorted = [...GLOSSARY].sort((x, y) => x.a.localeCompare(y.a));
   const filtered = sorted.filter(e => (cat === "All" || e.c === cat) && (!letter || e.a.toUpperCase().startsWith(letter)) && (!q || (e.a + " " + e.x + " " + e.m).toLowerCase().includes(q.toLowerCase())));
   const letters = Array.from(new Set(sorted.map(e => e.a[0].toUpperCase())));
   return (
@@ -217,8 +220,8 @@ export default function Glossary() {
             <button key={L || "all"} onClick={() => setLetter(L)} style={{ border: `1px solid ${letter === L ? t.text.accent : t.border.default}`, background: letter === L ? t.fill.accentSubtle : "transparent", color: t.text.primary, borderRadius: 8, padding: "4px 10px", cursor: "pointer", fontFamily: t.font.family, fontSize: 14 }}>{L || "All"}</button>
           ))}
         </div>
-        <Text>{`${filtered.length} of ${G.length} entries`}</Text>
-        <div>{filtered.map(e => <Entry key={e.a} e={e} />)}</div>
+        <Text>{`${filtered.length} of ${GLOSSARY.length} entries`}</Text>
+        <div>{filtered.map(e => <Entry key={e.a} e={e} startOpen={!!picked && e.a === picked} />)}</div>
       </Section>
 
       <Section heading="Flashcards">
