@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Page, Section, Text, Grid, Rows, Button, Callout, useGrokTheme } from "../kit";
 import { LESSONS, LEVELS, lessonsInLevel, GLOSSARY_N } from "./registry";
 import { go } from "./nav";
+import { apiGet } from "./api";
 import type { Boot } from "./main";
 import type { QBank } from "./quiz";
 
@@ -33,6 +34,15 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
   const seen = Object.keys(boot.stats || {}).length;
   const due = boot.deck?.dueCount || 0;
   const inDeck = boot.deck?.items?.length || 0;
+  const [taken, setTaken] = useState<number | null>(null);
+  useEffect(() => { apiGet("/api/attempts").then(r => setTaken((r.attempts || []).length)).catch(() => setTaken(null)); }, []);
+  const today: string = boot.deck?.today || "";
+  const later: string[] = (boot.deck?.items || []).filter((i: any) => !i.isDue).map((i: any) => String(i.due)).sort();
+  const noon = (d: string) => new Date(d + "T12:00:00");
+  const dayGap = today && later.length ? Math.round((noon(later[0]).getTime() - noon(today).getTime()) / 86400000) : 0;
+  const nextDue = !later.length ? "" : dayGap === 1 ? "tomorrow" : noon(later[0]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const deckDetail = !inDeck ? "Questions you miss land here" : due ? `${due} due today` + (nextDue ? `, more ${nextDue}` : "") : `None due today, next due ${nextDue}`;
+  const takenText = taken === null ? "" : `${taken} ${taken === 1 ? "quiz" : "quizzes"} taken · `;
   return (
     <Page title="CS Learning Hub" width="wide" summary="Cryptographic Services Learning Hub: certificates, PKI, SSH keys and post-quantum crypto in 20 animated lessons, with quizzes and spaced review of the questions you miss.">
       <Section>
@@ -51,9 +61,9 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
       </Section>
       <Section heading="Your practice">
         <Grid columns={3}>
-          <><div className="tile"><div className="tile-label">Questions in the bank</div><div className="tile-num">{questions ? questions.questions.length : "…"}</div><div className="tile-detail">{seen} answered at least once</div></div><div><Button label="Start a quiz" variant="primary" onClick={() => go("#/quiz")} /></div></>
-          <><div className="tile"><div className="tile-label">Missed questions due today</div><div className="tile-num">{due}</div><div className="tile-detail">{inDeck} in the deck</div></div><div><Button label="Review missed" onClick={() => go("#/missed")} disabled={!inDeck} /></div></>
-          <><div className="tile"><div className="tile-label">Questions mastered</div><div className="tile-num">{boot.deck?.graduated || 0}</div><div className="tile-detail">3 spaced correct answers in a row</div></div><div><Button label="History" onClick={() => go("#/history")} /></div></>
+          <><div className="tile"><div className="tile-label">Questions in the bank</div><div className="tile-num">{questions ? questions.questions.length : "…"}</div><div className="tile-detail">{takenText}{seen} answered at least once</div></div><div><Button label="Start a quiz" variant="primary" onClick={() => go("#/quiz")} /></div></>
+          <><div className="tile"><div className="tile-label">Questions in the missed deck</div><div className="tile-num">{inDeck}</div><div className="tile-detail">{deckDetail}</div></div><div><Button label="Review missed" onClick={() => go("#/missed")} disabled={!inDeck} /></div></>
+          <><div className="tile"><div className="tile-label">Questions mastered</div><div className="tile-num">{boot.deck?.graduated || 0}</div><div className="tile-detail">3 correct reviews in a row, spread over 11 days</div></div><div><Button label="History" onClick={() => go("#/history")} /></div></>
         </Grid>
       </Section>
       <Section heading="Suggested 8-day learning path">

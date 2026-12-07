@@ -3,6 +3,12 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 7 Dec 2026 · version 1.3.2: Home shows your practice straight away
+
+- **Home, missed deck tile:** the big number is now how many questions are in the missed deck (it used to be only those due today, which is 0 right after a quiz because a missed question first comes due the next day). The line under it says how many are due today and when the next ones come due.
+- **Home, question bank tile:** also shows how many quizzes you have taken.
+- **Home, mastered tile:** the line under the number now says mastering takes 3 correct reviews in a row, spread over 11 days.
+
 ## 6 Dec 2026 · version 1.3.1: animation touch-ups, mind map without the Replay growth button
 
 - **Mind map:** the "Replay growth" button is removed. The map still grows once when the page opens.
