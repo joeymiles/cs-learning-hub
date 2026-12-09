@@ -1,10 +1,10 @@
 # CS Learning Hub
 
-**Cryptographic Services Learning Hub** is a study app, online or offline, for cryptographic services: PKI, certificates, keys, SSH and post-quantum cryptography. It has 20 animated lessons (the acronym glossary is pinned in the sidebar; the sidebar, Home and the mind map group lessons 1–19 into eight study stages, listed in reading order so each lesson comes after the ones it relies on; each lesson is tagged Entry, Beginner, Intermediate or Advanced; every group is collapsed when the app opens, except that the group holding the lesson on screen opens by itself), a clickable mind map, and a quiz with history and a spaced-repetition "missed" deck.
+**Cryptographic Services Learning Hub** is a study app, online or offline, for cryptographic services: PKI, certificates, keys, SSH and post-quantum cryptography. It has 21 animated lessons (the acronym glossary is pinned in the sidebar; the sidebar, Home and the mind map group the other 20 lessons into eight study stages, listed in reading order so each lesson comes after the ones it relies on; each lesson is tagged Entry, Beginner, Intermediate or Advanced; every group is collapsed when the app opens, except that the group holding the lesson on screen opens by itself), a clickable mind map, a lesson map on each of the 20 study lessons (the lesson in the middle, one card per section, each card and keyword a link to that part), and a quiz with history and a spaced-repetition "missed" deck.
 
 ![CS Learning Hub home screen: study stages in the sidebar, the mind map entry and quiz practice tiles](docs/screenshot.png)
 
-Version: see `app/VERSION` (1.5.0).
+Version: see `app/VERSION` (1.6.0).
 
 ## Web version
 
@@ -49,7 +49,7 @@ Everything the app writes goes in **`data\`** inside the app folder:
 
 | File | What |
 |---|---|
-| `data\history.sqlite3` | Quiz attempts, per-question results, the missed deck, settings. Version 1.1.0 renamed question ids to the new lesson order once, on first start (see the changelog); nothing is deleted. |
+| `data\history.sqlite3` | Quiz attempts, per-question results, the missed deck, settings. Version 1.1.0 renamed question ids to the new lesson order once, on first start (see the changelog); version 1.6.0 renames eight more, for the questions that moved from lesson 18 to the new lesson 21. Nothing is deleted. |
 | `data\logs\app.log` | App log, capped at 512 KB × 3 files |
 | `data\last-launch-error.txt` | Written only when a start fails |
 | `data\run.json` | Port and process ID of the running app; removed on quit |
@@ -66,7 +66,7 @@ Everything the app writes goes in **`data\`** inside the app folder:
 
 ## Quiz and the missed deck
 
-- 197 questions cover all 20 lessons (seven to sixteen per lesson). Every quiz start and every retake uses a new random question order (never the same order as the attempt before), answer options and match terms are shuffled, and an order question never starts already solved; scores, History and the missed deck are kept by question id. Formats: multiple choice, true/false, what-happens-next (an animated flow pauses before the next step), find the broken chain link, match the acronym, and put the steps in order.
+- 202 questions cover all 21 lessons (seven to sixteen per lesson). Every quiz start and every retake uses a new random question order (never the same order as the attempt before), answer options and match terms are shuffled, and an order question never starts already solved; scores, History and the missed deck are kept by question id. Formats: multiple choice, true/false, what-happens-next (an animated flow pauses before the next step), find the broken chain link, match the acronym, and put the steps in order.
 - Every answer shows an explanation and an **Open lesson** link to the exact section and fold.
 - **Put in order** questions: drag a row (mouse), or drag it by its number (touch), to a new place; a line shows where it will drop. The Up and Down buttons, shown on the row under the pointer or with keyboard focus, and the arrow keys on a focused number, still work.
 - **Try again**: shown only after a wrong answer. It resets that question so you can pick or order it again. It is hidden when the answer is correct, including after a successful practice retry. Only your **first** answer counts toward the score, History and the missed deck; retries are marked "practice retry".
@@ -87,7 +87,7 @@ The quickest a question can leave is day 1 (wrong), day 2 (box 1 → 2), day 5 (
 
 ### Adding questions
 
-Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-NN`: the lesson number, then a running number with no gaps), a `topic` (1–20), a `difficulty`, a `type`, an `explanation`, and an `anchor` (`section` id plus an optional `folds` chain) pointing into the lesson. After an edit, run `python tooling\validate_questions.py` from the app folder: it checks that every answer index exists and that each anchor names a real lesson section.
+Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-NN`: the lesson number, then a running number; a number is never used twice, so `p18-05` to `p18-12`, whose questions moved to lesson 21 in version 1.6.0, stay retired), a `topic` (1–21), a `difficulty`, a `type`, an `explanation`, and an `anchor` (`section` id plus an optional `folds` chain) pointing into the lesson. After an edit, run `python tooling\validate_questions.py` from the app folder: it checks that every answer index exists and that each anchor names a real lesson section.
 
 ## Uninstall
 
@@ -122,7 +122,7 @@ The app runs from `app\` alone: `app-src\` and `tooling\` are only needed to cha
 
 ## Rebuilding
 
-Node.js is needed to build, not to run the app. Once, in `tooling\`, run `npm ci` to install the build tools (they go in `tooling\node_modules\`, which is not in Git). Then, from the app folder, `bash tooling/build.sh` runs a TypeScript check, bundles `app/static/app.js` with esbuild (React included), and validates the question bank. On Windows run it from Git Bash; the last step calls `python3`, so if that name isn't on your PATH, run `python tooling\validate_questions.py` yourself. The tests in `tooling\` were written on Linux, and `e2e.mjs` still expects the 1.2.0 top bar.
+Node.js is needed to build, not to run the app. Once, in `tooling\`, run `npm ci` to install the build tools (they go in `tooling\node_modules\`, which is not in Git). Then, from the app folder, `bash tooling/build.sh` runs a TypeScript check, bundles `app/static/app.js` with esbuild (React included), and runs three checks: the question bank, the mind map links and the glossary links. On Windows run it from Git Bash; the script calls `python3`, so if that name isn't on your PATH, run `python tooling\build_search_index.py` (it also writes the lesson map data and the question-id map for the web version), `python tooling\validate_questions.py`, `python tooling\validate_mindmap.py` and `python tooling\validate_glossary.py` yourself. The tests in `tooling\` were written on Linux, and `e2e.mjs` still expects the 1.2.0 top bar.
 
 ## Local-app standards this app follows
 

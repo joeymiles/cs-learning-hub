@@ -15,21 +15,22 @@ const PAGE_LINKS = [
   { title: "CS 3 · Foundations: keys, CAs and the chain of trust", id: "3d5093db-9667-4a35-a4ae-a71329939582" },
   { title: "CS 4 · Anatomy of an X.509 certificate", id: "229c4be8-08f4-4357-b7af-204db137b3f9" },
   { title: "CS 5 · TLS and mTLS handshakes", id: "c734f450-83ed-40a7-9343-3e8029d72752" },
-  { title: "CS 6 · Validation types: DV, OV and EV", id: "a1706bcf-697c-4a27-84cd-e637a10685c3" },
-  { title: "CS 7 · Public CAs and managed PKI", id: "e14022bd-5b37-4300-b69e-7470e40cb44f" },
+  { title: "CS 6 · Validation: DV, OV and EV, domain control and CAA", id: "a1706bcf-697c-4a27-84cd-e637a10685c3" },
+  { title: "CS 7 · Public CAs: how public trust works, DigiCert and Sectigo", id: "e14022bd-5b37-4300-b69e-7470e40cb44f" },
   { title: "CS 8 · Microsoft ADCS", id: "791b397a-e917-4684-8097-cfca38de06e0" },
   { title: "CS 9 · HSMs: where private keys live", id: "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
   { title: "CS 10 · Java and cryptography: JCA, JCE, keystores", id: "dca6975e-00cc-4853-a31a-17a309f9393a" },
   { title: "CS 11 · The certificate lifecycle", id: "c33f1323-3477-41d7-a469-6e0323e16934" },
   { title: "CS 12 · Revocation: CRL vs OCSP vs stapling", id: "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
-  { title: "CS 13 · Automation, ACME, CLM platforms and load balancers", id: "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+  { title: "CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers", id: "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
   { title: "CS 14 · EJBCA: an open-source CA platform", id: "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
   { title: "CS 15 · X9 Financial PKI", id: "940192b0-e8bf-4a42-9c70-132597e39194" },
   { title: "CS 16 · SSH keys and SSH certificates", id: "27992371-daa5-4123-b1db-6d9cdb90cf80" },
   { title: "CS 17 · SSH key lifecycle deep dive", id: "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-  { title: "CS 18 · Post-quantum cryptography and Merkle Tree Certificates", id: "57812148-49be-4059-a5f7-5ddee8d9a841" },
-  { title: "CS 19 · Crypto agility and inventory", id: "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+  { title: "CS 18 · Post-quantum cryptography: the threat, the algorithms, hybrid key exchange and timelines", id: "57812148-49be-4059-a5f7-5ddee8d9a841" },
+  { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", id: "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
   { title: "CS 20 · Acronym glossary A–Z", id: "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
+  { title: "CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures", id: "383a2d3a-4ee7-4d5a-a9f3-7e3a9e18c90a" },
 ];
 
 // k = keyword, d = its one-line meaning. s = the lesson section that explains it and f = the chain of folds to open when it
@@ -77,7 +78,7 @@ export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "clientAuth phase-out", d: "Public TLS certs become serverAuth-only for certs issued from 15 Mar 2027.", s: "tls-vs-mtls", f: ["comparison-table-and-the-clientauth-change"] },
     { k: "openssl s_client", d: "The go-to command to see what a server presents.", s: "troubleshooting-toolbox", f: ["commands"] },
   ] },
-  { name: "DV / OV / EV", page: "CS 6", leaves: [
+  { name: "Validation & CAA", page: "CS 6", leaves: [
     { k: "DV", d: "Domain control only; minutes, fully automatable.", s: "three-levels" },
     { k: "OV", d: "Domain + verified organization details in the cert.", s: "three-levels" },
     { k: "EV", d: "Strictest org vetting; same padlock in browsers since 2019.", s: "three-levels" },
@@ -88,13 +89,15 @@ export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "CAA", d: "DNS record listing the CAs allowed to issue; a subdomain's own record wins.", s: "caa-records-who-may-issue-for-your-domain" },
   ] },
   { name: "Public CAs", page: "CS 7", leaves: [
+    { k: "Certificate Transparency", d: "Every public TLS certificate goes into public logs, so a wrong one can be spotted.", s: "from-request-to-padlock-animated-with-certificate-transparency" },
+    { k: "Root programs", d: "Browser makers choose which CAs to trust; the CA/Browser Forum writes the rules.", s: "how-public-trust-is-governed", f: ["how-it-works"] },
     { k: "DigiCert CertCentral", d: "DigiCert's ordering and validation portal and API.", s: "digicert", f: ["platforms"] },
     { k: "DigiCert TLM", d: "Trust Lifecycle Manager: DigiCert's CLM platform.", s: "digicert", f: ["platforms"] },
     { k: "DigiCert and X9", d: "DigiCert also runs the X9 financial PKI: separate roots and rules (CS 15).", s: "digicert" },
     { k: "Sectigo SCM", d: "Sectigo Certificate Manager (CLM). Sectigo was Comodo CA until Nov 2018.", s: "sectigo", f: ["platforms-and-sc-081"] },
     { k: "Cloudflare (a platform)", d: "Not a public CA: it gets certificates from public CAs for your names.", s: "platforms-that-get-certificates-for-you-cloudflare" },
-    { k: "Two-vendor setup", d: "Fallback and no lock-in; CAA must allow both.", s: "which-issuer-for-which-job-animated", f: ["why-two-public-cas"] },
     { k: "Managed PKI", d: "Vendor-hosted private CA for internal certs.", s: "managed-pki-mpki" },
+    { k: "Two-vendor setup", d: "Fallback and no lock-in; CAA must allow both.", s: "which-issuer-for-which-job-animated", f: ["why-two-public-cas"] },
   ] },
   { name: "Microsoft ADCS", page: "CS 8", leaves: [
     { k: "Offline root", d: "Powered-off root CA, used only to sign sub-CAs and its CRL.", s: "two-tier-hierarchy-animated" },
@@ -180,21 +183,20 @@ export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Bastion / ProxyJump", d: "One controlled front door; no keys copied onto it.", s: "bastions-and-access-paths" },
     { k: "ML-KEM kex default", d: "OpenSSH 10.0+ defaults to the hybrid mlkem768x25519-sha256 key exchange.", s: "post-quantum-ssh" },
   ] },
-  { name: "PQC & MTC", page: "CS 18", leaves: [
+  { name: "PQC basics", page: "CS 18", leaves: [
+    { k: "Harvest now, decrypt later", d: "Record traffic today, decrypt with a future quantum computer.", s: "harvest-now-decrypt-later" },
     { k: "ML-KEM", d: "Post-quantum key exchange standard (FIPS 203).", s: "the-nist-post-quantum-standards", f: ["status-table-fips-203-to-207"] },
     { k: "ML-DSA", d: "Post-quantum signature standard (FIPS 204).", s: "the-nist-post-quantum-standards", f: ["status-table-fips-203-to-207"] },
     { k: "SLH-DSA", d: "Hash-based post-quantum signatures (FIPS 205).", s: "the-nist-post-quantum-standards", f: ["status-table-fips-203-to-207"] },
     { k: "X25519MLKEM768", d: "Hybrid key exchange already on by default in browsers.", s: "hybrid-key-exchange-already-on-in-your-browser" },
-    { k: "Harvest now, decrypt later", d: "Record traffic today, decrypt with a future quantum computer.", s: "harvest-now-decrypt-later" },
-    { k: "Merkle Tree Certs", d: "IETF draft keeping PQ certs small; Chrome targets 2027.", s: "merkle-tree-certificates-mtc" },
-    { k: "Turducken certs", d: "Draft: a post-quantum-issued certificate tucked inside an ordinary one.", s: "embedded-alternate-issuer-certificates-turducken" },
+    { k: "2030, 2031, 2035", d: "NIST and NSA dates for leaving RSA and elliptic-curve algorithms.", s: "timelines-nist-ir-8547-and-nsa-cnsa-2-0", f: ["date-by-date-table"] },
   ] },
   { name: "Crypto agility", page: "CS 19", leaves: [
     { k: "Agility", d: "Swap algorithms by configuration, not code rewrites.", s: "what-crypto-agility-means" },
     { k: "CBOM", d: "Machine-readable inventory of crypto assets.", s: "building-a-cryptographic-inventory-cbom" },
     { k: "Discovery tools", d: "Scanners, CT/CA exports, SSH scans, code scans, KMS APIs.", s: "building-a-cryptographic-inventory-cbom", f: ["how-it-works", "discovery-tool-categories"] },
     { k: "Mosca x + y > z", d: "Secrecy time + migration time > time to quantum = at risk.", s: "prioritizing-mosca-s-theorem" },
-    { k: "47-day schedule", d: "200 d (2026), 100 d (2027), 47 d (2029) forces automation.", s: "the-road-to-47-days" },
+    { k: "Cost of 47 days", d: "Your certificate count times 8 renewals a year: why renewal by hand stops working.", s: "the-cost-of-47-days-calculator" },
     { k: "Phased PQC playbook", d: "Govern, discover, prioritize, automate, hybrid, pilot, migrate.", s: "a-phased-pqc-playbook" },
   ] },
   { name: "Acronym glossary", page: "CS 20", leaves: [
@@ -204,6 +206,15 @@ export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Lesson links", d: "Each entry links to the lesson that explains it." },
     { k: "Flashcards", d: "Flip cards built from whatever is filtered." },
     { k: "Quiz both ways", d: "Acronym first or meaning first." },
+  ] },
+  // Lesson 21 sits after the glossary here because BRANCHES[n - 1] is lesson n. STAGES in shell/registry.ts puts it in stage 8.
+  { name: "PQ certificates", page: "CS 21", leaves: [
+    { k: "Certificate size", d: "ML-DSA signatures and keys push a handshake from hundreds of bytes to about 15 KB.", s: "the-certificate-size-problem" },
+    { k: "Merkle Tree Certs", d: "IETF draft keeping PQ certs small; Chrome targets 2027.", s: "merkle-tree-certificates-mtc" },
+    { k: "Inclusion proof", d: "A few hashes that prove one certificate is in the CA's signed log.", s: "merkle-tree-certificates-mtc" },
+    { k: "Turducken certs", d: "Draft: a post-quantum-issued certificate tucked inside an ordinary one.", s: "embedded-alternate-issuer-certificates-turducken" },
+    { k: "Downgrade problem", d: "A client that still trusts a classical CA can be given a forged classical certificate.", s: "embedded-alternate-issuer-certificates-turducken", f: ["why-it-exists-the-downgrade-problem"] },
+    { k: "LMS / XMSS", d: "Hash-based signatures for firmware; never reuse a one-time key.", s: "stateful-hash-based-signatures-lms-and-xmss" },
   ] },
 ];
 
@@ -430,7 +441,7 @@ export default function MindMap() {
   const pick = (val: string) => { if (val === "all") void goTo(null, null); else if (val.startsWith("s:")) void goTo(Number(val.slice(2)), null); else openLesson(Number(val.slice(2))); };
   const lessonLevel = v.lesson !== null ? LESSONS[v.lesson].level : null;
   const caption = v.lesson !== null
-    ? `${BRANCHES[v.lesson].page} · ${BRANCHES[v.lesson].name}${lessonLevel ? ` (${LEVEL_INFO[lessonLevel].name} level)` : ""}. Click a keyword to open the lesson at the part that explains it, or the lesson name to open it at the top.`
+    ? `${BRANCHES[v.lesson].page} · ${BRANCHES[v.lesson].name}${lessonLevel ? ` (${LEVEL_INFO[lessonLevel].name} level)` : ""}. Click a keyword to open the lesson at the part that explains it, or the lesson name to open it at the top. \"Lesson map\" opens the lesson with its own small map: every section with its keywords.`
     : v.stage !== null
       ? `Stage ${STAGES[v.stage].n} · ${STAGES[v.stage].name}. ${STAGES[v.stage].ask} Click a lesson to see each of its keywords explained.`
       : "Start at the centre and follow the stage numbers clockwise from the top right. Click a stage to open it.";
@@ -439,7 +450,7 @@ export default function MindMap() {
   const vis = (on: boolean) => ({ visibility: on ? "visible" : "hidden" } as const);
 
   return (
-    <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole learning set. Eight numbered branches, read clockwise from the top right, hold the 19 lessons in study order. Click a branch to see its lessons and their keywords, then click a lesson to see each keyword explained. A text outline of every branch is below the map.">
+    <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole learning set. Eight numbered branches, read clockwise from the top right, hold the 20 lessons in study order. Click a branch to see its lessons and their keywords, then click a lesson to see each keyword explained. A text outline of every branch is below the map.">
       <Section>
         <div ref={top} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 8, scrollMarginTop: 16 }}>
           <div style={{ minWidth: 280 }}>
@@ -448,6 +459,7 @@ export default function MindMap() {
           <span style={vis(v.stage !== null)}><Button label="Back to full map" variant="quiet" disabled={v.stage === null} onClick={() => goTo(null, null)} /></span>
           <span style={vis(v.lesson !== null)}><Button label={`Back to stage ${v.stage !== null ? STAGES[v.stage].n : STAGES.length}`} variant="quiet" disabled={v.lesson === null} onClick={() => goTo(view.current.stage, null)} /></span>
           <span style={vis(v.lesson !== null)}><Button label={`Open ${v.lesson !== null ? BRANCHES[v.lesson].page : "CS 19"} lesson →`} variant="primary" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i)); }} /></span>
+          <span style={vis(v.lesson !== null)}><Button label="Lesson map" variant="quiet" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i) + "?map=1"); }} /></span>
         </div>
         <div className="lv-legend" style={{ marginBottom: 8 }}><span>Lesson level:</span>{LEVEL_KEYS.map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>
         {/* The caption keeps a fixed minimum height so the map below it does not move when the wording changes. */}
@@ -563,7 +575,7 @@ export default function MindMap() {
                   <span>{`${b.page} · ${b.name}`}</span>{lv && <span className="lv-chip" data-level={lv}>{LEVEL_INFO[lv].name}</span>}
                 </div>
                 <Rows rows={b.leaves.map(l => ({ title: l.k, detail: l.d }))} />
-                <div style={{ marginTop: 4, marginBottom: 8 }}><Button label={`Open ${b.page} lesson →`} variant="quiet" onClick={() => nav.go(lessonHref(n - 1))} /></div>
+                <div style={{ marginTop: 4, marginBottom: 8, display: "flex", gap: 8, flexWrap: "wrap" }}><Button label={`Open ${b.page} lesson →`} variant="quiet" onClick={() => nav.go(lessonHref(n - 1))} /><Button label={`${b.page} lesson map`} variant="quiet" onClick={() => nav.go(lessonHref(n - 1) + "?map=1")} /></div>
               </div>
             );
           })}

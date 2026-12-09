@@ -87,10 +87,10 @@ const P = "#/page/";
 
 export default function RsaVsEcc() {
   return (
-    <Page title="CS 2 · RSA vs ECC: how they work, key sizes and the quantum threat" width="wide" summary="The two public-key families behind almost every certificate today: how each works, equivalent key sizes, speed, where you meet them, what a quantum computer would break, and why TLS 1.3 matters. Facts checked 4 Dec 2026.">
+    <Page title="CS 2 · RSA vs ECC: how they work, key sizes and the quantum threat" width="wide" summary="The two public-key families behind almost every certificate today: how each works, equivalent key sizes, speed, where you meet them, and what a quantum computer would break. Facts checked 4 Dec 2026.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "RSA in 60 seconds" }, { label: "ECC in 60 seconds" }, { label: "Key sizes and equivalent strength" },
-        { label: "Performance and where each is used" }, { label: "What quantum computers threaten" }, { label: "TLS 1.2 vs TLS 1.3" },
+        { label: "Performance and where each is used" }, { label: "What quantum computers threaten" },
         { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
       ]} />
 
@@ -179,10 +179,10 @@ export default function RsaVsEcc() {
               "RSA-2048 signature: 256 bytes. RSA-4096: 512 bytes.",
               "ECDSA P-256 signature: 64 bytes raw (about 70–72 bytes DER-encoded in a certificate).",
               "Ed25519 signature: 64 bytes.",
-              "Compare post-quantum ML-DSA-44: 1,312-byte public key and 2,420-byte signature (FIPS 204) — the size problem on CS 18.",
+              "Compare post-quantum ML-DSA-44: 1,312-byte public key and 2,420-byte signature (FIPS 204) — the size problem on CS 21.",
             ]} />
             <Fold title="Edge case: why size matters" level={3}>
-              <Text>A TLS handshake sends a certificate chain with several signatures and keys. Bigger objects mean more packets, slower handshakes on poor networks, and broken buffers in old devices — the practical reason post-quantum certificates are hard (CS 18).</Text>
+              <Text>A TLS handshake sends a certificate chain with several signatures and keys. Bigger objects mean more packets, slower handshakes on poor networks, and broken buffers in old devices — the practical reason post-quantum certificates are hard (CS 21).</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -240,16 +240,12 @@ export default function RsaVsEcc() {
         </Fold>
       </Section>
 
-      <Section heading="TLS 1.2 vs TLS 1.3">
-        <Text>The step-by-step TLS 1.2 vs TLS 1.3 comparison now lives in CS 5 · TLS and mTLS handshakes.</Text>
-      </Section>
-
       <Section heading="Say it in plain words">
         <BulletList items={[
           "RSA-2048 and P-256 are both about 112 to 128-bit classical strength; the difference is size and speed, not 'safety' against quantum — Shor breaks both.",
           "Bigger RSA keys don't buy quantum safety; the fix is new algorithms like ML-KEM and ML-DSA.",
           "ECDSA certs cut handshake CPU on the server; keep RSA where old clients or appliances need it.",
-          "Post-quantum key exchange needs TLS 1.3, so any service still on TLS 1.2 must be upgraded first.",
+          "Post-quantum key exchange needs TLS 1.3, so any service still on TLS 1.2 must be upgraded first (CS 5 compares the two versions step by step).",
           "NIST will deprecate RSA and ECC after 2030 and disallow them after 2035, so every RSA or ECC root created today needs a plan to replace it.",
         ]} />
       </Section>
@@ -270,8 +266,6 @@ export default function RsaVsEcc() {
           ["Shor's algorithm", "Quantum algorithm that factors and solves discrete logs in polynomial time — breaks RSA, DH, ECC."],
           ["Grover's algorithm", "Quantum search with square-root speed-up; mitigated by AES-256 and SHA-384."],
           ["CRQC", "Cryptographically Relevant Quantum Computer: one big enough to break RSA/ECC."],
-          ["TLS 1.3", "RFC 8446 (2018): 1-RTT, mandatory forward secrecy, AEAD only, encrypted certificate."],
-          ["Cipher suite (1.2 vs 1.3)", "1.2 bundles kex+auth+cipher+hash; 1.3 names only cipher+hash, with groups and signature algorithms negotiated separately."],
         ]} />
       </Section>
 
@@ -300,7 +294,7 @@ export default function RsaVsEcc() {
         <LinkCards links={[
           { title: "CS 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
           { title: "CS 17 · SSH key lifecycle (Ed25519, ECDSA, RSA keys)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
       </Section>
     </Page>

@@ -84,5 +84,24 @@ let bad = false; try { store.post("/api/attempts", { items: [] }, D(0)); } catch
 ok("empty attempt is rejected", bad);
 ok("junk storage starts empty", W.loadState("not-json").attempts.length === 0 && W.loadState(null).nextId === 1);
 
+console.log("Question-id rename (1.6.0: lesson 18 questions that moved to lesson 21):");
+const oldState = JSON.stringify({ v: 1, settings: { theme: "dark" }, nextId: 2,
+  attempts: [{ id: 1, started_at: "2026-12-08T10:00:00", finished_at: "2026-12-08T10:05:00", mode: "topic", label: "Lesson 18 · PQC & MTC", filters: "{}", total: 3, correct: 1, retake_of: null,
+    items: [{ pos: 0, qid: "p18-05", correct: 0, given: "1" }, { pos: 1, qid: "p18-03", correct: 1, given: "0" }, { pos: 2, qid: "p18-12", correct: 0, given: "2" }] }],
+  deck: [{ qid: "p18-07", box: 1, due: "2026-12-10", added_at: "2026-12-08", last_seen: "2026-12-08", misses: 1 }, { qid: "p18-03", box: 2, due: "2026-12-11", added_at: "2026-12-08", last_seen: "2026-12-08", misses: 1 },
+    { qid: "p18-12", box: 1, due: "2026-12-10", added_at: "2026-12-08", last_seen: "2026-12-08", misses: 2 }, { qid: "p21-08", box: 3, due: "2026-12-12", added_at: "2026-12-09", last_seen: "2026-12-09", misses: 1 }],
+  graduated: [{ qid: "p18-06", at: "2026-12-08" }] });
+const M = { "p18-05": "p21-01", "p18-06": "p21-02", "p18-07": "p21-03", "p18-12": "p21-08" };
+const renamed = JSON.parse(W.renameQids(oldState, M));
+ok("history ids are renamed and other ids are left alone", renamed.attempts[0].items.map(i => i.qid).join() === "p21-01,p18-03,p21-08" && renamed.attempts[0].label === "Lesson 18 · PQC & MTC" && renamed.settings.theme === "dark");
+ok("deck rows are renamed; a row that already has the new id wins over the renamed one", renamed.deck.map(r => r.qid).join() === "p21-03,p18-03,p21-08" && renamed.deck.find(r => r.qid === "p21-08").box === 3);
+ok("mastered list is renamed", renamed.graduated.map(r => r.qid).join() === "p21-02");
+ok("text that is not a saved state is returned unchanged", W.renameQids("not-json", M) === "not-json" && W.renameQids("{}", M) === "{}");
+const fake = (init) => { const m = new Map(Object.entries(init)); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, v); }, m }; };
+const s3 = fake({ [W.STORAGE_KEY]: oldState });
+ok("a browser saved before 1.6.0 is renamed once and marked", W.upgradeSavedIds(s3) === "renamed" && s3.m.get(W.QID_KEY) === "4" && JSON.parse(s3.m.get(W.STORAGE_KEY)).deck.some(r => r.qid === "p21-03") && W.upgradeSavedIds(s3) === "current");
+const s0 = fake({});
+ok("a new browser is only marked", W.upgradeSavedIds(s0) === "marked" && s0.m.get(W.QID_KEY) === "4" && !s0.m.has(W.STORAGE_KEY));
+
 console.log(fail ? `${fail} FAILED, ${pass} passed` : `ALL WEB STORE TESTS PASSED (${pass})`);
 process.exit(fail ? 1 : 0);

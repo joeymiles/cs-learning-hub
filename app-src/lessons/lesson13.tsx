@@ -171,7 +171,7 @@ const VENDOR: Step[] = [
 
 export default function Automation() {
   return (
-    <Page title="CS 13 · Automation, ACME, CLM platforms and load balancers" width="wide" summary="How certificates get issued and installed without humans: ACME, CLM platforms and agents, and how load balancers hold and use certificates. Facts checked 8 Dec 2026.">
+    <Page title="CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers" width="wide" summary="How certificates get issued and installed without humans: ACME, CLM platforms and agents, a worked example where a vendor hosts one of your names, and how load balancers hold and use certificates. Facts checked 8 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "ACME: automatic issuance (animated)" }, { label: "Auto-provisioning patterns" }, { label: "CLM platforms (neutral overview)" }, { label: "Worked example: a vendor hosts your subdomain" }, { label: "Load balancers and certificates (animated)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Automation means software requests, installs and renews certificates so no person has to remember. ACME is the standard protocol for web servers, other protocols cover devices, and a certificate lifecycle management (CLM) platform ties it together across many CAs and endpoints like load balancers. With public certificates heading to 47-day lifetimes, this is no longer optional.</Text>
@@ -202,14 +202,15 @@ export default function Automation() {
           ["Cloud native", "AWS ACM, Azure Key Vault, GCP Certificate Manager auto-renew", "Cloud load balancers and services"],
           ["Pipeline / API", "Terraform, Ansible or CI calls the CA's REST API", "Infrastructure as code"],
         ]} />
-          <Fold title="Protocol detail: SCEP vs EST vs CMP" level={2}>
-            <Table columns={["Protocol", "Transport", "Notes"]} rows={[
-              ["SCEP (RFC 8894)", "HTTP + PKCS#7", "Oldest, simplest; shared challenge password; MDM and network gear"],
-              ["EST (RFC 7030)", "HTTPS (TLS)", "Modern SCEP replacement; can use TLS client auth for re-enroll"],
-              ["CMP (RFC 9810; older documents cite RFC 4210 / 9480)", "HTTP or other", "Feature-rich; telecom, industrial and 5G"],
-              ["ACME (RFC 8555)", "HTTPS + JSON", "Web servers; device-attestation extensions in progress"],
-            ]} />
-          </Fold>
+        </Fold>
+        <Fold title="Enrollment protocols compared" hint="SCEP, EST, CMP, ACME">
+          <Text>This table is the course's reference for the four protocols. CS 14 shows them in use as the front doors of a CA, and CS 8 shows SCEP through Microsoft's NDES role.</Text>
+          <Table columns={["Protocol", "Transport", "Notes"]} rows={[
+            ["SCEP (RFC 8894)", "HTTP + PKCS#7", "Oldest, simplest; shared challenge password; MDM and network gear"],
+            ["EST (RFC 7030)", "HTTPS (TLS)", "Modern SCEP replacement; can use TLS client auth for re-enroll"],
+            ["CMP (RFC 9810; older documents cite RFC 4210 / 9480)", "HTTP or other", "Feature-rich; telecom, industrial and 5G"],
+            ["ACME (RFC 8555)", "HTTPS + JSON", "Web servers; device-attestation extensions in progress"],
+          ]} />
         </Fold>
       </Section>
       <Section heading="CLM platforms (neutral overview)">
@@ -301,8 +302,8 @@ export default function Automation() {
         <LinkCards links={[
           { title: "CS 14 · EJBCA: an open-source CA platform", href: P + "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
           { title: "CS 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
-          { title: "CS 6 · DV / OV / EV and domain validation", href: P + "a1706bcf-697c-4a27-84cd-e637a10685c3" },
-          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 6 · Validation: DV, OV and EV, domain control and CAA", href: P + "a1706bcf-697c-4a27-84cd-e637a10685c3" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
           { title: "CS 5 · TLS and mTLS", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
         ]} />
         <Fold title="Sources">

@@ -52,7 +52,7 @@ for fid, fl in bank["flows"].items():
         if s["from"] not in actors or s["to"] not in actors: errs.append(f"flow {fid}: bad actor in step {s['label']}")
 print(f"{len(bank['questions'])} questions · topics {dict(sorted(per_topic.items()))}")
 print(f"types {dict(per_type)} · difficulty {dict(per_diff)}")
-missing = [n for n in range(1, 21) if per_topic[n] == 0]
+missing = [n for n in range(1, 22) if per_topic[n] == 0]
 if missing: errs.append(f"topics with no questions: {missing}")
 if errs:
     print("ERRORS:"); [print("  " + e) for e in errs]; sys.exit(1)

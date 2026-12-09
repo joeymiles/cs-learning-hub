@@ -154,10 +154,10 @@ export default function Lifecycle() {
         <Text>What that does to a team: renew by hand or by machine, and watch a year go by.</Text>
         <RenewalRace />
         <Fold title="Details and dates" hint="DCV reuse, Let's Encrypt">
-        <Text>Passed April 2025. Limits apply by issuance date, so 398-day certs issued before 15 Mar 2026 can still be in service until about April 2027. CAs often issue one day short (DigiCert: 199 days since 24 Feb 2026). Domain-validation reuse also shrinks: 200 days from March 2026 and down to 10 days in 2029. Let's Encrypt (90-day default today) moves its default to 64 days on 10 Feb 2027 and 45 days on 16 Feb 2028.</Text>
+        <Text>Passed April 2025. Limits apply by issuance date, so 398-day certs issued before 15 Mar 2026 can still be in service until about April 2027. CAs often issue one day short (DigiCert: 199 days since 24 Feb 2026). Domain-validation reuse also shrinks: 200 days from March 2026 and down to 10 days in 2029. Let's Encrypt (90-day default today) moves its default to 64 days on 10 Feb 2027 and 45 days on 16 Feb 2028. To see the renewal workload for your own number of certificates, use the calculator in CS 19.</Text>
         <Callout lead="What this means in practice" tone="warning">At 47 days, a cert renews about 8+ times a year. Manual renewals stop scaling; ACME, CLM-platform automation and good inventory become mandatory. These rules apply to publicly trusted TLS certs only — private CAs (ADCS) and separate PKIs like X9 set their own lifetimes.</Callout>
           <Fold title="Who proposed it" level={2}>
-            <Text>SC-081v3 was proposed by Apple and endorsed by Sectigo, Google and Mozilla; it passed on 11 April 2025. Interactive cost calculator: CS 19.</Text>
+            <Text>SC-081v3 was proposed by Apple and endorsed by Sectigo, Google and Mozilla; it passed on 11 April 2025.</Text>
           </Fold>
         </Fold>
       </Section>
@@ -207,10 +207,10 @@ export default function Lifecycle() {
       <Section heading="Related pages and sources">
         <LinkCards links={[
           { title: "CS 10 · Java and cryptography: JCA, JCE, keystores", href: P + "dca6975e-00cc-4853-a31a-17a309f9393a" },
-          { title: "CS 13 · Automation, ACME, CLM and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
           { title: "CS 12 · Revocation", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
           { title: "CS 17 · SSH key lifecycle", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

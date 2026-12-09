@@ -187,7 +187,7 @@ export default function X9() {
         ]} />
         <Callout lead="Real-world driver" tone="info">Financial-market infrastructure operators can require X9 certificates for member connections (for example over message queues, managed file transfer and FTPS): members must add the X9 root and ICA to their trust stores and present X9 certs by the operator's deadline, or connections fail.</Callout>
           <Fold title="Edge case: post-quantum" level={2} hint="→ CS 18">
-            <Text>X9 lists pre-production post-quantum test certificates alongside its UAT roots. Multi-year X9 certificates and long-lived financial data make it a natural early candidate for post-quantum planning (Mosca's rule, CS 19).</Text>
+            <Text>X9 lists pre-production post-quantum test certificates alongside its UAT roots. Multi-year X9 certificates and long-lived financial data make it a natural early candidate for post-quantum planning (Mosca's theorem, CS 18 and CS 19).</Text>
           </Fold>
         </Fold>
       </Section>
@@ -228,8 +228,8 @@ export default function X9() {
       <Section heading="Related pages and sources">
         <LinkCards links={[
           { title: "CS 5 · TLS and mTLS", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
-          { title: "CS 7 · Public CAs", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
-          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 7 · Public CAs: how public trust works, DigiCert and Sectigo", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

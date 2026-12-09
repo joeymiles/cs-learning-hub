@@ -75,7 +75,7 @@ const CERT: Step[] = [
   { from: "u", to: "ca", label: "User authenticates to the SSH CA (SSO/MFA)", detail: "Through a tool like HashiCorp Vault, Teleport, Smallstep or a CLM platform." },
   { from: "ca", to: "u", label: "CA signs user key → short-lived cert", detail: "ssh-keygen -s user_ca -I alice -n deploy -V +8h id_ed25519.pub. Includes principals (allowed usernames) and expiry." },
   { from: "u", to: "s", label: "Connect with the certificate", detail: "Client presents id_ed25519-cert.pub." },
-  { from: "s", to: "s", label: "Check CA signature, principal, expiry", detail: "No authorized_keys needed. In 8 hours the cert is useless: access disappears by itself." },
+  { from: "s", to: "s", label: "Check CA signature, principal, expiry and KRL", detail: "No authorized_keys needed. The server also refuses any certificate named in its KRL, its list of revoked keys (CS 17 shows one being blocked). In 8 hours the cert is useless: access disappears by itself." },
   { from: "ca", to: "s", label: "Host certs too (optional)", detail: "The CA also signs host keys; clients trust @cert-authority in known_hosts and the TOFU prompt goes away." },
 ];
 
@@ -102,7 +102,7 @@ export default function SSH() {
         <FlowPlayer key={m} actors={m === "key" ? [{ id: "u", label: "User / script", sub: "holds private key" }, { id: "s", label: "Server", sub: "authorized_keys" }] : m === "cert" ? [{ id: "u", label: "User / script", sub: "holds private key" }, { id: "ca", label: "SSH CA", sub: "signs keys" }, { id: "s", label: "Server", sub: "trusts the CA" }] : [{ id: "ca", label: "SSH host CA", sub: "signs host keys" }, { id: "s", label: "Server", sub: "has a host certificate" }, { id: "u", label: "Client", sub: "trusts the host CA" }]} steps={m === "key" ? KEY : m === "cert" ? CERT : HOST} height={m === "host" ? 460 : 420} />
         <Callout lead="Not the same as X.509" tone="info">OpenSSH certificates are a simpler OpenSSH-specific format, not X.509. There is no chain and no CRL distribution point; revocation uses a KRL/RevokedKeys file, which is why short lifetimes matter.</Callout>
         <Fold title="Go deeper" hint="→ CS 17">
-          <Text>CS 17 animates the full key lifecycle, a safe rotation, sprawl discovery and the SSH CA + KRL flow, and covers key types and OpenSSH's post-quantum timeline.</Text>
+          <Text>CS 17 animates the full key lifecycle, a safe rotation, sprawl discovery and blocking a certificate with a KRL before it expires, and covers key types and OpenSSH's post-quantum timeline.</Text>
         </Fold>
       </Section>
       <Section heading="Files to know">
@@ -126,7 +126,7 @@ export default function SSH() {
           <Callout lead="Unknown count" tone="warning">Large companies often have many more SSH keys than employees, copied across servers with no owner.</Callout>
           <Callout lead="Shared and unprotected" tone="warning">Service-account keys without passphrases, pasted into scripts and CI jobs.</Callout>
         </Grid>
-        <Text>The fix is the same as for TLS: discover (scan authorized_keys across servers), assign owners, remove orphans, rotate, and move to an SSH CA with short-lived certs. Many CLM and privileged-access platforms include SSH key discovery and management (examples: Venafi, now part of Palo Alto Networks, which bought Venafi's owner CyberArk in 2026; Keyfactor; AppViewX). Named as examples, not endorsements.</Text>
+        <Text>The fix is the same as for certificates: find every key, give each one an owner, remove the keys nobody owns, and move to short-lived SSH certificates. CS 17 shows sprawl building up, how discovery finds the keys, and which kinds of tool do the work.</Text>
         </Fold>
       </Section>
       <Section heading="Say it in plain words">
@@ -156,7 +156,7 @@ export default function SSH() {
         <LinkCards links={[
           { title: "CS 17 · SSH key lifecycle deep dive", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
           { title: "CS 2 · RSA vs ECC (Ed25519)", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
-          { title: "CS 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 18 · Post-quantum cryptography: the threat, the algorithms, hybrid key exchange and timelines", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

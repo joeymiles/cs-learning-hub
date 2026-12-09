@@ -44,12 +44,12 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
   const deckDetail = !inDeck ? "Questions you miss land here" : due ? `${due} due today` + (nextDue ? `, more ${nextDue}` : "") : `None due today, next due ${nextDue}`;
   const takenText = taken === null ? "" : `${taken} ${taken === 1 ? "quiz" : "quizzes"} taken · `;
   return (
-    <Page title="CS Learning Hub" width="wide" summary="Cryptographic Services Learning Hub: certificates, PKI, SSH keys and post-quantum crypto in 20 animated lessons, with quizzes and spaced review of the questions you miss.">
+    <Page title="CS Learning Hub" width="wide" summary="Cryptographic Services Learning Hub: certificates, PKI, SSH keys and post-quantum crypto in 21 animated lessons, with quizzes and spaced review of the questions you miss.">
       <Section>
         <div role="button" tabIndex={0} onClick={() => go("#/map")} onKeyDown={e => { if (e.key === "Enter") go("#/map"); }} className="home-hero" style={{ cursor: "pointer", borderRadius: 16, border: `1px solid ${t.border.default}`, background: t.fill.accentSubtle, padding: 16 }}>
           <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
             <svg viewBox="0 0 200 120" width="100%" style={{ maxWidth: 220, flex: "0 0 auto" }}>
-              {Array.from({ length: 20 }).map((_, i) => { const a = (i / 20) * Math.PI * 2 + p * 0.6; const r = 44 + 4 * Math.sin(p * Math.PI * 2 + i); const x = 100 + Math.cos(a) * r * 1.6, y = 60 + Math.sin(a) * r * 0.9; return <g key={i}><path d={`M100,60 Q${100 + Math.cos(a - 0.4) * 30},${60 + Math.sin(a - 0.4) * 20} ${x},${y}`} stroke={cat[i % cat.length]} strokeWidth={3.5} fill="none" strokeLinecap="round" /><circle cx={x} cy={y} r={3.5} fill={cat[i % cat.length]} /></g>; })}
+              {Array.from({ length: LESSONS.length }).map((_, i) => { const a = (i / LESSONS.length) * Math.PI * 2 + p * 0.6; const r = 44 + 4 * Math.sin(p * Math.PI * 2 + i); const x = 100 + Math.cos(a) * r * 1.6, y = 60 + Math.sin(a) * r * 0.9; return <g key={i}><path d={`M100,60 Q${100 + Math.cos(a - 0.4) * 30},${60 + Math.sin(a - 0.4) * 20} ${x},${y}`} stroke={cat[i % cat.length]} strokeWidth={3.5} fill="none" strokeLinecap="round" /><circle cx={x} cy={y} r={3.5} fill={cat[i % cat.length]} /></g>; })}
               <ellipse cx={100} cy={60} rx={22} ry={13} fill={t.fill.accent} />
             </svg>
             <div style={{ flex: "1 1 260px" }}>
@@ -83,7 +83,7 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
           </Section>
         ))}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><span style={{ ...t.font.label, color: t.text.secondary }}>Reference:</span><Button label={`${GLOSSARY_N}. ${LESSONS[GLOSSARY_N - 1].short}`} onClick={() => go(`#/lesson/${GLOSSARY_N}`)} /></div>
-        <Callout lead="Note" tone="info">Facts were checked on 5 Dec 2026; corrections and new sections were checked on 8 Dec 2026. Public certificate rules change often, so confirm dates with your CA contacts before relying on them.</Callout>
+        <Callout lead="Note" tone="info">Facts were checked on 5 Dec 2026; corrections and new sections were checked on 8 and 9 Dec 2026. Public certificate rules change often, so confirm dates with your CA contacts before relying on them.</Callout>
       </Section>
     </Page>
   );

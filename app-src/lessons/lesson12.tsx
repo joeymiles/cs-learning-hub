@@ -173,7 +173,7 @@ export default function Revocation() {
         <Fold title="Details" hint="SC-063, Let's Encrypt, CRLSets, CRLite">
         <Callout lead="OCSP is fading for public TLS" tone="warning">CA/B Forum rules made OCSP optional and CRLs mandatory for public TLS CAs (ballot SC-063). Let's Encrypt dropped OCSP URLs from its certs on 7 May 2025 and shut down its OCSP responders on 6 Aug 2025, citing privacy and cost; it now publishes revocation only through CRLs. Browsers mostly use their own CRL-derived push lists (Chrome CRLSets, Firefox CRLite) rather than live OCSP.</Callout>
         <Text>Inside the enterprise, OCSP is still common (ADCS Online Responder, commercial CA responders). Non-browser software that hard-requires an OCSP URL can break with certs that lack one — a real CLM gotcha. Shorter lifetimes also reduce how much revocation matters: a 47-day cert ages out fast.</Text>
-          <Fold title="Post-quantum angle" level={2} hint="→ CS 18">
+          <Fold title="Post-quantum angle" level={2} hint="→ CS 21">
             <Text>Merkle Tree Certificates (an IETF draft Chrome is testing) are designed around short lifetimes and transparency logs, so revocation leans even more on expiry and browser-pushed lists than on OCSP.</Text>
           </Fold>
         </Fold>
@@ -204,7 +204,7 @@ export default function Revocation() {
         <LinkCards links={[
           { title: "CS 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
           { title: "CS 8 · ADCS (CRL publishing)", href: P + "791b397a-e917-4684-8097-cfca38de06e0" },
-          { title: "CS 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures", href: P + "383a2d3a-4ee7-4d5a-a9f3-7e3a9e18c90a" },
           { title: "CS 17 · SSH KRLs (SSH's revocation)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
         ]} />
         <Fold title="Sources">

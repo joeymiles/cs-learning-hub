@@ -588,7 +588,7 @@ pkcs11-tool --module /path/to/vendor-pkcs11.so --login --id 01 \\
             ]} />
             <Fold title="Edge cases" level={3}>
               <BulletList items={[
-                "Stateful hash-based signature keys (LMS, XMSS) must never reuse a one-time key. The HSM has to protect that state, and cloning or restoring from an old backup can cause reuse.",
+                "Stateful hash-based signature keys (LMS, XMSS; explained in CS 21) must never reuse a one-time key. The HSM has to protect that state, and cloning or restoring from an old backup can cause reuse.",
                 "Larger signatures and keys can break size limits in certificates, protocols and logs. Test before switching.",
                 "Keep existing classical keys working during a long overlap. Hybrid or dual approaches are part of the transition plan.",
               ]} />
@@ -651,9 +651,10 @@ pkcs11-tool --module /path/to/vendor-pkcs11.so --login --id 01 \\
           { title: "CS 8 · Microsoft ADCS (offline root and issuing CAs)", href: P + "791b397a-e917-4684-8097-cfca38de06e0" },
           { title: "CS 3 · Foundations: keys, CAs and the chain of trust", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
           { title: "CS 1 · Crypto basics", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
-          { title: "CS 18 · Post-quantum cryptography and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 18 · Post-quantum cryptography: the threat, the algorithms, hybrid key exchange and timelines", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures", href: P + "383a2d3a-4ee7-4d5a-a9f3-7e3a9e18c90a" },
           { title: "CS 17 · SSH key lifecycle (the SSH CA key belongs in an HSM)", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

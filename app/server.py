@@ -122,10 +122,11 @@ def db() -> sqlite3.Connection:
     return con
 
 
-QID_SCHEME = 3                                   # 3 = lesson order from 2026-12-05 v1.2.0 (20 lessons: Java 10, EJBCA 14)
+QID_SCHEME = 4                                   # 4 = 21 lessons from 2026-12-09 v1.6.0 (lesson 18 split; part of it is lesson 21)
 # Each step renames ids from the previous scheme. Steps run in order, once, inside one transaction.
 QID_STEPS = [(2, CONTENT_DIR / "qid-map-v2.json"),   # 2 = 18 lessons, HSM is lesson 9 (2026-12-05 phase 2)
-             (3, CONTENT_DIR / "qid-map-v3.json")]
+             (3, CONTENT_DIR / "qid-map-v3.json"),   # 3 = 20 lessons: Java is lesson 10, EJBCA lesson 14 (2026-12-05 v1.2.0)
+             (4, CONTENT_DIR / "qid-map-v4.json")]
 QID_MAP_FILE = QID_STEPS[-1][1]
 
 
@@ -174,7 +175,7 @@ def _apply_qid_step(con: sqlite3.Connection, spec: dict) -> dict:
 
 def migrate_qids(con: sqlite3.Connection, fresh: bool = False) -> dict:
     """Rename question ids in history, the missed deck and the mastered list from older lesson
-    orders to the current one, one scheme step at a time (v2, then v3). Runs once per step
+    orders to the current one, one scheme step at a time (v2, v3, then v4). Runs once per step
     (settings.qid_scheme records the scheme reached), in one transaction, so history is either
     fully renamed or left untouched. Ids not in a map are left as they are."""
     row = con.execute("SELECT value FROM settings WHERE key='qid_scheme'").fetchone()

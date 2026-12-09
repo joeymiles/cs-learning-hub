@@ -113,34 +113,28 @@ function Routing() {
 
 export default function CAs() {
   return (
-    <Page title="CS 7 · Public CAs: DigiCert and Sectigo (plus managed PKI)" width="wide" summary="Two of the largest public CAs, DigiCert and Sectigo: their management platforms, a neutral comparison, platforms such as Cloudflare that obtain certificates for you, and what DigiCert managed/private PKI covers. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Which issuer for which job (animated)" }, { label: "From request to padlock (animated, with Certificate Transparency)" }, { label: "How public trust is governed" }, { label: "DigiCert" }, { label: "Sectigo" }, { label: "Platforms that get certificates for you (Cloudflare)" }, { label: "Neutral side-by-side" }, { label: "Managed PKI (“MPKI”)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
+    <Page title="CS 7 · Public CAs: how public trust works, DigiCert and Sectigo" width="wide" summary="How a public certificate is issued and logged, who sets the rules for public CAs, and two of the largest, DigiCert and Sectigo: their management platforms, a neutral comparison, platforms such as Cloudflare that obtain certificates for you, what managed private PKI covers, and which issuer fits which job. Facts checked 4 and 8 Dec 2026.">
+      <TableOfContents items={[{ label: "In plain English" }, { label: "From request to padlock (animated, with Certificate Transparency)" }, { label: "How public trust is governed" }, { label: "DigiCert" }, { label: "Sectigo" }, { label: "Neutral side-by-side" }, { label: "Platforms that get certificates for you (Cloudflare)" }, { label: "Managed PKI (“MPKI”)" }, { label: "Which issuer for which job (animated)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
-        <Text>A public CA is a company whose root certificates ship in the main browsers and operating systems, so certificates it issues are trusted almost everywhere. DigiCert and Sectigo are two of the largest. All public CAs follow the same industry rulebook; what differs is their portals, automation tools and extra services like private or industry PKIs.</Text>
-      </Section>
-      <Section heading="Which issuer for which job (animated)">
-        <Text>Two terms appear here before their own lessons. A certificate lifecycle management (CLM) platform is software that orders, tracks and renews certificates across several CAs (CS 11 and CS 13). ACME is the standard protocol that lets software request certificates without a person (CS 13).</Text>
-        <Routing />
-        <Fold title="Why two public CAs?">
-        <Text>Many enterprises keep two public CAs: it avoids lock-in, gives a fallback if one CA has an incident or a mass revocation, and lets teams match products to needs. Remember the DNS CAA record must allow both.</Text>
-        </Fold>
+        <Text>A public CA is a company whose root certificates ship in the main browsers and operating systems, so certificates it issues are trusted almost everywhere. DigiCert and Sectigo are two of the largest. All public CAs follow the same industry rulebook; what differs is their portals, automation tools and extra services like private or industry PKIs. This lesson first shows how public trust works (how a certificate is issued and logged, and who writes the rules), then the vendors, then which issuer fits which job.</Text>
       </Section>
       <Section heading="From request to padlock (animated, with Certificate Transparency)">
-        <Text>Every public TLS certificate is logged in public Certificate Transparency logs before browsers will accept it. Step through issuance end to end.</Text>
+        <Text>Every public TLS certificate is logged in public Certificate Transparency (CT) logs before browsers will accept it. Step through issuance end to end.</Text>
+        <Text>Two terms appear here before their own lessons. A certificate lifecycle management (CLM) platform is software that orders, tracks and renews certificates across several CAs (CS 11 and CS 13). ACME is the standard protocol that lets software request certificates without a person (CS 13).</Text>
         <FlowPlayer actors={[{ id: "sub", label: "Subscriber", sub: "you / CLM / ACME" }, { id: "ca", label: "Public CA", sub: "DigiCert / Sectigo" }, { id: "log", label: "CT logs", sub: "independent operators" }, { id: "br", label: "Browser", sub: "relying party" }]} steps={ISSUE_CT} height={540} />
         <Fold title="Why precertificates?" hint="the chicken-and-egg problem">
-          <Text>The SCT has to be inside the certificate, but the log needs the certificate to give back an SCT. The precertificate breaks the loop: log the draft, embed the proof, sign the final certificate.</Text>
+          <Text>The SCT has to be inside the certificate, but the log needs the certificate to give back an SCT. The precertificate breaks the loop: log the draft, embed the SCTs, sign the final certificate.</Text>
           <Fold title="What CT does not do" level={2}>
-            <Text>CT does not stop a bad certificate from being issued; it makes mis-issuance visible. Private CAs such as ADCS and the X9 Financial PKI are outside the browser CT regime.</Text>
+            <Text>CT does not stop a bad certificate from being issued; it makes mis-issuance visible. Private CAs such as ADCS (CS 8) and the X9 Financial PKI (CS 15) are outside the browser CT regime.</Text>
           </Fold>
         </Fold>
       </Section>
       <Section heading="How public trust is governed">
         <Text>Browser makers decide which CAs are trusted (root programs), the CA/Browser Forum writes the shared rules, and Certificate Transparency logs let anyone audit what was issued.</Text>
         <Fold title="How it works" hint="root programs, CA/B Forum, CT">
-          <BulletList items={["Root programs: Chrome, Apple, Mozilla and Microsoft each decide which roots ship in their trust stores and can add stricter rules (e.g. Chrome's serverAuth-only rule for certs issued from 15 Mar 2027).", "CA/Browser Forum: CAs and browsers vote on ballots that change the Baseline Requirements (e.g. SC-081 lifetimes).", "Certificate Transparency (CT): every public TLS cert must be logged; the CA embeds SCTs (signed timestamps) as proof, and domain owners can monitor logs for mis-issuance."]} />
-          <Fold title="Technical detail: what's changing" level={2} hint="→ CS 18">
-            <BulletList items={["Let's Encrypt and others now run 'static' tiled CT logs (Let's Encrypt's are named Sycamore and Willow) that are cheaper to operate at scale.", "Chrome said in February 2026 it has no immediate plan to add post-quantum X.509 roots for the public web; it plans a quantum-resistant root store built around Merkle Tree Certificates, targeted for 2027.", "Audits (WebTrust or ETSI) are required yearly for every publicly trusted CA."]} />
+          <BulletList items={["Root programs: Chrome, Apple, Mozilla and Microsoft each decide which roots ship in their trust stores and can add stricter rules (e.g. Chrome's serverAuth-only rule for certs issued from 15 Mar 2027).", "CA/Browser Forum: CAs and browsers vote on ballots that change the Baseline Requirements (e.g. SC-081 lifetimes).", "Certificate Transparency (CT): every public TLS cert must be logged; the CA embeds SCTs (each one a log's signed promise to add the certificate), and domain owners can monitor logs for mis-issuance."]} />
+          <Fold title="Technical detail: what's changing" level={2} hint="→ CS 21">
+            <BulletList items={["Let's Encrypt and others now run 'static' tiled CT logs (Let's Encrypt's are named Sycamore and Willow) that are cheaper to operate at scale.", "Chrome will not add post-quantum X.509 certificates to its root store for the public web. In February 2026 it said it had 'no immediate plan' to add them; its policy of 4 Dec 2026 says it will not. It plans a separate quantum-resistant root store built around Merkle Tree Certificates, targeted for 2027.", "Audits (WebTrust or ETSI) are required yearly for every publicly trusted CA."]} />
             <Fold title="Edge case: distrust" level={3}>
               <Text>Root programs can and do remove CAs after repeated compliance failures; certificates that the CA issues after a cutoff date stop working in that browser, while older ones usually keep working until they expire. Having a second CA ready is the mitigation.</Text>
             </Fold>
@@ -163,23 +157,10 @@ export default function CAs() {
         <Fold title="Platforms and SC-081" hint="SCM, ACME, agents">
         <Table columns={["Platform", "What it does"]} rows={[
           ["Sectigo Certificate Manager (SCM)", "CLM platform: discovery of certs from Sectigo, other vendors and ADCS; enrollment and renewal of public and private SSL, user, device, S/MIME and IoT certs"],
-          ["ACME in SCM (since 2019)", "Automated DV, OV and EV issuance with standard ACME clients plus External Account Binding"],
+          ["ACME in SCM (since 2019)", "Automated DV, OV and EV issuance with standard ACME clients plus External Account Binding (EAB), which ties the ACME account to your customer account at the CA (CS 13)"],
           ["Agents / REST API", "Sectigo agent for Apache, IIS, Tomcat and load balancer installs; REST API for pipelines"],
         ]} />
         <Text>Ballot SC-081, which set the 200 → 100 → 47-day schedule, was proposed by Apple and endorsed by Sectigo, Google and Mozilla; it passed on 11 April 2025.</Text>
-        </Fold>
-      </Section>
-      <Section heading="Platforms that get certificates for you (Cloudflare)">
-        <Text>Not every company that hands you a certificate is a public CA. Cloudflare is a content delivery network (CDN): it sits in front of your site and answers TLS for it, so it needs a certificate for your name. Cloudflare does not sign that certificate itself. It asks a public CA to issue one.</Text>
-        <Fold title="How it works" hint="who issues, and what you still control">
-        <Table columns={["Question", "Answer for Cloudflare (checked 8 Dec 2026)"]} rows={[
-          ["Who signs the certificate visitors see?", "A public CA that Cloudflare partners with: Let's Encrypt, Google Trust Services or SSL.com. Sectigo is listed for backup certificates only."],
-          ["Who picks the CA?", "For the free Universal SSL certificate, Cloudflare chooses the CA and the validity period."],
-          ["What about CAA?", "If your domain has CAA records, they must allow the CA that Cloudflare uses. With Universal SSL, Cloudflare adds CAA records automatically when you add any CAA record to your zone. It does not do this for Advanced certificates."],
-          ["Can you supply your own certificate?", "Yes, as a custom certificate on the Business and Enterprise plans."],
-          ["What is an Origin CA certificate?", "A certificate signed by Cloudflare's own Origin CA. It protects only the link between Cloudflare and your server; visitors who reach that server directly may see an untrusted-certificate error."],
-        ]} />
-        <Text>Whenever a platform offers to provide the certificate, ask two questions: which CA will issue it, and who holds the private key. Some platform companies do run a public CA of their own (Google Trust Services is one), so the answer differs from platform to platform. CS 13 walks through the choice between letting the platform obtain the certificate and supplying your own.</Text>
         </Fold>
       </Section>
       <Section heading="Neutral side-by-side">
@@ -197,6 +178,19 @@ export default function CAs() {
         <Callout lead="What actually differs day to day" tone="info">Portals, API shapes, validation teams, contract terms and integrations. The certificates themselves follow the same Baseline Requirements and look nearly identical apart from the issuer chain.</Callout>
         </Fold>
       </Section>
+      <Section heading="Platforms that get certificates for you (Cloudflare)">
+        <Text>Not every company that hands you a certificate is a public CA. Cloudflare is a content delivery network (CDN): it sits in front of your site and answers TLS for it, so it needs a certificate for your name. Cloudflare does not sign that certificate itself. It asks a public CA to issue one.</Text>
+        <Fold title="How it works" hint="who issues, and what you still control">
+        <Table columns={["Question", "Answer for Cloudflare (checked 8 Dec 2026)"]} rows={[
+          ["Who signs the certificate visitors see?", "A public CA that Cloudflare partners with: Let's Encrypt, Google Trust Services or SSL.com. Sectigo is listed for backup certificates only."],
+          ["Who picks the CA?", "For the free Universal SSL certificate, Cloudflare chooses the CA and the validity period."],
+          ["What about CAA?", "If your domain has CAA records, they must allow the CA that Cloudflare uses. With Universal SSL, Cloudflare adds CAA records automatically when you add any CAA record to your zone. It does not do this for Advanced certificates."],
+          ["Can you supply your own certificate?", "Yes, as a custom certificate on the Business and Enterprise plans."],
+          ["What is an Origin CA certificate?", "A certificate signed by Cloudflare's own Origin CA. It protects only the link between Cloudflare and your server; visitors who reach that server directly may see an untrusted-certificate error."],
+        ]} />
+        <Text>Whenever a platform offers to provide the certificate, ask two questions: which CA will issue it, and who holds the private key. Some platform companies do run a public CA of their own (Google Trust Services is one), so the answer differs from platform to platform. CS 13 walks through the choice between letting the platform obtain the certificate and supplying your own.</Text>
+        </Fold>
+      </Section>
       <Section heading="Managed PKI (“MPKI”)">
         <Text>Managed PKI is a private CA that a vendor runs for you: your own root and policies, their facilities and staff.</Text>
         <Fold title="How it works and how it compares">
@@ -208,37 +202,46 @@ export default function CAs() {
         </Grid>
         </Fold>
       </Section>
+      <Section heading="Which issuer for which job (animated)">
+        <Text>A CLM platform can order from several CAs, so one policy can send each kind of request to the issuer that fits the job. Watch four requests find their issuer.</Text>
+        <Routing />
+        <Fold title="Why two public CAs?">
+        <Text>Many enterprises keep two public CAs: it avoids lock-in, gives a fallback if one CA has an incident or a mass revocation, or is distrusted by a browser, and lets teams match products to needs. Remember the DNS CAA record must allow both.</Text>
+        </Fold>
+      </Section>
       <Section heading="Say it in plain words">
         <BulletList items={[
+          "Every public TLS certificate is logged in Certificate Transparency logs before browsers accept it; that makes a wrong certificate visible, it does not prevent it.",
           "Every public CA follows the same Baseline Requirements, so switching CAs changes portals and APIs, not the certificates.",
-          "Keeping two public CAs gives us a fallback for an incident, mass revocation or distrust — as long as CAA allows both.",
           "SC-081 was Apple's proposal, endorsed by Sectigo, Google and Mozilla; it takes public TLS to 47 days by 2029.",
-          "Managed PKI is a private CA the vendor hosts for you; its root is only trusted where you install it.",
           "Cloudflare is a platform, not a public CA: it gets certificates for the names it fronts from public CAs, so our CAA records must allow the CA it uses.",
-          "For post-quantum, Chrome plans Merkle Tree Certificates for the public web rather than post-quantum X.509 roots.",
+          "Managed PKI is a private CA the vendor hosts for you; its root is only trusted where you install it.",
+          "Keeping two public CAs gives us a fallback for an incident, mass revocation or distrust — as long as CAA allows both.",
+          "For post-quantum, Chrome plans Merkle Tree Certificates for the public web rather than post-quantum X.509 roots (CS 21).",
         ]} />
       </Section>
       <Section heading="Key terms" collapsible>
         <Table columns={["Term", "Quiz-ready definition"]} rows={[
           ["Public CA", "CA whose roots ship in browser/OS trust stores."],
+          ["CT (Certificate Transparency)", "Public append-only logs of issued certs."],
+          ["Precertificate", "A draft of the certificate that the CA sends to the CT logs first; it can be logged but never used as a real certificate."],
+          ["SCT (Signed Certificate Timestamp)", "A log's signed promise that a cert will be added to the log."],
           ["Root program", "A browser/OS vendor's rules for which roots it trusts."],
           ["CA/Browser Forum", "Body of CAs and browsers that writes public TLS rules."],
           ["Baseline Requirements (BR)", "Minimum rules for publicly trusted TLS certs."],
-          ["CT (Certificate Transparency)", "Public append-only logs of issued certs."],
-          ["SCT (Signed Certificate Timestamp)", "A log's signed promise that a cert will be added to the log."],
           ["WebTrust / ETSI audit", "Annual audits required of public CAs."],
-          ["MPKI (managed PKI)", "Vendor-hosted private CA hierarchy."],
+          ["Distrust", "Root program removing a CA from its trust store."],
           ["CertCentral / SCM", "DigiCert / Sectigo ordering and management portals."],
           ["CDN (content delivery network)", "Servers in front of a site that answer visitors for it, TLS included. A CDN is a platform, not automatically a CA."],
-          ["Distrust", "Root program removing a CA from its trust store."],
+          ["MPKI (managed PKI)", "Vendor-hosted private CA hierarchy."],
         ]} />
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "CS 6 · DV / OV / EV", href: P + "a1706bcf-697c-4a27-84cd-e637a10685c3" },
+          { title: "CS 6 · Validation: DV, OV and EV, domain control and CAA", href: P + "a1706bcf-697c-4a27-84cd-e637a10685c3" },
           { title: "CS 15 · X9 Financial PKI", href: P + "940192b0-e8bf-4a42-9c70-132597e39194" },
-          { title: "CS 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "CS 19 · The road to 47 days", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures", href: P + "383a2d3a-4ee7-4d5a-a9f3-7e3a9e18c90a" },
+          { title: "CS 11 · The certificate lifecycle (the 200, 100 and 47-day schedule)", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

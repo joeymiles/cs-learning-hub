@@ -1,0 +1,15 @@
+{
+ "scheme": 4,
+ "note": "Question ids from scheme 3 (20 lessons) -> scheme 4 (21 lessons), 2026-12-09, version 1.6.0. Lesson 18 was split: its questions on LMS and XMSS, Merkle Tree Certificates, turducken certificates and certificate size moved to the new lesson 21. Lesson numbers did not change, so topics is empty. The ids p18-05 to p18-12 are retired and never reused. Applied once by server.py on start, after qid-map-v3; the web version applies the same map from app-src/shell/qidmap.ts.",
+ "map": {
+  "p18-05": "p21-01",
+  "p18-06": "p21-02",
+  "p18-07": "p21-03",
+  "p18-08": "p21-04",
+  "p18-09": "p21-05",
+  "p18-10": "p21-06",
+  "p18-11": "p21-07",
+  "p18-12": "p21-08"
+ },
+ "topics": {}
+}

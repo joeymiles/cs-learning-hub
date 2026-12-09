@@ -121,7 +121,7 @@ export default function Handshakes() {
         <Fold title="How it works" hint="TLS 1.2 vs 1.3">
           <Text>Simplified TLS 1.3. In TLS 1.2 the certificates travel unencrypted and there are more round trips, but the certificate checks are the same. The TLS 1.2 vs TLS 1.3 section below compares them step by step; CS 1 animates the key exchange itself.</Text>
           <Fold title="Technical detail: post-quantum key exchange" level={2} hint="→ CS 18">
-            <BulletList items={["Hybrid group X25519MLKEM768 (codepoint 0x11EC) is standardized for TLS 1.3 and on by default in major browsers and OpenSSL 3.5+.", "It protects against harvest-now-decrypt-later: traffic recorded today can't be decrypted by a future quantum computer.", "It does NOT make certificates quantum-safe; authentication still uses RSA/ECDSA until post-quantum certificates or Merkle Tree Certificates arrive."]} />
+            <BulletList items={["Hybrid group X25519MLKEM768 (codepoint 0x11EC) is standardized for TLS 1.3 and on by default in major browsers and OpenSSL 3.5+.", "It protects against harvest-now-decrypt-later: traffic recorded today can't be decrypted by a future quantum computer.", "It does NOT make certificates quantum-safe; authentication still uses RSA/ECDSA until post-quantum certificates or Merkle Tree Certificates arrive (CS 21)."]} />
             <Fold title="Edge cases" level={3}>
               <BulletList items={["The larger ClientHello (over ~1.2 KB) can split across packets and break old middleboxes or load balancers that expect one packet.", "TLS 1.2-only endpoints can't use hybrid groups at all — another reason to move to TLS 1.3."]} />
             </Fold>
@@ -194,6 +194,7 @@ export default function Handshakes() {
         <Table columns={["Term", "Quiz-ready definition"]} rows={[
           ["TLS (Transport Layer Security)", "Protocol that encrypts and authenticates connections; 1.3 is current (RFC 8446)."],
           ["mTLS (mutual TLS)", "TLS where the client also authenticates with a certificate."],
+          ["Cipher suite", "The named set of algorithms a connection uses. A TLS 1.2 suite names key exchange, authentication, cipher and hash together; a TLS 1.3 suite names only the cipher and hash, and the key-exchange group and signature algorithm are agreed separately."],
           ["ClientHello / ServerHello", "First two handshake messages: offers and choices."],
           ["SNI (Server Name Indication)", "Hostname the client asks for, so the server picks the right cert."],
           ["Key share", "Ephemeral public value used to derive the session key."],
@@ -207,8 +208,8 @@ export default function Handshakes() {
       <Section heading="Related pages and sources">
         <LinkCards links={[
           { title: "CS 1 · Crypto basics (key exchange, forward secrecy)", href: P + "161d5edd-af3f-4590-bc8f-655b586696e2" },
-          { title: "CS 2 · RSA vs ECC (TLS 1.2 vs 1.3)", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
-          { title: "CS 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 2 · RSA vs ECC", href: P + "d6198664-219d-4314-8160-2aa48d20ccce" },
+          { title: "CS 18 · Post-quantum cryptography: the threat, the algorithms, hybrid key exchange and timelines", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
           { title: "CS 12 · Revocation", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
         ]} />
         <Fold title="Sources">

@@ -206,8 +206,8 @@ export default function ADCS() {
         <LinkCards links={[
           { title: "CS 14 · EJBCA: an open-source CA platform", href: P + "5ae05051-e2ab-4d5b-8336-175f54ca4163" },
           { title: "CS 12 · Revocation", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
-          { title: "CS 13 · Automation and enrollment protocols", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
           { title: "CS 20 · Acronym glossary", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
         ]} />
         <Fold title="Sources">

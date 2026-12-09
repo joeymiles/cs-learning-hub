@@ -292,7 +292,7 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
     else if (id === MINDMAP_PAGE_ID) { setTimeout(() => go("#/map"), 0); view = null; }
     else if (id === HUB_PAGE_ID) { setTimeout(() => go("#/home"), 0); view = null; }
     else view = <Page title="Not found"><Text>That page is not part of this app.</Text></Page>;
-  } else if (p[0] === "lesson") view = <LessonView n={Number(p[1])} s={route.q.get("s") || ""} f={(route.q.get("f") || "").split(",").filter(Boolean)} nonce={route.nonce} />;
+  } else if (p[0] === "lesson") view = <LessonView n={Number(p[1])} s={route.q.get("s") || ""} f={(route.q.get("f") || "").split(",").filter(Boolean)} map={route.q.get("map") === "1"} nonce={route.nonce} />;
   else if (p[0] === "map") view = <NavCtx.Provider value={navDefault}><MindMap /></NavCtx.Provider>;
   else if (p[0] === "quiz" && p[1] === "run" && quizCfg) view = <QuizRun key={quizCfg.runId} cfg={quizCfg} questions={questions} onDone={refresh} setCfg={setQuizCfg} />;
   else if (p[0] === "quiz") view = <QuizHome questions={questions} boot={boot} q={route.q} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} />;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { NavCtx, useGrokTheme, Page, Text, Button } from "../kit";
 import type { NavApi } from "../kit";
 import { LESSONS, STUDY_ORDER, GLOSSARY_N } from "./registry";
+import { LessonMap, hasLessonMap } from "./lessonmap";
 
 function parseHash(): { path: string[]; q: URLSearchParams } {
   const h = location.hash.replace(/^#\/?/, "");
@@ -19,7 +20,7 @@ export function go(href: string) {
   if (location.hash === h) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h;
 }
 
-export function LessonView({ n, s = "", f = [], nonce, scroller = ".main", inDrawer = false }: { n: number; s?: string; f?: string[]; nonce: number; scroller?: string; inDrawer?: boolean }) {
+export function LessonView({ n, s = "", f = [], map = false, nonce, scroller = ".main", inDrawer = false }: { n: number; s?: string; f?: string[]; map?: boolean; nonce: number; scroller?: string; inDrawer?: boolean }) {
   const t = useGrokTheme();
   const lesson = LESSONS.find(l => l.n === n);
   // Expand/Collapse all counters belong to one lesson visit: navigating (new lesson or deep link)
@@ -35,6 +36,23 @@ export function LessonView({ n, s = "", f = [], nonce, scroller = ".main", inDra
   const foldPath = s && f.length ? s + "/" + f.join("/") : "";
   const openFolds = useMemo(() => [...(foldPath ? [foldPath] : []), ...(s ? ["section:" + s] : [])], [s, f.join(","), nonce]);
   const nav: NavApi = { go, openFolds, expandAll, collapseAll };
+  // The lesson map panel. Its open state belongs to the reader, not to one lesson: once opened it stays open while they
+  // move between lessons, until they hide it. A link with map=1 (from the main mind map) opens it.
+  const [mapOpen, setMapOpen] = useState(false);
+  useEffect(() => { if (map) setMapOpen(true); }, [map, n, nonce]);
+  const canMap = !inDrawer && hasLessonMap(n);
+  const toggleMap = () => {
+    const sc = document.querySelector(scroller);
+    if (mapOpen) {
+      // The panel sits above the reader. Taking it away would pull the text up by its height, so scroll back by the same amount.
+      const h = document.getElementById("lesson-map")?.offsetHeight || 0;
+      if (sc && h) sc.scrollTop = Math.max(0, sc.scrollTop - h);
+      setMapOpen(false);
+    } else {
+      setMapOpen(true);
+      sc?.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
   useEffect(() => {
     const main = document.querySelector(scroller);
     if (!s && !f.length) { main?.scrollTo({ top: 0 }); return; }
@@ -68,9 +86,11 @@ export function LessonView({ n, s = "", f = [], nonce, scroller = ".main", inDra
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Button label="Expand all" onClick={() => setExpandAll(x => x + 1)} />
           <Button label="Collapse all" onClick={() => setCollapseAll(x => x + 1)} />
+          {canMap && <button type="button" id="lesson-map-toggle" className="kit-btn kit-btn-quiet" aria-expanded={mapOpen} aria-controls="lesson-map" onClick={toggleMap}>{mapOpen ? "Hide lesson map" : "Lesson map"}</button>}
           {!inDrawer && <Button label={`Quiz on lesson ${n}`} variant="primary" onClick={() => go(`#/quiz?topic=${n}`)} />}
         </div>
       </div>
+      {canMap && mapOpen && <div className="lmap-wrap" id="lesson-map"><LessonMap n={n} go={go} /></div>}
       <C key={visit} />
       {!inDrawer && <div className="lesson-nav">
         {prev ? <Button label={`← ${prev.n}. ${prev.short}`} onClick={() => go(`#/lesson/${prev.n}`)} /> : <span />}

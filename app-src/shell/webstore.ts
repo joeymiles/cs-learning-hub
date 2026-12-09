@@ -2,7 +2,13 @@
    (app/server.py: LEITNER_GAPS, apply_answer_to_deck, save_attempt) and keeps it in localStorage.
    Lesson text and questions are not stored here; the build copies them from app-src and questions.json. */
 
+import { QID_SCHEME, QID_RENAMES } from "./qidmap";
+
 export const STORAGE_KEY = "cslh.web.v1";
+// Which question-id scheme the saved progress uses. It has its own key, outside the saved state, so an older copy of
+// the app that is still cached in a browser cannot drop it when it rewrites the state. No key means scheme 3: that
+// is what every browser saved before version 1.6.0.
+export const QID_KEY = "cslh.web.qid";
 export const LEITNER_GAPS: Record<number, number> = { 1: 1, 2: 3, 3: 7 };
 export const GRADUATE_AFTER_BOX = 3;
 
@@ -63,6 +69,48 @@ export function applyAnswer(deck: DeckRow[], graduated: Grad[], qid: string, cor
   const nb = row.box + 1;
   const due = addDays(day, LEITNER_GAPS[nb]);
   return { deck: deck.map(r => r.qid === qid ? { ...r, box: nb, due, last_seen: day } : r), graduated, outcome: `box${nb}` };
+}
+
+/** Rename question ids in saved progress (history, the missed deck, the mastered list). Each id is looked up once in
+ *  the map, so a new id that equals another old id cannot be renamed twice. Returns the text unchanged when it is not
+ *  a saved state or nothing in it needs renaming. */
+export function renameQids(raw: string, map: Record<string, string>): string {
+  let v: any;
+  try { v = JSON.parse(raw); } catch { return raw; }
+  if (!v || typeof v !== "object" || !Array.isArray(v.attempts) || !Array.isArray(v.deck) || !Array.isArray(v.graduated)) return raw;
+  let changed = 0;
+  const to = (q: unknown): unknown => { if (typeof q === "string" && Object.prototype.hasOwnProperty.call(map, q)) { changed++; return map[q]; } return q; };
+  for (const a of v.attempts) if (a && Array.isArray(a.items)) for (const it of a.items) if (it && typeof it === "object") it.qid = to(it.qid);
+  // the deck holds one row per question: if a row with the new id is already there, it wins. The mastered list can
+  // hold a question more than once (mastered, missed, mastered again), so its rows are only renamed, never dropped.
+  const merge = (rows: any[]) => {
+    const kept = new Set(rows.filter(r => r && !Object.prototype.hasOwnProperty.call(map, r.qid)).map(r => r.qid));
+    const out: any[] = [];
+    for (const r of rows) {
+      if (!r || typeof r !== "object") continue;
+      const next = to(r.qid);
+      if (next !== r.qid) { if (kept.has(next)) continue; kept.add(next); r.qid = next; }
+      out.push(r);
+    }
+    return out;
+  };
+  v.deck = merge(v.deck);
+  for (const g of v.graduated) if (g && typeof g === "object") g.qid = to(g.qid);
+  return changed ? JSON.stringify(v) : raw;
+}
+
+/** Bring saved progress up to the current question-id scheme. Called before the store first reads the state, on every
+ *  start: a tab that was left open from before an update can still write old ids after another tab has renamed them, so
+ *  the marker alone is not proof that no old id is left. Renaming again is safe because a retired id is never reused,
+ *  and it does nothing when no old id is found. */
+export function upgradeSavedIds(store: { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void }): "current" | "renamed" | "marked" {
+  const at = Number(store.getItem(QID_KEY) || "3");
+  const raw = store.getItem(STORAGE_KEY);
+  const next = raw ? renameQids(raw, QID_RENAMES) : raw;
+  const renamed = !!raw && !!next && next !== raw;
+  if (renamed) store.setItem(STORAGE_KEY, next as string);
+  if (at < QID_SCHEME) store.setItem(QID_KEY, String(QID_SCHEME));
+  return renamed ? "renamed" : at >= QID_SCHEME ? "current" : "marked";
 }
 
 export function loadState(raw: string | null): State {
@@ -217,6 +265,7 @@ const memoryFallback = { raw: null as string | null };
 
 function browserStore(): Store {
   if (!browser) {
+    try { upgradeSavedIds(localStorage); } catch { /* storage is not available (private mode): nothing saved to rename */ }
     browser = createStore({
       version: bundleVersion(),
       load: () => {

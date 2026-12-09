@@ -172,7 +172,7 @@ function Ladder() {
 export default function Validation() {
   const [m, setM] = useState<"dns" | "http" | "email" | "persist">("dns");
   return (
-    <Page title="CS 6 · Validation types: DV, OV and EV" width="wide" summary="How public CAs like DigiCert and Sectigo check who you are before issuing, with the four domain-control methods animated. Facts checked 8 Dec 2026.">
+    <Page title="CS 6 · Validation: DV, OV and EV, domain control and CAA" width="wide" summary="How public CAs like DigiCert and Sectigo check who you are before issuing, with the four domain-control methods animated, and how a CAA record limits which CAs may issue for your domain. Facts checked 8 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "Three levels" }, { label: "Domain control validation (animated)" }, { label: "CAA records: who may issue for your domain" }, { label: "Organization validation in practice" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Before a public CA issues a certificate, it checks that you really control the domain — and for higher levels, that your organization really exists. DV (Domain Validated) checks only the domain; OV (Organization Validated) adds the company; EV (Extended Validation) adds stricter legal checks. The encryption is identical; only the identity checking differs.</Text>
@@ -247,7 +247,7 @@ export default function Validation() {
         <Text>OV and EV checks are done once per organization and reused, so later orders only need fresh domain validation.</Text>
         <Fold title="How reuse works and CAA records">
         <Text>For OV/EV, the CA validates the organization once (business registration, address, verified phone, and for EV an authorized requester). With DigiCert CertCentral or Sectigo Certificate Manager the organization is pre-validated, so later orders only need DCV until the validation expires: organization data can be reused up to 398 days (since Mar 2026), domain data 200 days now and less in later years.</Text>
-        <Callout lead="CAA records" tone="warning">A DNS CAA record (e.g. example.com CAA 0 issue "digicert.com") lists which CAs may issue for the domain. If you use both DigiCert and Sectigo, both must be listed or issuance fails.</Callout>
+        <Callout lead="CAA with two CAs" tone="warning">If you order from both DigiCert and Sectigo, the domain's CAA record (explained in the section above) must list both, or the one left out cannot issue.</Callout>
         </Fold>
       </Section>
       <Section heading="Say it in plain words">
@@ -279,9 +279,9 @@ export default function Validation() {
       </Section>
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "CS 7 · Public CAs and the CA/B Forum", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
-          { title: "CS 13 · ACME and automation", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "CS 19 · The road to 47 days", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 7 · Public CAs: how public trust works, DigiCert and Sectigo", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
+          { title: "CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 11 · The certificate lifecycle (the 200, 100 and 47-day schedule)", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[

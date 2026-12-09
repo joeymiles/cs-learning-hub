@@ -174,19 +174,20 @@ const ROTATE: Step[] = [
   { from: "i", to: "s", label: "Verify: old key fails, inventory updated", detail: "Re-scan authorized_keys; the old fingerprint must appear nowhere. Destroy old private key copies." },
 ];
 
-const CERT: Step[] = [
-  { from: "u", to: "i", label: "Authenticate to the SSH CA (SSO + MFA)", detail: "The CA (Vault, Teleport, Smallstep, a CLM/PAM platform, or a script around ssh-keygen -s) checks who you are and what you may access." },
-  { from: "i", to: "u", label: "CA signs your public key: 8-hour certificate", detail: "Key ID, principals (allowed usernames), validity window and options like source-address are inside the signed cert." },
-  { from: "u", to: "s", label: "Log in with key + certificate", detail: "Server trusts the CA via TrustedUserCAKeys; no authorized_keys line needed." },
-  { from: "s", to: "s", label: "Server checks signature, principal, expiry, KRL", detail: "A KRL (RevokedKeys) can block a cert by serial or key ID before it expires." },
-  { from: "i", to: "s", label: "Emergency: publish an updated KRL", detail: "ssh-keygen -k -u -f /etc/ssh/revoked.krl -s ca.pub serials.txt, then distribute to servers." },
-  { from: "u", to: "u", label: "Cert expires — access ends by itself", detail: "Rotation becomes 'get a new cert each morning'. No orphaned access survives a departure for more than hours." },
+// CS 16 animates how a certificate is issued and checked. This flow starts where that one ends.
+const REVOKE: Step[] = [
+  { from: "u", to: "s", label: "A normal login with a certificate", detail: "The user holds an 8-hour certificate from the SSH CA (CS 16 shows how it is issued). The CA wrote a serial number, 1042, and a key ID, alice@example, into it. The server checks the CA's signature, the principal and the expiry time." },
+  { from: "s", to: "s", label: "The server also checks its KRL", detail: "sshd_config: RevokedKeys /etc/ssh/revoked.krl. A KRL (Key Revocation List) names keys and certificates the server must refuse, even when everything else about them is valid." },
+  { from: "u", to: "i", label: "Something goes wrong before expiry", detail: "A laptop is stolen, or a person leaves at noon, and the certificate still has hours to run. The team that runs the SSH CA is told." },
+  { from: "i", to: "i", label: "Add the certificate to the KRL", detail: "ssh-keygen -k -u -f /etc/ssh/revoked.krl -s ca.pub serials.txt. The list can name a certificate by its serial number or its key ID." },
+  { from: "i", to: "s", label: "Push the updated KRL to every server", detail: "An X.509 certificate names a place to download its CRL; an SSH certificate does not, so config management copies the file out. A server that has not received it still accepts the certificate." },
+  { from: "u", to: "s", label: "The next login is refused", detail: "Signature, principal and expiry still pass, but the serial is on the list, so sshd refuses it. Because certificates last hours, this is a rare emergency step: on most days expiry ends access by itself." },
 ];
 
 const P = "#/page/";
 
 export default function SSHLifecycle() {
-  const [m, setM] = useState<"rotate" | "cert">("rotate");
+  const [m, setM] = useState<"rotate" | "revoke">("rotate");
   return (
     <Page title="CS 17 · SSH key lifecycle deep dive" width="wide" summary="Going deeper than CS 16: how SSH keys are born, spread, rotated, revoked and retired; why they sprawl; how discovery, SSH CAs, KRLs and bastions fix it; key types; and OpenSSH's post-quantum defaults. Facts checked 4 Dec 2026.">
       <TableOfContents items={[
@@ -251,9 +252,9 @@ grep -c . ~/.ssh/authorized_keys                 # how many keys can log in as t
       </Section>
 
       <Section heading="Rotation, revocation and SSH certificates">
-        <Text>Two ways to keep keys fresh: rotate plain keys on a schedule, or switch to an SSH certificate authority that issues certificates lasting hours, so expiry does the rotation for you.</Text>
-        <Segmented options={[{ value: "rotate", label: "Rotate a plain key" }, { value: "cert", label: "SSH CA + KRL" }]} value={m} onChange={v => setM(v as "rotate" | "cert")} />
-        <FlowPlayer key={m} actors={m === "rotate" ? [{ id: "u", label: "Key owner / automation", sub: "holds private key" }, { id: "s", label: "Target servers", sub: "authorized_keys" }, { id: "i", label: "Inventory / scanner", sub: "CLM or PAM" }] : [{ id: "u", label: "User or service", sub: "holds private key" }, { id: "i", label: "SSH CA", sub: "signs keys" }, { id: "s", label: "Servers", sub: "TrustedUserCAKeys" }]} steps={m === "rotate" ? ROTATE : CERT} height={430} />
+        <Text>Two ways to keep keys fresh: rotate plain keys on a schedule, or switch to an SSH certificate authority that issues certificates lasting hours, so expiry does the rotation for you. CS 16 animates how such a certificate is issued and checked. Here, watch a safe rotation, then see how a certificate is blocked before it runs out.</Text>
+        <Segmented options={[{ value: "rotate", label: "Rotate a plain key" }, { value: "revoke", label: "Block a certificate (KRL)" }]} value={m} onChange={v => setM(v as "rotate" | "revoke")} />
+        <FlowPlayer key={m} actors={m === "rotate" ? [{ id: "u", label: "Key owner / automation", sub: "holds private key" }, { id: "s", label: "Target servers", sub: "authorized_keys" }, { id: "i", label: "Inventory / scanner", sub: "CLM or PAM" }] : [{ id: "u", label: "User or service", sub: "holds private key" }, { id: "i", label: "SSH CA", sub: "signs keys" }, { id: "s", label: "Servers", sub: "TrustedUserCAKeys" }]} steps={m === "rotate" ? ROTATE : REVOKE} height={430} />
         <Fold title="How it works" hint="certificates, principals, KRLs">
           <CodeBlock>{`# CA signs a user key: key ID, principals, 8-hour validity, serial
 ssh-keygen -s user_ca -I alice@example -n alice,deploy -V +8h -z 1042 id_ed25519.pub
@@ -381,7 +382,7 @@ Host prod-*
       <Section heading="Related pages and sources">
         <LinkCards links={[
           { title: "CS 16 · SSH keys and SSH certificates (basics, animated login)", href: P + "27992371-daa5-4123-b1db-6d9cdb90cf80" },
-          { title: "CS 18 · Post-quantum cryptography", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 18 · Post-quantum cryptography: the threat, the algorithms, hybrid key exchange and timelines", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
           { title: "CS 11 · Certificate lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
         ]} />
         <Fold title="Sources">

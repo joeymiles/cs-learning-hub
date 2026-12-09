@@ -395,8 +395,8 @@ export default function JavaCryptoPage() {
           { title: "CS 9 · HSMs: where private keys live", href: P + "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
           { title: "CS 3 · Foundations: trust stores and the chain of trust", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
           { title: "CS 11 · The certificate lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
-          { title: "CS 13 · Automation, ACME, CLM platforms and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
           { title: "CS 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
         ]} />
         <Fold title="Sources">

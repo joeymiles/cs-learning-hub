@@ -1,6 +1,6 @@
 {
- "version": 3,
- "updated": "2026-12-08",
+ "version": 4,
+ "updated": "2026-12-09",
  "note": "CS Learning Hub question bank. Add questions here; run tooling/validate_questions.py. Choices are shuffled at quiz time.",
  "flows": {
   "tls13": {
@@ -3288,8 +3288,7 @@
    "anchor": {
     "section": "auto-provisioning-patterns",
     "folds": [
-     "pattern-table",
-     "protocol-detail-scep-vs-est-vs-cmp"
+     "enrollment-protocols-compared"
     ]
    }
   },
@@ -4249,7 +4248,7 @@
     "Post-quantum signatures have no standard yet, so certificates have to wait"
    ],
    "answer": 0,
-   "explanation": "Recorded traffic can be decrypted later (harvest now, decrypt later), so key exchange has to move first. A forged signature only matters at the moment it is checked, so most certificates can switch later. The exceptions are long-lived trust anchors such as roots, firmware and code signing. Certificates are not already quantum-safe, browsers have not forbidden post-quantum certificates, and signature standards do exist: ML-DSA and SLH-DSA are final.",
+   "explanation": "Recorded traffic can be decrypted later (harvest now, decrypt later), so key exchange has to move first. A forged signature only matters at the moment it is checked, so most certificates can switch later. The exceptions are long-lived trust anchors such as roots, firmware and code signing. Certificates are not already quantum-safe, Chrome will not add post-quantum X.509 certificates to its public root store (CS 21), but that is not why key exchange moved first, and a private PKI can still use them, and signature standards do exist: ML-DSA and SLH-DSA are final.",
    "anchor": {
     "section": "harvest-now-decrypt-later",
     "folds": [
@@ -4295,161 +4294,80 @@
    }
   },
   {
-   "id": "p18-05",
-   "topic": 18,
-   "difficulty": "hard",
-   "type": "mcq",
-   "prompt": "What is the biggest operational danger with stateful hash-based signing keys (LMS and XMSS)?",
-   "choices": [
-    "Signatures are too small to verify",
-    "Reusing a one-time leaf, for example after restoring a backup or cloning a VM",
-    "They cannot be used in an HSM",
-    "Keys expire after 47 days"
-   ],
-   "answer": 1,
-   "explanation": "These schemes are stateful: each one-time leaf in the tree may be used to sign only once. Restoring a backup or cloning a virtual machine can replay a leaf and make a forged signature possible. Keep the keys in an HSM that enforces the counter, and never restore the signer from backup. The signatures are not too small, the keys can be used in an HSM, and they do not expire after 47 days.",
-   "anchor": {
-    "section": "stateful-hash-based-signatures-lms-and-xmss",
-    "folds": [
-     "how-it-works",
-     "edge-cases",
-     "operational-rules"
-    ]
-   }
-  },
-  {
-   "id": "p18-06",
-   "topic": 18,
-   "difficulty": "hard",
-   "type": "mcq",
-   "prompt": "How do Merkle Tree Certificates shrink the post-quantum handshake?",
-   "choices": [
-    "The CA signs only a tree head; each certificate is an entry plus a short inclusion proof",
-    "They drop signatures entirely and rely on DNS",
-    "They compress ML-DSA keys to 64 bytes",
-    "They reuse the root's signature for every site"
-   ],
-   "answer": 0,
-   "explanation": "The CA signs the head of a Merkle tree, not every certificate separately. Each certificate is a leaf plus a short inclusion proof, which keeps the handshake small (in landmark-relative mode, under 1 KB of proof plus one public key and one handshake signature). The CA does not reuse a single root signature as if every site shared one certificate, and it does not drop signatures or shrink ML-DSA keys to 64 bytes.",
-   "anchor": {
-    "section": "merkle-tree-certificates-mtc",
-    "folds": [
-     "how-it-works"
-    ]
-   }
-  },
-  {
-   "id": "p18-07",
-   "topic": 18,
-   "difficulty": "medium",
-   "type": "mcq",
-   "prompt": "What problem do 'turducken' certificates (embedded alternate issuer certificates) address?",
-   "choices": [
-    "Letting a server that can present only one certificate also carry a post-quantum-issued one",
-    "Making post-quantum certificates smaller by logging them in a Merkle tree",
-    "Encrypting TLS traffic with a classical and a post-quantum algorithm at once",
-    "Replacing the server's RSA or ECDSA key with a post-quantum key"
-   ],
-   "answer": 0,
-   "explanation": "Clients must eventually remove classical CAs to stop quantum downgrade attacks, but old servers have one certificate slot and cannot choose per client. A turducken hides a post-quantum opt-out certificate inside the ordinary certificate. Shrinking certificates is the goal of Merkle Tree Certificates, two-algorithm encryption describes hybrid key exchange, and the server's own key is not replaced by a turducken: it keeps its classical key.",
-   "anchor": {
-    "section": "embedded-alternate-issuer-certificates-turducken",
-    "folds": [
-     "why-it-exists-the-downgrade-problem"
-    ]
-   }
-  },
-  {
-   "id": "p18-08",
-   "topic": 18,
-   "difficulty": "medium",
-   "type": "tf",
-   "prompt": "With a turducken certificate, a client must successfully verify both the outer classical certificate and the embedded post-quantum certificate.",
-   "answer": false,
-   "explanation": "The two certificates are alternative paths to the same name and key. An old client validates only the outer certificate and ignores the rest; an upgraded client can rebuild and validate the embedded one, and a client that has removed its classical roots relies on that path alone. Requiring both would break old clients, which is exactly what the design avoids.",
-   "anchor": {
-    "section": "embedded-alternate-issuer-certificates-turducken",
-    "folds": [
-     "how-it-is-packed"
-    ]
-   }
-  },
-  {
-   "id": "p18-09",
-   "topic": 18,
-   "difficulty": "hard",
-   "type": "mcq",
-   "prompt": "Where does the turducken draft place the embedded certificate so that legacy clients simply skip it?",
-   "choices": [
-    "As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate",
-    "In a critical custom extension that every client must understand",
-    "In the Subject name of the outer certificate",
-    "In a second Certificate message sent after the handshake"
-   ],
-   "answer": 0,
-   "explanation": "Clients are expected to ignore SCT list entries of a type they do not recognise, so legacy clients validate the outer certificate as usual. A critical extension they do not understand would make legacy clients reject the certificate, the Subject name is not designed to carry a certificate, and a second handshake message would require changes to old servers, which cannot be updated.",
-   "anchor": {
-    "section": "embedded-alternate-issuer-certificates-turducken",
-    "folds": [
-     "how-it-is-packed"
-    ]
-   }
-  },
-  {
-   "id": "p18-10",
+   "id": "p18-13",
    "topic": 18,
    "difficulty": "medium",
    "type": "order",
-   "prompt": "Put the turducken migration plan in the order it is meant to happen.",
+   "prompt": "Put the post-quantum migration in the order the lesson gives, first to last.",
    "items": [
-    "Clients ship post-quantum support and turducken support",
-    "CAs issue turducken certificates for servers' classical keys on renewal",
-    "Clients stop trusting classical CAs and require post-quantum issuers",
-    "Servers that move to post-quantum keys stop using turducken certificates"
+    "Key exchange (TLS, SSH, VPN)",
+    "Long-lived roots, firmware and code signing",
+    "Leaf and issuing-CA certificates"
    ],
-   "explanation": "Clients must be ready first, or the embedded certificate would be ignored by everyone. CAs then start issuing turducken certificates as servers renew, so that most sites carry a post-quantum issuer signal. Only then can clients remove classical roots without breaking those sites. Finally, servers that upgrade to post-quantum keys can drop the bridge, because it is meant to be temporary.",
+   "explanation": "Key exchange moves first because traffic recorded today can be decrypted later. Long-lived roots and firmware or code-signing keys come next because they cannot be replaced quickly once a quantum computer exists. Leaf and issuing-CA certificates come last: a signature only matters while it is being checked, and leaf certificates are short-lived, so they are replaced often anyway.",
    "anchor": {
-    "section": "embedded-alternate-issuer-certificates-turducken",
+    "section": "in-plain-english",
     "folds": [
-     "it-is-temporary"
+     "what-moves-first-and-where-certificate-managers-fit",
+     "the-migration-order"
     ]
    }
   },
   {
-   "id": "p18-11",
+   "id": "p18-14",
+   "topic": 18,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Turning on the hybrid key exchange X25519MLKEM768 makes the ClientHello more than 1 KB bigger, which can break some firewalls and TLS-inspecting proxies.",
+   "answer": true,
+   "explanation": "The hybrid key share carries an ML-KEM-768 key of 1,184 bytes next to the 32-byte X25519 key, so the ClientHello grows by more than 1 KB and can split across packets. The lesson warns that buggy middleboxes, firewalls and TLS-inspecting proxies can fail on that, so load balancers and inspection gear should be tested.",
+   "anchor": {
+    "section": "hybrid-key-exchange-already-on-in-your-browser",
+    "folds": [
+     "how-it-works",
+     "edge-cases"
+    ]
+   }
+  },
+  {
+   "id": "p18-15",
    "topic": 18,
    "difficulty": "hard",
-   "type": "tf",
-   "prompt": "A server that can already select between several certificates per client should still use a turducken certificate.",
-   "answer": false,
-   "explanation": "The draft says services that support multiple certificates directly should not use the mechanism. Such a server can send a classical certificate to old clients and a post-quantum one to upgraded clients, with no extra bytes. Turducken is a one-time bridge for legacy servers that can present only one certificate.",
+   "type": "mcq",
+   "prompt": "Which statement matches NSA's CNSA 2.0 dates for US national security systems, as the lesson gives them?",
+   "choices": [
+    "New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035",
+    "New purchases from 2031, the CNSA 2.0 algorithms mandated by the end of 2035, the whole move expected by 2040",
+    "Every system must already use the CNSA 2.0 algorithms by 2027, with no later date for older equipment",
+    "The dates are advice for any company that uses TLS, and national security systems follow NIST's 2035 date only"
+   ],
+   "answer": 0,
+   "explanation": "The lesson's table gives 1 Jan 2027 for new national-security-system acquisitions, 31 Dec 2031 for the CNSA 2.0 algorithms being mandated (unless otherwise noted), and 2035 as the year NSA expects the whole move to be complete. 2031 is a mandate and 2035 an expectation, so they are not one deadline. CNSA 2.0 binds national security systems and the vendors that sell to them, not ordinary companies.",
    "anchor": {
-    "section": "embedded-alternate-issuer-certificates-turducken",
+    "section": "timelines-nist-ir-8547-and-nsa-cnsa-2-0",
     "folds": [
-     "it-is-temporary"
+     "date-by-date-table"
     ]
    }
   },
   {
-   "id": "p18-12",
+   "id": "p18-16",
    "topic": 18,
    "difficulty": "medium",
    "type": "mcq",
-   "prompt": "Per the lesson, where do larger post-quantum certificates hurt most?",
+   "prompt": "According to the lesson, what did the US agencies' joint statement of 2 December 2026 establish?",
    "choices": [
-    "Long-lived connections that stay open for a long time",
-    "Fast links, where every extra byte is noticed at once",
-    "New connections on slow or lossy networks and constrained devices",
-    "Private PKI and mTLS, where handshakes are fewer and links fast"
+    "Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly",
+    "RSA-2048 has been broken, so every RSA certificate must be replaced within thirty days of the statement",
+    "A proof that P = NP has been accepted, so no public-key cryptography can be relied on from now on",
+    "ML-KEM and ML-DSA have been withdrawn, so owners should keep RSA and ECC until new standards are ready"
    ],
-   "answer": 2,
-   "explanation": "Swapping ECDSA for ML-DSA everywhere grows the cryptographic bytes in a handshake from hundreds to about 15 KB. The lesson says that hurts most for new connections on slow or lossy networks, constrained devices, and anything with fixed buffers or packet limits. Long-lived connections and fast links barely notice, and plain ML-DSA chains are called workable for private PKI and mTLS.",
+   "answer": 0,
+   "explanation": "The joint statement said AI companies disclosed discoveries that affect some cryptography in use, that this does not present an immediate and widespread threat, and that owners should upgrade without delay. It names no algorithm. There is no public evidence that RSA-2048 has been broken and no accepted proof that P = NP, and the post-quantum standards were not withdrawn.",
    "anchor": {
-    "section": "the-certificate-size-problem",
+    "section": "december-2026-headlines-what-is-actually-established",
     "folds": [
-     "how-the-numbers-are-calculated",
-     "options-on-the-table",
-     "edge-case-where-size-hurts-most"
+     "what-was-officially-said"
     ]
    }
   },
@@ -4530,7 +4448,7 @@
    "answer": 0,
    "explanation": "365 ÷ 47 is about 7.8, so each public certificate needs replacing at least about eight times a year, and real renewals happen before expiry, so in practice more. That is why manual renewal stops scaling. It is not four, two, or once for every day of lifetime.",
    "anchor": {
-    "section": "the-road-to-47-days",
+    "section": "the-cost-of-47-days-calculator",
     "folds": [
      "how-it-works"
     ]
@@ -4618,10 +4536,9 @@
    "answer": false,
    "explanation": "The lesson says SC-081 applies to publicly trusted TLS certificates only, and that private PKI sets its own rules. The steps to 200, 100 and then 47 days are CA/Browser Forum rules for public certificates. A private CA can choose short lifetimes, but the ballot does not force it to.",
    "anchor": {
-    "section": "the-road-to-47-days",
+    "section": "the-cost-of-47-days-calculator",
     "folds": [
-     "how-it-works",
-     "technical-detail"
+     "how-it-works"
     ]
    }
   },
@@ -4831,6 +4748,183 @@
    "explanation": "CNAME stands for Canonical Name record: a DNS alias, used for example to hand a subdomain to a vendor or to delegate validation. The record that lists allowed CAs is CAA, extra hostnames are in the SAN extension, and a signed list of revoked certificates is a CRL.",
    "anchor": {
     "section": "search-the-glossary"
+   }
+  },
+  {
+   "id": "p21-01",
+   "topic": 21,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What is the biggest operational danger with stateful hash-based signing keys (LMS and XMSS)?",
+   "choices": [
+    "Signatures are too small to verify",
+    "Reusing a one-time leaf, for example after restoring a backup or cloning a VM",
+    "They cannot be used in an HSM",
+    "Keys expire after 47 days"
+   ],
+   "answer": 1,
+   "explanation": "These schemes are stateful: each one-time leaf in the tree may be used to sign only once. Restoring a backup or cloning a virtual machine can replay a leaf and make a forged signature possible. Keep the keys in an HSM that enforces the counter, and never restore the signer from backup. The signatures are not too small, the keys can be used in an HSM, and they do not expire after 47 days.",
+   "anchor": {
+    "section": "stateful-hash-based-signatures-lms-and-xmss",
+    "folds": [
+     "how-it-works",
+     "edge-cases",
+     "operational-rules"
+    ]
+   }
+  },
+  {
+   "id": "p21-02",
+   "topic": 21,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "How do Merkle Tree Certificates shrink the post-quantum handshake?",
+   "choices": [
+    "The CA signs only a tree head; each certificate is an entry plus a short inclusion proof",
+    "They drop signatures entirely and rely on DNS",
+    "They compress ML-DSA keys to 64 bytes",
+    "They reuse the root's signature for every site"
+   ],
+   "answer": 0,
+   "explanation": "The CA signs the head of a Merkle tree, not every certificate separately. Each certificate is a leaf plus a short inclusion proof, which keeps the handshake small (in landmark-relative mode, under 1 KB of proof plus one public key and one handshake signature). The CA does not reuse a single root signature as if every site shared one certificate, and it does not drop signatures or shrink ML-DSA keys to 64 bytes.",
+   "anchor": {
+    "section": "merkle-tree-certificates-mtc",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p21-03",
+   "topic": 21,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What problem do 'turducken' certificates (embedded alternate issuer certificates) address?",
+   "choices": [
+    "Letting a server that can present only one certificate also carry a post-quantum-issued one",
+    "Making post-quantum certificates smaller by logging them in a Merkle tree",
+    "Encrypting TLS traffic with a classical and a post-quantum algorithm at once",
+    "Replacing the server's RSA or ECDSA key with a post-quantum key"
+   ],
+   "answer": 0,
+   "explanation": "Clients must eventually remove classical CAs to stop quantum downgrade attacks, but old servers have one certificate slot and cannot choose per client. A turducken hides a post-quantum opt-out certificate inside the ordinary certificate. Shrinking certificates is the goal of Merkle Tree Certificates, two-algorithm encryption describes hybrid key exchange, and the server's own key is not replaced by a turducken: it keeps its classical key.",
+   "anchor": {
+    "section": "embedded-alternate-issuer-certificates-turducken",
+    "folds": [
+     "why-it-exists-the-downgrade-problem"
+    ]
+   }
+  },
+  {
+   "id": "p21-04",
+   "topic": 21,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "With a turducken certificate, a client must successfully verify both the outer classical certificate and the embedded post-quantum certificate.",
+   "answer": false,
+   "explanation": "The two certificates are alternative paths to the same name and key. An old client validates only the outer certificate and ignores the rest; an upgraded client can rebuild and validate the embedded one, and a client that has removed its classical roots relies on that path alone. Requiring both would break old clients, which is exactly what the design avoids.",
+   "anchor": {
+    "section": "embedded-alternate-issuer-certificates-turducken",
+    "folds": [
+     "how-it-is-packed"
+    ]
+   }
+  },
+  {
+   "id": "p21-05",
+   "topic": 21,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Where does the turducken draft place the embedded certificate so that legacy clients simply skip it?",
+   "choices": [
+    "As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate",
+    "In a critical custom extension that every client must understand",
+    "In the Subject name of the outer certificate",
+    "In a second Certificate message sent after the handshake"
+   ],
+   "answer": 0,
+   "explanation": "Clients are expected to ignore SCT list entries of a type they do not recognise, so legacy clients validate the outer certificate as usual. A critical extension they do not understand would make legacy clients reject the certificate, the Subject name is not designed to carry a certificate, and a second handshake message would require changes to old servers, which cannot be updated.",
+   "anchor": {
+    "section": "embedded-alternate-issuer-certificates-turducken",
+    "folds": [
+     "how-it-is-packed"
+    ]
+   }
+  },
+  {
+   "id": "p21-06",
+   "topic": 21,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the turducken migration plan in the order it is meant to happen.",
+   "items": [
+    "Clients ship post-quantum support and turducken support",
+    "CAs issue turducken certificates for servers' classical keys on renewal",
+    "Clients stop trusting classical CAs and require post-quantum issuers",
+    "Servers that move to post-quantum keys stop using turducken certificates"
+   ],
+   "explanation": "Clients must be ready first, or the embedded certificate would be ignored by everyone. CAs then start issuing turducken certificates as servers renew, so that most sites carry a post-quantum issuer signal. Only then can clients remove classical roots without breaking those sites. Finally, servers that upgrade to post-quantum keys can drop the bridge, because it is meant to be temporary.",
+   "anchor": {
+    "section": "embedded-alternate-issuer-certificates-turducken",
+    "folds": [
+     "it-is-temporary"
+    ]
+   }
+  },
+  {
+   "id": "p21-07",
+   "topic": 21,
+   "difficulty": "hard",
+   "type": "tf",
+   "prompt": "A server that can already select between several certificates per client should still use a turducken certificate.",
+   "answer": false,
+   "explanation": "The draft says services that support multiple certificates directly should not use the mechanism. Such a server can send a classical certificate to old clients and a post-quantum one to upgraded clients, with no extra bytes. Turducken is a one-time bridge for legacy servers that can present only one certificate.",
+   "anchor": {
+    "section": "embedded-alternate-issuer-certificates-turducken",
+    "folds": [
+     "it-is-temporary"
+    ]
+   }
+  },
+  {
+   "id": "p21-08",
+   "topic": 21,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Per the lesson, where do larger post-quantum certificates hurt most?",
+   "choices": [
+    "Long-lived connections that stay open for a long time",
+    "Fast links, where every extra byte is noticed at once",
+    "New connections on slow or lossy networks and constrained devices",
+    "Private PKI and mTLS, where handshakes are fewer and links fast"
+   ],
+   "answer": 2,
+   "explanation": "Swapping ECDSA for ML-DSA everywhere grows the cryptographic bytes in a handshake from hundreds to about 15 KB. The lesson says that hurts most for new connections on slow or lossy networks, constrained devices, and anything with fixed buffers or packet limits. Long-lived connections and fast links barely notice, and plain ML-DSA chains are called workable for private PKI and mTLS.",
+   "anchor": {
+    "section": "the-certificate-size-problem",
+    "folds": [
+     "how-the-numbers-are-calculated",
+     "options-on-the-table",
+     "edge-case-where-size-hurts-most"
+    ]
+   }
+  },
+  {
+   "id": "p21-09",
+   "topic": 21,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Why do post-quantum signatures make certificates a problem for TLS?",
+   "choices": [
+    "Their signatures and public keys are much larger, so the handshake carries far more bytes",
+    "They take minutes to verify on a normal server, so every page loads far more slowly",
+    "They cannot be written in the X.509 certificate format, so no CA is able to issue them",
+    "Each key can sign only once, so every visit to a site needs a newly issued certificate"
+   ],
+   "answer": 0,
+   "explanation": "Swapping ECDSA for ML-DSA everywhere grows the cryptographic bytes in a handshake from hundreds to about 15 KB, because a chain carries several signatures and keys. Verifying them is not the problem, and ML-DSA does fit in X.509: the lesson says such chains are workable for private PKI. One-time keys belong to LMS and XMSS, which are used for firmware, not for web certificates.",
+   "anchor": {
+    "section": "the-certificate-size-problem"
    }
   }
  ]

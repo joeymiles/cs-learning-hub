@@ -1,6 +1,6 @@
-"""Validate the mind map keywords: every keyword of lessons 1-19 names the lesson section (and fold chain) that explains it,
+"""Validate the mind map keywords: every keyword of the study lessons (1-19 and 21) names the lesson section (and fold chain) that explains it,
 and that section and fold chain really exist in the lesson source. Without this check a renamed heading would quietly send the
-reader to the top of the lesson again. It also fails when it cannot account for all 20 branches, so a line it does not
+reader to the top of the lesson again. It also fails when it cannot account for all 21 branches, so a line it does not
 understand can never be skipped in silence."""
 import json, re, subprocess, sys, pathlib
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -36,7 +36,7 @@ for i, h in enumerate(heads):
             if path not in folds: errs.append(f"CS {n} '{k}': fold path '{path}' is not in lesson {n}")
     if n in seen: errs.append(f"CS {n}: branch appears twice")
     seen[n] = count
-missing = [n for n in range(1, 21) if not seen.get(n)]
+missing = [n for n in range(1, 22) if not seen.get(n)]
 if missing: errs.append(f"branches not found or without keywords: CS {missing} (the BRANCHES layout in mindmap.tsx changed)")
 print(f"{total} mind map keywords in {len(seen)} branches, {folded} open a fold")
 if errs:

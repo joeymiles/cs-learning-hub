@@ -21,7 +21,7 @@ const FIELDS = [
   { g: "Extension", name: "CRL Distribution Points (CDP)", ex: "http://crl.example-ca.com/ca1.crl", what: "Where to fetch the revocation list." },
   { g: "Extension", name: "Subject / Authority Key Identifier", ex: "SKI / AKI hashes", what: "Help clients link a cert to its issuer when building the chain." },
   { g: "Extension", name: "Certificate Policies", ex: "2.23.140.1.2.1 (DV) · .2.2 (OV) · 2.23.140.1.1 (EV)", what: "OIDs that say under which policy (and validation level) the cert was issued." },
-  { g: "Extension", name: "SCT list (Certificate Transparency)", ex: "2–3 signed timestamps", what: "Proof the public cert was logged in public CT logs. Required by browsers for public TLS." },
+  { g: "Extension", name: "SCT list (Certificate Transparency)", ex: "2–3 signed timestamps", what: "Each timestamp is a Certificate Transparency (CT) log's signed promise to add this certificate to its public log. Browsers require them for public TLS." },
   { g: "Signature", name: "CA Signature", ex: "256 bytes", what: "The issuer's signature over everything above. Change one bit and validation fails." },
 ];
 
@@ -128,20 +128,21 @@ export default function Anatomy() {
         <Text>Now see how a client uses those fields. Change the hostname, dates or purpose and watch which check fails first.</Text>
         <ClientChecks />
         <Fold title="Technical detail: encoding" hint="ASN.1, OIDs, TBS">
-          <BulletList items={["The certificate is defined in ASN.1 and encoded in DER (binary).", "Three top-level parts: tbsCertificate (the 'to be signed' fields), signatureAlgorithm, signatureValue.", "Every algorithm, extension and policy is named by an OID (Object Identifier), e.g. 2.5.29.17 = SAN.", "Extensions can be marked critical: a client that doesn't understand a critical extension must reject the cert."]} />
-          <Fold title="Edge case: post-quantum certificates" level={2} hint="→ CS 18">
-            <Text>An ML-DSA-44 public key is 1,312 bytes and its signature 2,420 bytes, versus 256 each for RSA-2048. A full post-quantum chain plus CT signatures adds many kilobytes per handshake, which is why Chrome is pursuing Merkle Tree Certificates for the public web (CS 18).</Text>
+          <BulletList items={["The certificate's fields are written down in ASN.1 (Abstract Syntax Notation One), a notation for describing data structures, and encoded in DER (binary).", "Three top-level parts: tbsCertificate (the 'to be signed' fields), signatureAlgorithm, signatureValue.", "Every algorithm, extension and policy is named by an OID (Object Identifier), e.g. 2.5.29.17 = SAN.", "Extensions can be marked critical: a client that doesn't understand a critical extension must reject the cert."]} />
+          <Fold title="Edge case: post-quantum certificates" level={2} hint="→ CS 21">
+            <Text>An ML-DSA-44 public key is 1,312 bytes and its signature 2,420 bytes, versus 256 each for RSA-2048. A full post-quantum chain plus CT signatures adds many kilobytes per handshake, which is why Chrome is pursuing Merkle Tree Certificates for the public web (CS 21).</Text>
           </Fold>
         </Fold>
       </Section>
       <Section heading="File formats and encodings">
         <Text>The same certificate can be saved as text (PEM) or binary (DER), alone or bundled with its chain and private key (PKCS#12). Most format problems are just conversions.</Text>
-        <Fold title="Format table" hint="PEM, DER, PFX, P7B, CSR, JKS">
+        <Fold title="Format table" hint="PEM, DER, PFX, P7B, key files, CSR, JKS">
         <Table columns={["Format", "Extensions", "Contains", "Looks like / used by"]} rows={[
           ["PEM", ".pem .crt .cer .key", "Cert, chain or key, Base64 text", "-----BEGIN CERTIFICATE----- · Linux, Apache, NGINX, load balancer imports"],
           ["DER", ".der .cer", "One cert, binary", "Windows, Java; same data as PEM without Base64"],
           ["PKCS#12 / PFX", ".pfx .p12", "Cert + chain + PRIVATE KEY, password protected", "Windows/IIS export, moving a cert between systems, load balancer import"],
-          ["PKCS#7", ".p7b .p7c", "Certs/chain only, no key", "Chain downloads from CAs, Windows"],
+          ["PKCS#7 / CMS", ".p7b .p7c", "Certs/chain only, no key", "Chain downloads from CAs, Windows. CMS (Cryptographic Message Syntax, RFC 5652) is the successor to PKCS#7: a general format for signed and encrypted data. A .p7b is a certificates-only file in that format"],
+          ["PKCS#8", ".key .pem", "One private key on its own, optionally encrypted with a password", "First line says BEGIN PRIVATE KEY (BEGIN ENCRYPTED PRIVATE KEY when it has a password) · the key file that sits beside a PEM certificate. Older RSA-only files use the PKCS#1 form, whose first line says BEGIN RSA PRIVATE KEY"],
           ["CSR / PKCS#10", ".csr .req", "Public key + requested subject/SAN, signed by the private key", "What you send to the CA; private key stays with you"],
           ["JKS", ".jks", "Java keystore", "Legacy Java apps; PKCS12 is now Java's default"],
         ]} />
@@ -179,7 +180,7 @@ export default function Anatomy() {
           ["Basic Constraints", "CA:TRUE/FALSE and path length; stops leaves acting as CAs."],
           ["AIA (Authority Information Access)", "URLs for the issuer cert and OCSP."],
           ["CDP (CRL Distribution Point)", "URL for the CRL."],
-          ["SCT (Signed Certificate Timestamp)", "CT log's proof of logging, embedded in public certs."],
+          ["SCT (Signed Certificate Timestamp)", "A CT log's signed promise to add the certificate to the log; embedded in public certs."],
           ["PEM / DER", "Base64 text / binary encodings of the same data."],
           ["PKCS#12 (PFX)", "Password-protected cert + chain + private key bundle."],
           ["PKCS#7 (P7B)", "Certificates/chain only, no key."],
@@ -191,7 +192,7 @@ export default function Anatomy() {
         <LinkCards links={[
           { title: "CS 3 · Foundations", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
           { title: "CS 11 · Lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
-          { title: "CS 18 · PQC and Merkle Tree Certificates", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures", href: P + "383a2d3a-4ee7-4d5a-a9f3-7e3a9e18c90a" },
           { title: "CS 20 · Acronym glossary", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
         ]} />
         <Fold title="Sources">

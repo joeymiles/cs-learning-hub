@@ -65,7 +65,7 @@ await sleep(2500); await shot("01-home");
 
 // ---------------- lessons: every lesson renders, Expand all opens every fold, animations run without errors
 const QUICK = !!process.env.E2E_QUICK;
-for (let n = 1; n <= (QUICK ? 0 : 20); n++) {
+for (let n = 1; n <= (QUICK ? 0 : 21); n++) {
   const before = errors.length;
   await nav(`#/lesson/${n}`, 1500);
   const hasExpand = await page.evaluate(() => [...document.querySelectorAll("button")].some(b => b.textContent.trim().startsWith("Expand all")));
@@ -73,10 +73,10 @@ for (let n = 1; n <= (QUICK ? 0 : 20); n++) {
   await sleep(1800);
   const st = await page.evaluate(() => ({ folds: document.querySelectorAll(".main .kit-fold").length, closed: document.querySelectorAll('.main .kit-fold > [aria-expanded="false"]').length, svgs: document.querySelectorAll(".main svg").length, title: document.querySelector(".main h1")?.textContent || "" }));
   ok(`lesson ${n} renders` + (hasExpand ? ", Expand all opens all folds" : " (no folds on this lesson)"), st.closed === 0 && st.title && errors.length === before, `${st.folds} folds, ${st.svgs} svg, "${st.title.slice(0, 50)}"`);
-  if ([1, 2, 3, 5, 9, 10, 13, 14, 17, 18, 19, 20].includes(n)) { await page.evaluate(() => document.querySelector(".main").scrollTo(0, 0)); await sleep(200); await shot(`02-lesson-${String(n).padStart(2, "0")}`); }
+  if ([1, 2, 3, 5, 9, 10, 13, 14, 17, 18, 19, 20, 21].includes(n)) { await page.evaluate(() => document.querySelector(".main").scrollTo(0, 0)); await sleep(200); await shot(`02-lesson-${String(n).padStart(2, "0")}`); }
 }
 // play every animation control on one lesson: click all "Play"/"Replay"/"Next step" style buttons in lesson 4 and 14
-for (const n of (QUICK ? [] : [5, 12, 16, 13, 7, 18, 9, 10, 14])) {
+for (const n of (QUICK ? [] : [5, 12, 16, 13, 7, 18, 21, 9, 10, 14])) {
   await nav(`#/lesson/${n}`, 1200);
   const before = errors.length;
   const clicked = await page.evaluate(() => { let c = 0; for (const b of document.querySelectorAll(".main button")) { if (/play|replay|next|step|run|start/i.test(b.textContent || "")) { b.click(); c++; } } return c; });
@@ -84,11 +84,11 @@ for (const n of (QUICK ? [] : [5, 12, 16, 13, 7, 18, 9, 10, 14])) {
   ok(`lesson ${n} animation controls run`, errors.length === before, `${clicked} controls clicked`);
 }
 await nav("#/lesson/5", 800); await page.evaluate(() => { for (const b of document.querySelectorAll(".main button")) if (/play/i.test(b.textContent || "")) { b.click(); break; } }); await sleep(3000); await shot("03-lesson05-handshake-playing");
-// the TLS 1.2 vs TLS 1.3 comparison now lives in lesson 5; lesson 2 keeps a one-line pointer
+// the TLS 1.2 vs TLS 1.3 comparison lives in lesson 5; lesson 2 has no section of that name, only a pointer in its recap
 await nav("#/lesson/5?s=tls-1-2-vs-tls-1-3", 1800);
 ok("TLS 1.2 vs 1.3 section is in lesson 5 (TLS and mTLS)", await page.evaluate(() => !!document.querySelector('[data-section="tls-1-2-vs-tls-1-3"], #tls-1-2-vs-tls-1-3') && document.body.innerText.includes("TLS 1.2")));
 await nav("#/lesson/2", 1500);
-ok("lesson 2 (RSA vs ECC) points to lesson 5 for TLS 1.2 vs 1.3", await hasText("now lives in CS 5"));
+ok("lesson 2 (RSA vs ECC) has no empty TLS 1.2 vs 1.3 section and points to lesson 5", !(await page.evaluate(() => !!document.querySelector("#tls-1-2-vs-tls-1-3"))) && await hasText("CS 5 compares the two versions"));
 
 // ---------------- HSM lesson (new lesson 9)
 await nav("#/lesson/9", 1800);
@@ -96,17 +96,33 @@ const hsm = await page.evaluate(() => ({ title: document.querySelector(".main h1
 ok("HSM lesson is lesson 9 with its animations", hsm.title.startsWith("CS 9 · HSMs") && hsm.svgs > 0, JSON.stringify(hsm));
 await page.evaluate(() => document.querySelector(".main").scrollTo(0, 0)); await sleep(2500); await shot("08-hsm-lesson");
 
-// ---------------- new lessons 10 (Java) and 14 (EJBCA), turducken section in lesson 18
+// ---------------- new lessons 10 (Java) and 14 (EJBCA), turducken section in lesson 21 (split from lesson 18 in 1.6.0)
 for (const [n, title, shotName] of [[10, "CS 10 · Java and cryptography", "11-lesson10-java"], [14, "CS 14 · EJBCA", "12-lesson14-ejbca"]]) {
   await nav(`#/lesson/${n}`, 1800);
   const st = await page.evaluate(() => ({ title: document.querySelector(".main h1")?.textContent || "", svgs: document.querySelectorAll(".main svg").length }));
   ok(`lesson ${n} is the new ${title.split("· ")[1]} lesson with animations`, st.title.startsWith(title) && st.svgs > 0, JSON.stringify(st));
   await page.evaluate(() => document.querySelector(".main").scrollTo(0, 0)); await sleep(2500); await shot(shotName);
 }
-await nav("#/lesson/18?s=embedded-alternate-issuer-certificates-turducken", 2200);
+await nav("#/lesson/21?s=embedded-alternate-issuer-certificates-turducken", 2200);
 const tk = await page.evaluate(() => { const s = document.querySelector("#embedded-alternate-issuer-certificates-turducken"); return { found: !!s, text: s ? s.innerText.includes("turducken") : false, svgs: s ? s.querySelectorAll("svg").length : 0 }; });
-ok("lesson 18 has the Embedded Alternate Issuer Certificates (turducken) section with animations", tk.found && tk.text && tk.svgs >= 3, JSON.stringify(tk));
-await sleep(2000); await shot("13-lesson18-turducken");
+ok("lesson 21 has the Embedded Alternate Issuer Certificates (turducken) section with animations", tk.found && tk.text && tk.svgs >= 3, JSON.stringify(tk));
+await sleep(2000); await shot("13-lesson21-turducken");
+await nav("#/lesson/18", 1500);
+ok("lesson 18 no longer holds the certificate sections and points to lesson 21", !(await page.evaluate(() => !!document.querySelector("#merkle-tree-certificates-mtc, #embedded-alternate-issuer-certificates-turducken"))) && await hasText("CS 21"));
+// ---------------- lesson map: a panel on the lesson page, one card per section, links that open the exact place
+await nav("#/lesson/7", 1500);
+ok("lesson map is closed until asked for", !(await page.evaluate(() => !!document.querySelector(".lmap"))) && (await page.evaluate(() => document.querySelector("#lesson-map-toggle")?.getAttribute("aria-expanded"))) === "false");
+await page.click("#lesson-map-toggle"); await sleep(500);
+const lm = await page.evaluate(() => { const m = document.querySelector(".lmap"); return { open: !!m, cards: m ? m.querySelectorAll(".lmap-card").length : 0, lines: m ? m.querySelectorAll(".lmap-lines path").length : 0, narrow: m ? m.classList.contains("narrow") : null, first: m?.querySelector(".lmap-h")?.textContent || "", hub: m?.querySelector(".lmap-hub")?.textContent || "" }; });
+ok("lesson map shows one numbered card per teaching section around the lesson", lm.open && lm.cards === 9 && (lm.narrow || lm.lines === 9) && lm.first.includes("In plain English") && lm.hub.includes("CS 7"), JSON.stringify(lm));
+await shot("16-lesson-map");
+await page.evaluate(() => { const a = [...document.querySelectorAll(".lmap-item")].find(x => x.textContent.startsWith("Root programs")); if (a) a.click(); }); await sleep(1500);
+ok("a keyword in the lesson map opens its section and fold, and the map stays open", (await page.evaluate(() => location.hash)) === "#/lesson/7?s=how-public-trust-is-governed&f=how-it-works" && (await page.evaluate(() => [...document.querySelectorAll("[data-fold]")].find(x => x.getAttribute("data-fold") === "how-public-trust-is-governed/how-it-works")?.getAttribute("data-open"))) === "true" && await page.evaluate(() => !!document.querySelector(".lmap")));
+await nav("#/lesson/21?map=1", 1500);
+ok("map=1 in the address opens the lesson map (the link the main mind map uses)", await page.evaluate(() => !!document.querySelector(".lmap") && document.querySelectorAll(".lmap-card").length === 5));
+await page.click("#lesson-map-toggle"); await sleep(300);
+await nav("#/lesson/20", 1200);
+ok("the glossary has no lesson map", !(await page.evaluate(() => !!document.querySelector("#lesson-map-toggle"))));
 ok("lesson text never mentions KEMTLS", !(await page.evaluate(() => /KEMTLS/i.test(document.body.innerText))));
 
 // ---------------- sidebar: lessons grouped by study stage, all groups collapsed on every open, Glossary pinned
@@ -120,18 +136,18 @@ const s0 = await sideState();
 ok("sidebar: Lessons section shows eight stage groups, all collapsed at start", s0.lessonsToggle === "true" && s0.groups.length === 8 && s0.groups.every(g => g.open === "false") && s0.visibleLessons === 0 && JSON.stringify(s0.groups.map(g => g.key)) === JSON.stringify(STAGE_KEYS), JSON.stringify(s0));
 await shot("14-sidebar-levels-collapsed");
 for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(150); }
-const EXPECT_NAV = ["Keys, CAs and trust", "Crypto basics", "X.509 anatomy", "TLS / mTLS", "RSA vs ECC", "DV / OV / EV", "Public CAs", "X9 Financial PKI", "Lifecycle", "Revocation", "Automation & ACME", "HSMs", "Java crypto", "SSH keys & certs", "SSH lifecycle", "Microsoft ADCS", "EJBCA", "PQC & MTC", "Crypto agility"];
+const EXPECT_NAV = ["Keys, CAs and trust", "Crypto basics", "X.509 anatomy", "TLS / mTLS", "RSA vs ECC", "Validation & CAA", "Public CAs", "X9 Financial PKI", "Lifecycle", "Revocation", "Automation & ACME", "HSMs", "Java crypto", "SSH keys & certs", "SSH lifecycle", "Microsoft ADCS", "EJBCA", "PQC basics", "Crypto agility", "PQ certificates"];
 const navOrder = await page.evaluate(() => [...document.querySelectorAll(".side-item.lesson")].map(a => (a.querySelector(".side-lname")?.textContent || "").trim()));
-ok("sidebar stage groups list lessons 1-19 in study order", JSON.stringify(navOrder) === JSON.stringify(EXPECT_NAV), navOrder.map((x, i) => `${i + 1}. ${x}`).join(" | "));
+ok("sidebar stage groups list the 20 study lessons in study order", JSON.stringify(navOrder) === JSON.stringify(EXPECT_NAV), navOrder.map((x, i) => `${i + 1}. ${x}`).join(" | "));
 const perGroup = await page.evaluate(() => [...document.querySelectorAll(".side-level")].map(g => [...g.querySelectorAll(".side-item.lesson .side-num")].map(x => +x.textContent)));
-ok("each stage group holds exactly its lessons, in study order", JSON.stringify(perGroup) === JSON.stringify([[3, 1], [4, 5, 2], [6, 7, 15], [11, 12, 13], [9, 10], [16, 17], [8, 14], [18, 19]]), JSON.stringify(perGroup));
+ok("each stage group holds exactly its lessons, in study order", JSON.stringify(perGroup) === JSON.stringify([[3, 1], [4, 5, 2], [6, 7, 15], [11, 12, 13], [9, 10], [16, 17], [8, 14], [18, 19, 21]]), JSON.stringify(perGroup));
 await shot("15-sidebar-levels-open");
 await page.click("#side-lessons-toggle"); await sleep(150);
 const s1 = await sideState();
 ok("the whole Lessons section collapses", s1.lessonsToggle === "false" && s1.groups.length === 0 && s1.visibleLessons === 0, JSON.stringify(s1));
 await page.click("#side-lessons-toggle"); await sleep(150);
 const s2 = await sideState();
-ok("re-opening Lessons in the same session keeps the groups you opened", s2.groups.every(g => g.open === "true") && s2.visibleLessons === 19, JSON.stringify(s2));
+ok("re-opening Lessons in the same session keeps the groups you opened", s2.groups.every(g => g.open === "true") && s2.visibleLessons === 20, JSON.stringify(s2));
 await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
 const s3 = await sideState();
 ok("after reopening the app every stage group is collapsed again (state not remembered)", s3.groups.length === 8 && s3.groups.every(g => g.open === "false") && s3.visibleLessons === 0, JSON.stringify(s3));
@@ -143,7 +159,7 @@ ok("pinned Glossary opens lesson 20 (the glossary) with the new terms", (await p
 await shot("09-pinned-glossary");
 await nav("#/home", 1500);
 const path = await page.evaluate(() => { const h = [...document.querySelectorAll(".main h2, .main h3")].find(x => /Study path/.test(x.textContent)); h?.scrollIntoView(); return [...document.querySelectorAll(".main .path-link .path-num")].map(x => x.textContent.trim()).filter(Boolean).map(Number); });
-ok("home study path lists lessons 1-19 in study order", JSON.stringify(path) === JSON.stringify([3, 1, 4, 5, 2, 6, 7, 15, 11, 12, 13, 9, 10, 16, 17, 8, 14, 18, 19]), path.join(" | "));
+ok("home study path lists the 20 study lessons in study order", JSON.stringify(path) === JSON.stringify([3, 1, 4, 5, 2, 6, 7, 15, 11, 12, 13, 9, 10, 16, 17, 8, 14, 18, 19, 21]), path.join(" | "));
 const homeLv = await page.evaluate(() => [...document.querySelectorAll(".main .kit-sec-toggle")].map(b => ({ h: b.textContent.trim(), open: b.getAttribute("aria-expanded") })));
 const lvRows = homeLv.filter(x => /^Stage \d · /.test(x.h.replace(/^▸/, "").trim()));
 ok("home lists lessons by stage, every group collapsed at start", lvRows.length === 8 && lvRows.every(x => x.open === "false") && homeLv.some(x => /All lessons by stage/.test(x.h) && x.open === "true"), JSON.stringify(homeLv));
@@ -390,7 +406,7 @@ ok("by-lesson + difficulty filter picks only lesson 9 (HSMs) medium", rl.total >
 const orderOf = r => r.seen.map(q => q.id).join(",");
 const sA = await runQuiz({ mode: "By lesson", topic: 18, len: "all", correctFn: () => true });
 const sB = await runQuiz({ mode: "By lesson", topic: 18, len: "all", correctFn: () => true });
-ok("starting the same quiz twice gives a different question order", sA.total === 11 && sB.total === 11 && orderOf(sA) !== orderOf(sB) && [...sA.seen.map(q => q.id)].sort().join() === [...sB.seen.map(q => q.id)].sort().join(), `${orderOf(sA)}  vs  ${orderOf(sB)}`);
+ok("starting the same quiz twice gives a different question order", sA.total === bank.questions.filter(q => q.topic === 18).length && sB.total === sA.total && orderOf(sA) !== orderOf(sB) && [...sA.seen.map(q => q.id)].sort().join() === [...sB.seen.map(q => q.id)].sort().join(), `${orderOf(sA)}  vs  ${orderOf(sB)}`);
 await clickText("Retake this quiz"); await sleep(800);
 ok("retake starts the same quiz again", await hasText("Question 1 of " + sB.total));
 const sC = { seen: [] };
@@ -514,7 +530,7 @@ con.commit()`;
   const att2 = up ? await (await fetch(B2 + "api/attempts/1")).json() : {};
   s2.kill("SIGTERM"); await new Promise(r => (s2.exitCode !== null ? r() : s2.once("exit", r)));
   const m = boot2.settings?.qid_migration;
-  ok("old history is migrated to the new question ids on start (history, deck, labels)", mk.status === 0 && boot2.settings?.qid_scheme === 3 && m?.rows?.attempt_items === 2 && deck2.items.map(i => i.qid).join() === "p05-07" && (att2.items || []).map(i => i.qid).join() === "p05-07,p01-01" && att2.label === "Lesson 2 · RSA vs ECC", JSON.stringify({ rows: m?.rows, deck: deck2.items.map(i => i.qid), items: (att2.items || []).map(i => i.qid), label: att2.label }));
+  ok("old history is migrated to the new question ids on start (history, deck, labels)", mk.status === 0 && boot2.settings?.qid_scheme === 4 && m?.rows?.attempt_items === 2 && deck2.items.map(i => i.qid).join() === "p05-07" && (att2.items || []).map(i => i.qid).join() === "p05-07,p01-01" && att2.label === "Lesson 2 · RSA vs ECC", JSON.stringify({ rows: m?.rows, deck: deck2.items.map(i => i.qid), items: (att2.items || []).map(i => i.qid), label: att2.label }));
   fs.rmSync(MIG, { recursive: true, force: true });
 }
 

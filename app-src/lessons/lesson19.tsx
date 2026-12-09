@@ -171,7 +171,7 @@ const PHASES = [
   { n: "2 · Prioritize", d: "Mosca scoring: data shelf-life, migration effort, exposure. Flag long-lived secrets and roots first.", m: "Ranked migration backlog" },
   { n: "3 · Automate", d: "ACME/EST/SCEP/API issuance, renewal and deployment everywhere; end manual renewals.", m: "Ready for 47-day lifetimes" },
   { n: "4 · Hybrid key exchange", d: "Enable X25519MLKEM768 on TLS 1.3 load balancers, proxies and browsers, and mlkem768x25519-sha256 in OpenSSH; fix middleboxes.", m: "PQ share of traffic measured" },
-  { n: "5 · PQ PKI pilot", d: "Stand up test ML-DSA / LMS hierarchies; test chain size, HSM support, clients; follow Chrome's MTC plans for public web.", m: "Pilot private PQ CA" },
+  { n: "5 · PQ PKI pilot", d: "Stand up test ML-DSA / LMS hierarchies; test chain size, HSM support, clients; follow Chrome's Merkle Tree Certificate plans for the public web. LMS, chain size and Merkle Tree Certificates are explained in CS 21.", m: "Pilot private PQ CA" },
   { n: "6 · Migrate & retire", d: "Move signing and certs to PQ as vendors support it; retire RSA/ECC by policy dates (NIST: disallowed after 2035).", m: "Classical-only = exception list" },
 ];
 
@@ -215,10 +215,10 @@ const P = "#/page/";
 
 export default function Agility() {
   return (
-    <Page title="CS 19 · Crypto agility and inventory" width="wide" summary="What crypto agility means, how to build a cryptographic inventory (CBOM), how to prioritize with Mosca's theorem, why the 47-day schedule forces automation, and a phased post-quantum playbook. Facts checked 4 Dec 2026.">
+    <Page title="CS 19 · Crypto agility: inventory, automation and a post-quantum plan" width="wide" summary="What crypto agility means, how to build a cryptographic inventory (CBOM), how to prioritize with Mosca's theorem, what 47-day certificates cost a team that renews by hand, why automation comes first, and a phased post-quantum playbook. Facts checked 4 Dec 2026.">
       <TableOfContents items={[
         { label: "In plain English" }, { label: "What crypto agility means" }, { label: "Building a cryptographic inventory (CBOM)" }, { label: "Prioritizing: Mosca's theorem" },
-        { label: "The road to 47 days" }, { label: "Automation is the prerequisite" }, { label: "A phased PQC playbook" },
+        { label: "The cost of 47 days (calculator)" }, { label: "Automation is the prerequisite" }, { label: "A phased PQC playbook" },
         { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
       ]} />
 
@@ -284,7 +284,7 @@ export default function Agility() {
       </Section>
 
       <Section heading="Prioritizing: Mosca's theorem">
-        <Text>If x (how long data must stay secret) plus y (how long migration takes) is greater than z (years until a quantum computer can break today's public-key crypto), that data is already at risk, because attackers can record it now and decrypt it later.</Text>
+        <Text>CS 18 explains Mosca's theorem with a timeline for one set of data: if x (how long data must stay secret) plus y (how long migration takes) is greater than z (years until a quantum computer can break today's public-key crypto), that data is already at risk. Here the same test ranks many systems at once, so you know which to move first.</Text>
         <MoscaMatrix />
         <Fold title="How it works">
           <BulletList items={[
@@ -293,29 +293,21 @@ export default function Agility() {
             "Key exchange protecting long-lived data comes first (harvest now, decrypt later). Signatures only need to be safe at the time they're checked, but long-lived roots and firmware-signing keys need early planning.",
           ]} />
           <Fold title="Source" level={2}>
-            <Text>Michele Mosca, "Cybersecurity in an era with quantum computers: will we be ready?" (IACR ePrint 2015/1075). CS 18 has a timeline version of this calculator.</Text>
+            <Text>Michele Mosca, "Cybersecurity in an era with quantum computers: will we be ready?" (IACR ePrint 2015/1075).</Text>
           </Fold>
         </Fold>
       </Section>
 
-      <Section heading="The road to 47 days">
-        <Text>The CA/Browser Forum's ballot SC-081 shortens public TLS certificate lifetimes in steps until 47 days in 2029. Enter your certificate count to see why manual renewal stops being possible.</Text>
+      <Section heading="The cost of 47 days (calculator)">
+        <Text>CS 11 teaches the schedule: ballot SC-081 cuts the longest public TLS certificate from 200 days to 100 in March 2027 and 47 in March 2029. Enter your certificate count to see why manual renewal stops being possible.</Text>
         <Shrink />
-        <Fold title="How it works" hint="ballot details">
-          <Table columns={["Effective", "Max validity", "Domain validation reuse"]} rows={[
-            ["Before 15 Mar 2026", "398 days", "398 days"],
-            ["15 Mar 2026", "200 days", "200 days"],
-            ["15 Mar 2027", "100 days", "100 days"],
-            ["15 Mar 2029", "47 days", "10 days"],
+        <Fold title="How it works" hint="what the numbers mean">
+          <BulletList items={[
+            "Each bar is one step of the schedule. Renewals a year = 365 ÷ the longest lifetime allowed, so 47 days means about 8 renewals a year for every certificate.",
+            "Domain validation reuse shrinks on the same dates, down to 10 days in 2029, so almost every renewal also needs a fresh domain check.",
+            "The schedule applies to publicly trusted TLS certificates only; a private PKI sets its own rules.",
+            "The dates, the ballot and what CAs are already doing: CS 11.",
           ]} />
-          <Fold title="Technical detail" level={2}>
-            <BulletList items={[
-              "SC-081v3 passed 11 April 2025; proposed by Apple, endorsed by Sectigo, Google and Mozilla.",
-              "Reuse of validated organization (non-domain) data drops to 398 days.",
-              "Applies to publicly trusted TLS certificates only; private PKI sets its own rules.",
-              "Related: Let's Encrypt plans 64-day certificates from 10 Feb 2027 and 45-day from 16 Feb 2028.",
-            ]} />
-          </Fold>
         </Fold>
       </Section>
 
@@ -341,17 +333,17 @@ export default function Agility() {
       <Section heading="A phased PQC playbook">
         <Text>Seven overlapping phases. Click a phase to see what it involves and how you know it's done.</Text>
         <PlaybookTimeline />
-        <Fold title="Official dates to anchor the plan">
+        <Fold title="Official dates to anchor the plan" hint="full date table: CS 18">
           <Table columns={["Source", "What it says"]} rows={[
             ["NIST IR 8547 (final 27 Oct 2026)", "Quantum-vulnerable RSA/ECC deprecated after 2030, disallowed after 2035"],
             ["OMB M-26-15", "US high-impact systems: PQ key establishment by 31 Dec 2030, PQ signatures by 31 Dec 2031"],
-            ["CNSA 2.0 (NSA)", "National-security systems: new acquisitions CNSA 2.0 from 1 Jan 2027; full transition goal 2035"],
+            ["CNSA 2.0 (NSA)", "National-security systems: new acquisitions CNSA 2.0 from 1 Jan 2027; CNSA 2.0 algorithms mandated by 31 Dec 2031 unless otherwise noted; whole transition expected to be complete by 2035"],
             ["NSA advisory (2 Dec 2026)", "Six immediate actions, starting with inventory and hybrid PQ TLS 1.3"],
           ]} />
           <Fold title="Edge cases" level={2}>
             <BulletList items={[
               "Private sector isn't bound by OMB or CNSA, but vendors, auditors and customers will follow those dates.",
-              "Public web PKI may skip post-quantum X.509 entirely for Merkle Tree Certificates (Chrome's plan) — see CS 18.",
+              "Chrome will not add post-quantum X.509 certificates to its root store; its plan for post-quantum certificates on the public web is Merkle Tree Certificates (CS 21). A private PKI can still use post-quantum X.509 certificates.",
             ]} />
           </Fold>
         </Fold>
@@ -361,7 +353,7 @@ export default function Agility() {
         <BulletList items={[
           "Crypto agility means algorithms are configuration, not code — and you can't get there without an inventory.",
           "A good first deliverable is a CBOM that maps every certificate and key to an owner and the data it protects.",
-          "Mosca's rule says if data lifetime plus migration time exceeds the time to a quantum computer, that data is already at risk.",
+          "Mosca's theorem says if data lifetime plus migration time exceeds the time to a quantum computer, that data is already at risk.",
           "With public certs dropping to 100 days in March 2027 and 47 in 2029, manual renewal isn't viable — automation is the prerequisite for PQC too.",
           "Enable hybrid ML-KEM key exchange where load balancers support it now, and pilot a post-quantum private CA in parallel.",
         ]} />
@@ -386,9 +378,11 @@ export default function Agility() {
 
       <Section heading="Related pages and sources">
         <LinkCards links={[
-          { title: "CS 18 · Post-quantum cryptography and MTC", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
-          { title: "CS 13 · Automation, ACME, CLM and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "CS 7 · Public CAs and the CA/B Forum", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
+          { title: "CS 18 · Post-quantum cryptography: the threat, the algorithms, hybrid key exchange and timelines", href: P + "57812148-49be-4059-a5f7-5ddee8d9a841" },
+          { title: "CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures", href: P + "383a2d3a-4ee7-4d5a-a9f3-7e3a9e18c90a" },
+          { title: "CS 11 · The certificate lifecycle", href: P + "c33f1323-3477-41d7-a469-6e0323e16934" },
+          { title: "CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 7 · Public CAs: how public trust works, DigiCert and Sectigo", href: P + "e14022bd-5b37-4300-b69e-7470e40cb44f" },
           { title: "CS 17 · SSH key lifecycle", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
         ]} />
         <Fold title="Sources">

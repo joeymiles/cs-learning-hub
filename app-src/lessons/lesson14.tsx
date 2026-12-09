@@ -318,14 +318,8 @@ export default function EjbcaPage() {
       <Section heading="Enrolment protocols (animated)">
         <Text>Choose who needs a certificate. The animation shows the front door they use and which edition documents it.</Text>
         <ProtocolChooser />
-        <Fold title="Protocol reference" hint="standards behind each door">
-          <Table columns={["Protocol", "Standard", "Typical user"]} rows={[
-            ["ACME", "RFC 8555", "Web servers and containers"],
-            ["EST", "RFC 7030", "Devices over HTTPS"],
-            ["SCEP", "RFC 8894", "Older devices, mobile device management"],
-            ["CMP", "RFC 4210, RFC 9480 (both replaced by RFC 9810 in 2025)", "Telecom and enterprise integrations"],
-            ["REST and SOAP APIs", "Vendor APIs", "Your own tools and scripts"],
-          ]} />
+        <Fold title="Protocol reference" hint="standards behind each door: CS 13">
+          <Text>ACME, EST, SCEP and CMP are open standards, so they work the same way with any CA. The table that compares them (RFC numbers, how each one travels, and what each is used for) is in CS 13, under "Auto-provisioning patterns". EJBCA adds its own REST and SOAP APIs for your own tools and scripts.</Text>
           <Fold title="Revocation and status" level={2}>
             <Text>CRLs and OCSP responses come from the VA role (RFC 5280, RFC 6960, and the OCSP nonce extension, RFC 9654). The must-staple certificate extension is also supported.</Text>
             <Fold title="Edge case: OCSP and the public web" level={3}>
@@ -385,7 +379,7 @@ export default function EjbcaPage() {
       <Section heading="Post-quantum readiness">
         <Text>Keyfactor's algorithm list for EJBCA includes ML-DSA and SLH-DSA, with ML-KEM certificates for Enterprise only.</Text>
         <Fold title="What 'supported' does and does not mean">
-          <Text>A CA being able to issue a certificate type does not mean clients, HSMs and browsers can use it yet (CS 18). Check the whole path before planning a rollout.</Text>
+          <Text>A CA being able to issue a certificate type does not mean clients, HSMs and browsers can use it yet (CS 18 and CS 21). Check the whole path before planning a rollout.</Text>
           <Fold title="Edge case: vendor claims" level={2}>
             <Text>Treat "PQC ready" as "supports the algorithm names". Then test your HSM, clients and trust stores.</Text>
           </Fold>
@@ -421,8 +415,8 @@ export default function EjbcaPage() {
           { title: "CS 9 · HSMs: where private keys live", href: P + "f13d6a24-614e-40a2-a38a-6d17c2ccce7e" },
           { title: "CS 10 · Java and cryptography: JCA, JCE, keystores", href: P + "dca6975e-00cc-4853-a31a-17a309f9393a" },
           { title: "CS 12 · Revocation: CRL vs OCSP vs stapling", href: P + "c2cbc185-7971-4660-ae74-69acf8ba66a5" },
-          { title: "CS 13 · Automation, ACME, CLM platforms and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
-          { title: "CS 19 · Crypto agility and inventory", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
+          { title: "CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers", href: P + "5b7b42fb-1969-498f-8721-86b5ed8cba92" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources">
           <LinkCards links={[
