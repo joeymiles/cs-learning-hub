@@ -280,7 +280,7 @@ ssh-keygen -Lf id_ed25519-cert.pub`}</CodeBlock>
             ]} />
             <Fold title="Edge cases" level={3}>
               <BulletList items={[
-                "The SSH CA private key is now the crown jewel: keep it in an HSM or a hardened signing service, and plan CA key rotation (trust both old and new CA during the change).",
+                "The SSH CA private key is now the most valuable secret: keep it in an HSM or a hardened signing service, and plan CA key rotation (trust both old and new CA during the change).",
                 "Principals must map tightly to accounts; a cert with principal 'root' is a root login everywhere that CA is trusted.",
                 "Not everything speaks OpenSSH certificates (some appliances, older SFTP servers, network gear); keep a managed plain-key path for them.",
               ]} />
@@ -297,7 +297,7 @@ ssh-keygen -Lf id_ed25519-cert.pub`}</CodeBlock>
           ["RSA", "rsa (-b 3072 default)", "Use rsa-sha2-256/512 signatures; legacy 'ssh-rsa' (SHA-1) disabled by default since OpenSSH 8.8."],
           ["FIDO2 security key", "ed25519-sk / ecdsa-sk", "Private key never leaves the token; touch (and optionally PIN) required."],
           ["DSA", "—", "Removed entirely in OpenSSH 10.0 (April 2025)."],
-          ["Hybrid PQ signature", "ML-DSA-44 + Ed25519", "Experimental in 10.4; enabled as ssh-mldsa44-ed25519 in 10.6 (Oct 2026)."],
+          ["Hybrid PQ signature (ML-DSA-44 + Ed25519)", "mldsa44-ed25519", "Experimental in 10.4; enabled as ssh-mldsa44-ed25519 in 10.6 (Oct 2026)."],
         ]} />
         <Fold title="Edge cases">
           <BulletList items={[

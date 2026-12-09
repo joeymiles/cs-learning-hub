@@ -299,11 +299,11 @@ export default function JavaCryptoPage() {
           <Table columns={["Release", "What changed"]} rows={[
             ["JDK 1.2 and 1.3", "JCE was a separate optional download because of US export rules at the time"],
             ["JDK 1.4", "Rules relaxed: JCE and JSSE were bundled into the JDK"],
-            ["JDK 9", "PKCS12 became the default keystore type, and the default crypto strength became unlimited"],
+            ["JDK 9", "PKCS12 became the default keystore type, and the default crypto strength became unlimited (also in Java 8 from update 8u161)"],
           ]} />
           <Fold title="Edge case: crypto strength policy" level={2}>
             <BulletList items={[
-              "Before JDK 9, Oracle's default was 'strong but limited' (for example AES keys capped at 128 bits) unless a separate unlimited-strength policy bundle was installed.",
+              "Before JDK 9, and before update 8u161 of Java 8, Oracle's default was 'strong but limited' (for example AES keys capped at 128 bits) unless a separate unlimited-strength policy bundle was installed.",
               "From JDK 9 the policy files ship with the JDK and the `crypto.policy` security property defaults to `unlimited`, so no extra download is needed.",
               "Administrators can still choose `limited` or a custom policy directory in `java.security`.",
             ]} />

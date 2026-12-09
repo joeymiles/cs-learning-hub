@@ -284,15 +284,15 @@ export default function CryptoBasics() {
             ["Speed", "Very fast (bulk data)", "Hundreds to thousands of times slower"],
             ["Main problem", "How do both sides get the key safely?", "How do you know a public key really belongs to Bob? (answer: certificates / PKI)"],
             ["Keys needed for 100 people", "4,950 pairwise keys (n(n−1)/2)", "100 key pairs"],
-            ["Quantum impact", "Grover's algorithm only halves effective strength; AES-256 stays strong", "Shor's algorithm breaks RSA and ECC entirely (see CS 2 and 18)"],
+            ["Quantum impact", "Grover's algorithm at most halves the key length in bits (AES-256 keeps about 128-bit strength); AES-256 stays strong", "Shor's algorithm breaks RSA and ECC entirely (see CS 2 and 18)"],
           ]} />
           <Fold title="Technical detail" level={2} hint="modes, AEAD, key sizes">
             <Text>AES is a block cipher: it scrambles 128-bit blocks. A mode of operation turns it into something usable. Modern protocols use AEAD modes (Authenticated Encryption with Associated Data), which encrypt and produce an authentication tag in one step: AES-GCM (Galois/Counter Mode) and ChaCha20-Poly1305. TLS 1.3 allows only AEAD ciphers.</Text>
-            <Text>AES key sizes are 128, 192 or 256 bits. AES-128 has about 128-bit security today. NSA's CNSA suites require AES-256 for national security systems; NIST still approves AES-128.</Text>
+            <Text>AES key sizes are 128, 192 or 256 bits. AES-128 has about 128-bit security today. NSA's CNSA (Commercial National Security Algorithm) suites require AES-256 for national security systems; NIST still approves AES-128.</Text>
             <Fold title="Edge cases" level={3}>
               <BulletList items={[
                 "Never reuse a GCM nonce with the same key: it leaks the authentication key and can expose plaintext.",
-                "Old modes like ECB leak patterns (the famous 'ECB penguin'); CBC without a MAC enabled padding-oracle attacks (e.g. POODLE, Lucky 13).",
+                "Old modes like ECB leak patterns (the famous 'ECB penguin'); CBC as old TLS used it (MAC first, then encrypt) allowed padding-oracle attacks (e.g. POODLE, Lucky 13).",
                 "3DES and RC4 are retired; you may still find them in legacy configs during inventory.",
               ]} />
             </Fold>
@@ -311,7 +311,7 @@ export default function CryptoBasics() {
           ]} />
           <Fold title="Technical detail" level={2} hint="SHA-1, SHA-2, SHA-3">
             <BulletList items={[
-              "SHA-2 family (FIPS 180-4): SHA-256, SHA-384, SHA-512. The workhorse for certificate signatures today.",
+              "SHA-2 family (FIPS 180-4): SHA-256, SHA-384, SHA-512. The most used hashes for certificate signatures today.",
               "SHA-3 (FIPS 202) is a different internal design (Keccak), a backup if SHA-2 ever weakens. SLH-DSA (CS 18) can be built on SHA-2 or SHAKE.",
               "SHA-1 is broken for collisions: researchers produced a real collision (SHAttered, 2017). Public CAs stopped SHA-1 TLS certs years ago.",
               "MD5 is long broken: the 2008 rogue-CA attack and the Flame malware (2012) used MD5 collisions to forge certificates.",
@@ -358,7 +358,7 @@ export default function CryptoBasics() {
             <Text>A signature is computed over a hash of the message, not the message itself (sign(SHA-256(m))). That is why hash strength matters: a collision lets an attacker reuse a signature on a different document.</Text>
             <Text>Key Usage in X.509 records which job a key may do: digitalSignature for signing, keyEncipherment for RSA key transport, keyAgreement for (EC)DH. Since TLS 1.3 removed RSA key transport, server keys only need digitalSignature (CS 4).</Text>
             <Fold title="Edge cases" level={3}>
-              <BulletList items={["RSA signatures come in two paddings: PKCS#1 v1.5 (common in certificates) and PSS (preferred for new designs); they are not interchangeable.", "A key must not be reused for both signing and encryption; it widens the attack surface and Key Usage should forbid it.", "'Signing with the public key' is a myth: verification uses the public key, signing never does."]} />
+              <BulletList items={["RSA signatures come in two paddings: PKCS#1 v1.5 (common in certificates) and PSS (preferred for new designs); they are not interchangeable.", "Avoid using one key for both signing and encryption; it widens the attack surface. RSA certificates for TLS 1.2 often allowed both (Digital Signature plus Key Encipherment, CS 4).", "'Signing with the public key' is a myth: verification uses the public key, signing never does."]} />
             </Fold>
           </Fold>
         </Fold>
@@ -390,7 +390,7 @@ export default function CryptoBasics() {
         <Text>Forward secrecy (FS, also "perfect forward secrecy", PFS) means stealing a server's private key tomorrow does not unlock the traffic you recorded yesterday. Toggle the modes to see why.</Text>
         <ForwardSecrecy />
         <Fold title="How it works">
-          <Text>With old TLS 1.2 "RSA key transport", the client encrypted the session secret with the server's long-term RSA public key. Anyone who recorded traffic and later got that private key could decrypt everything. With ECDHE each session's secret comes from throwaway keys, and the certificate key is only used to sign. TLS 1.3 made forward secrecy mandatory.</Text>
+          <Text>With old TLS 1.2 "RSA key transport", the client encrypted the session secret with the server's long-term RSA public key. Anyone who recorded traffic and later got that private key could decrypt everything. With ECDHE each session's secret comes from throwaway keys, and the certificate key is only used to sign. TLS 1.3 made forward secrecy mandatory for every certificate-based handshake.</Text>
           <Fold title="Edge cases" level={2} hint="why it matters for PQC">
             <BulletList items={[
               "Forward secrecy protects against a stolen key, not against breaking the key exchange math itself. A future quantum computer that breaks ECDHE can decrypt recorded sessions — the 'harvest now, decrypt later' threat. That is why browsers moved key exchange to hybrid ML-KEM first (CS 18).",
@@ -448,7 +448,7 @@ export default function CryptoBasics() {
           "The cert's key signs; it doesn't encrypt traffic anymore. Since TLS 1.3, session keys come from ephemeral ECDHE, so forward secrecy is the default.",
           "The quantum risk is mostly about the public-key half — RSA and ECC. AES-256 and SHA-384 are considered fine.",
           "There's no such thing as RSA-256; the label people see on certificates is RSA with SHA-256 (sha256WithRSAEncryption), and real RSA keys are 2048 bits or larger.",
-          "If a GCM nonce reuse or a weak RNG turns up in a device, that's a key-replacement event, not a config tweak.",
+          "If a device reused a GCM nonce or made its keys with weak randomness, replace the keys. A settings change does not fix it.",
         ]} />
       </Section>
 

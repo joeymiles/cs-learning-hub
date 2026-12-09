@@ -1,8 +1,11 @@
 // Ported from the Grok Page source (mindmap) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Button, Select, Rows, Grid, LinkCards, useGrokTheme, useNav, useState, useEffect, useRef } from "../kit";
+import { Page, Section, Text, Button, Select, Rows, LinkCards, useGrokTheme, useNav, useState, useEffect, useRef } from "../kit";
+import type { KeyboardEvent, MouseEvent } from "../kit";
+import { STAGES, LESSONS, LEVEL_INFO, LEVEL_KEYS, GLOSSARY_N } from "../shell/registry";
 
-// CS Learning Hub: branch i is lesson i + 1. Clicking a branch still zooms first (original animation);
-// the zoomed view adds an "Open lesson" button, and the centre pill and keywords there open the lesson.
+// CS Learning Hub: BRANCHES[i] holds the keywords of lesson i + 1. The map has three zoom steps: the whole field (eight
+// study stages), one stage (its lessons and their keywords), and one lesson (each keyword explained, with "Open lesson").
+// All three are one drawing seen through a moving camera; see the geometry note below.
 const lessonHref = (i: number) => `#/lesson/${i + 1}`;
 
 const PG = "#/page/";
@@ -29,165 +32,173 @@ const PAGE_LINKS = [
   { title: "CS 20 · Acronym glossary A–Z", id: "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
 ];
 
-type Leaf = { k: string; d: string };
+// k = keyword, d = its one-line meaning. s = the lesson section that explains it and f = the chain of folds to open when it
+// sits inside one, so a click on the keyword lands on that part of the lesson. tooling/validate_mindmap.py checks that
+// every s and f still exists in the lesson.
+export type Leaf = { k: string; d: string; s?: string; f?: string[] };
 export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
   { name: "Crypto basics", page: "CS 1", leaves: [
-    { k: "Symmetric (AES)", d: "One shared key; fast bulk encryption." },
-    { k: "Asymmetric", d: "Key pair; used for key exchange and signatures." },
-    { k: "Hash (SHA-256)", d: "Fixed-size fingerprint; one changed bit flips about half the output." },
-    { k: "HMAC", d: "Keyed hash proving integrity and origin." },
-    { k: "ECDHE", d: "Fresh key agreement per session over a public channel." },
-    { k: "Forward secrecy", d: "A stolen long-term key can't decrypt past sessions." },
+    { k: "Symmetric (AES)", d: "One shared key; fast bulk encryption.", s: "symmetric-vs-asymmetric" },
+    { k: "Asymmetric", d: "Key pair; used for key exchange and signatures.", s: "symmetric-vs-asymmetric" },
+    { k: "Hash (SHA-256)", d: "Fixed-size fingerprint; one changed bit flips about half the output.", s: "hashes-fingerprints-for-data" },
+    { k: "HMAC", d: "Keyed hash proving integrity and origin.", s: "macs-and-hmac" },
+    { k: "ECDHE", d: "Fresh key agreement per session over a public channel.", s: "key-exchange-diffie-hellman-and-ecdhe" },
+    { k: "Forward secrecy", d: "A stolen long-term key can't decrypt past sessions.", s: "forward-secrecy" },
   ] },
   { name: "RSA vs ECC", page: "CS 2", leaves: [
-    { k: "Factoring", d: "RSA rests on how hard it is to factor n = p × q." },
-    { k: "Discrete log", d: "ECC rests on the elliptic-curve discrete-log problem." },
-    { k: "RSA-3072 ≈ P-256", d: "Both give about 128-bit security; ECC keys are far smaller." },
-    { k: "Ed25519", d: "Fast, safe-by-design EdDSA curve." },
-    { k: "Shor's algorithm", d: "Would break RSA and ECC on a large quantum computer." },
-    { k: "RSA-2048 unbroken", d: "Largest public factoring record is RSA-896 (Sept 2026)." },
+    { k: "Factoring", d: "RSA rests on how hard it is to factor n = p × q.", s: "rsa-in-60-seconds" },
+    { k: "Discrete log", d: "ECC rests on the elliptic-curve discrete-log problem.", s: "ecc-in-60-seconds" },
+    { k: "RSA-3072 ≈ P-256", d: "Both give about 128-bit security; ECC keys are far smaller.", s: "key-sizes-and-equivalent-strength", f: ["equivalence-table-and-size-chart"] },
+    { k: "Ed25519", d: "Fast EdDSA signature scheme, designed to avoid common mistakes.", s: "ecc-in-60-seconds", f: ["how-it-works"] },
+    { k: "Shor's algorithm", d: "Would break RSA and ECC on a large quantum computer.", s: "what-quantum-computers-threaten", f: ["algorithm-by-algorithm-table"] },
+    { k: "RSA-2048 unbroken", d: "Largest public factoring record is RSA-896 (Sept 2026).", s: "rsa-in-60-seconds", f: ["how-it-works", "technical-detail"] },
   ] },
-  { name: "Foundations", page: "CS 3", leaves: [
-    { k: "Private key", d: "Secret half of the pair; signs and decrypts. Leak = revoke." },
-    { k: "Public key", d: "Shared half, carried inside the certificate; verifies and encrypts." },
-    { k: "Sign vs encrypt", d: "Signing proves who sent it; encrypting keeps it secret." },
-    { k: "Root → ICA → leaf", d: "Chain of trust: offline root signs intermediates, which sign leaf certs." },
-    { k: "Trust stores", d: "Lists of trusted roots: Windows, Linux, Java cacerts, browsers, load balancers." },
-    { k: "RSA / ECDSA", d: "Key algorithms: RSA 2048+ is common; ECDSA P-256 is smaller and faster." },
+  { name: "Keys, CAs and trust", page: "CS 3", leaves: [
+    { k: "Private key", d: "Secret half of the pair; signs and decrypts. Leak = revoke.", s: "in-plain-english" },
+    { k: "Public key", d: "Shared half, carried inside the certificate; verifies and encrypts.", s: "in-plain-english" },
+    { k: "Sign vs encrypt", d: "Signing proves who sent it; encrypting keeps it secret.", s: "signing-vs-encrypting-animated" },
+    { k: "Root → ICA → leaf", d: "Chain of trust: offline root signs intermediates, which sign leaf certs.", s: "the-chain-of-trust-animated-validation" },
+    { k: "Trust stores", d: "Lists of trusted roots: Windows, Linux, Java cacerts, browsers, load balancers.", s: "trust-stores" },
+    { k: "RSA / ECDSA", d: "Key algorithms: RSA 2048+ is common; ECDSA P-256 is smaller and faster.", s: "key-algorithms-you-will-see", f: ["algorithm-table"] },
   ] },
   { name: "X.509 anatomy", page: "CS 4", leaves: [
-    { k: "Subject / Issuer", d: "Who the cert names, and which CA signed it." },
-    { k: "SAN", d: "Hostnames/IPs the cert is valid for; browsers ignore the CN." },
-    { k: "Key Usage / EKU", d: "What the key may do: serverAuth, clientAuth, code signing…" },
-    { k: "Basic Constraints", d: "CA:TRUE lets a cert sign others; leaves are CA:FALSE." },
-    { k: "AIA / CDP", d: "URLs for the issuer cert / OCSP and for the CRL." },
-    { k: "PEM DER PFX CSR", d: "File formats: text, binary, cert+key bundle, signing request." },
+    { k: "Subject / Issuer", d: "Who the cert names, and which CA signed it.", s: "interactive-certificate" },
+    { k: "SAN", d: "Hostnames/IPs the cert is valid for; browsers ignore the CN.", s: "interactive-certificate" },
+    { k: "Key Usage / EKU", d: "What the key may do: serverAuth, clientAuth, code signing…", s: "interactive-certificate" },
+    { k: "Basic Constraints", d: "CA:TRUE lets a cert sign others; leaves are CA:FALSE.", s: "interactive-certificate" },
+    { k: "AIA / CDP", d: "URLs for the issuer cert / OCSP and for the CRL.", s: "interactive-certificate" },
+    { k: "PEM DER PFX CSR", d: "File formats: text, binary, cert+key bundle, signing request.", s: "file-formats-and-encodings", f: ["format-table"] },
   ] },
   { name: "TLS / mTLS", page: "CS 5", leaves: [
-    { k: "ClientHello / SNI", d: "Client opens with ciphers and the hostname it wants." },
-    { k: "Server cert", d: "Server sends its chain; client validates name, dates, chain." },
-    { k: "CertificateVerify", d: "A signature proving the sender holds the private key." },
-    { k: "Client cert", d: "mTLS: the client also presents a cert and the server checks it." },
-    { k: "clientAuth phase-out", d: "Public TLS certs become serverAuth-only for certs issued from 15 Mar 2027." },
-    { k: "openssl s_client", d: "The go-to command to see what a server presents." },
+    { k: "ClientHello / SNI", d: "Client opens with ciphers and the hostname it wants.", s: "animated-handshake" },
+    { k: "Server cert", d: "Server sends its chain; client validates name, dates, chain.", s: "animated-handshake" },
+    { k: "CertificateVerify", d: "A signature proving the sender holds the private key.", s: "animated-handshake" },
+    { k: "Client cert", d: "mTLS: the client also presents a cert and the server checks it.", s: "tls-vs-mtls" },
+    { k: "clientAuth phase-out", d: "Public TLS certs become serverAuth-only for certs issued from 15 Mar 2027.", s: "tls-vs-mtls", f: ["comparison-table-and-the-clientauth-change"] },
+    { k: "openssl s_client", d: "The go-to command to see what a server presents.", s: "troubleshooting-toolbox", f: ["commands"] },
   ] },
   { name: "DV / OV / EV", page: "CS 6", leaves: [
-    { k: "DV", d: "Domain control only; minutes, fully automatable." },
-    { k: "OV", d: "Domain + verified organization details in the cert." },
-    { k: "EV", d: "Strictest org vetting; same padlock in browsers since 2019." },
-    { k: "DNS TXT", d: "Prove control with a token in DNS; allows wildcards." },
-    { k: "HTTP file", d: "Token file under /.well-known on the exact host." },
-    { k: "Email / CAA", d: "Email to admin@-style addresses; CAA lists allowed CAs." },
+    { k: "DV", d: "Domain control only; minutes, fully automatable.", s: "three-levels" },
+    { k: "OV", d: "Domain + verified organization details in the cert.", s: "three-levels" },
+    { k: "EV", d: "Strictest org vetting; same padlock in browsers since 2019.", s: "three-levels" },
+    { k: "DNS TXT", d: "Prove control with a token in DNS; allows wildcards.", s: "domain-control-validation-animated" },
+    { k: "HTTP file", d: "Token file under /.well-known on the exact host.", s: "domain-control-validation-animated" },
+    { k: "Email", d: "Code sent to admin@-style addresses; manual, and ending in March 2028.", s: "domain-control-validation-animated" },
+    { k: "Persistent TXT", d: "One standing record naming the CA and your account; nothing to republish.", s: "domain-control-validation-animated", f: ["persistent-txt-what-is-different"] },
+    { k: "CAA", d: "DNS record listing the CAs allowed to issue; a subdomain's own record wins.", s: "caa-records-who-may-issue-for-your-domain" },
   ] },
   { name: "Public CAs", page: "CS 7", leaves: [
-    { k: "DigiCert CertCentral", d: "DigiCert's ordering and validation portal and API." },
-    { k: "DigiCert TLM", d: "Trust Lifecycle Manager: DigiCert's CLM platform." },
-    { k: "Sectigo SCM", d: "Sectigo Certificate Manager: CLM, ACME, agents." },
-    { k: "Ex-Comodo CA", d: "Sectigo was Comodo CA until 1 Nov 2018." },
-    { k: "Two-vendor setup", d: "Fallback and no lock-in; CAA must allow both." },
-    { k: "Managed PKI", d: "Vendor-hosted private CA for internal certs." },
+    { k: "DigiCert CertCentral", d: "DigiCert's ordering and validation portal and API.", s: "digicert", f: ["platforms"] },
+    { k: "DigiCert TLM", d: "Trust Lifecycle Manager: DigiCert's CLM platform.", s: "digicert", f: ["platforms"] },
+    { k: "DigiCert and X9", d: "DigiCert also runs the X9 financial PKI: separate roots and rules (CS 15).", s: "digicert" },
+    { k: "Sectigo SCM", d: "Sectigo Certificate Manager (CLM). Sectigo was Comodo CA until Nov 2018.", s: "sectigo", f: ["platforms-and-sc-081"] },
+    { k: "Cloudflare (a platform)", d: "Not a public CA: it gets certificates from public CAs for your names.", s: "platforms-that-get-certificates-for-you-cloudflare" },
+    { k: "Two-vendor setup", d: "Fallback and no lock-in; CAA must allow both.", s: "which-issuer-for-which-job-animated", f: ["why-two-public-cas"] },
+    { k: "Managed PKI", d: "Vendor-hosted private CA for internal certs.", s: "managed-pki-mpki" },
   ] },
   { name: "Microsoft ADCS", page: "CS 8", leaves: [
-    { k: "Offline root", d: "Powered-off root CA, used only to sign sub-CAs and its CRL." },
-    { k: "Issuing CA", d: "Online enterprise CA that signs day-to-day certs." },
-    { k: "Templates", d: "Recipes: EKU, validity, key size, who may enroll." },
-    { k: "Autoenroll GPO", d: "Group Policy makes machines and users enroll and renew automatically." },
-    { k: "NDES / SCEP", d: "Enrollment for devices that can't join the domain." },
-    { k: "ESC1–ESC16", d: "Known ADCS misconfigs attackers abuse (catalogued by Certipy); audit them." },
+    { k: "Offline root", d: "Powered-off root CA, used only to sign sub-CAs and its CRL.", s: "two-tier-hierarchy-animated" },
+    { k: "Issuing CA", d: "Online enterprise CA that signs day-to-day certs.", s: "two-tier-hierarchy-animated" },
+    { k: "Templates", d: "Recipes: EKU, validity, key size, who may enroll.", s: "certificate-templates" },
+    { k: "Autoenroll GPO", d: "Group Policy makes machines and users enroll and renew automatically.", s: "enrollment-flows" },
+    { k: "NDES / SCEP", d: "Enrollment for devices that can't join the domain.", s: "enrollment-flows" },
+    { k: "ESC1–ESC16", d: "Known ADCS misconfigs attackers abuse (catalogued by Certipy); audit them.", s: "certificate-templates", f: ["built-in-templates-and-the-security-hotspot", "technical-detail-notable-escs"] },
   ] },
   { name: "HSMs", page: "CS 9", leaves: [
-    { k: "HSM", d: "Tamper-resistant device that makes and uses keys; the private key never leaves it." },
-    { k: "TPM / smart card", d: "A chip bound to one device, or one person's token; smaller jobs than an HSM." },
-    { k: "Key ceremony", d: "Scripted, witnessed and recorded creation of a root or other high-value key." },
-    { k: "M of N quorum", d: "Several key holders must act together; no single person can use the key." },
-    { k: "FIPS 140-3 / CC", d: "Public CA keys sit in FIPS 140-3 Level 3 or Common Criteria EAL4+ hardware." },
-    { k: "PKCS#11 / KSP / KMIP", d: "How software uses keys by handle without ever seeing them." },
-    { k: "Backup vs HA", d: "Clusters keep keys online; wrapped backups bring them back after a loss." },
-    { k: "Cloud HSM / KMS", d: "Single-tenant HSMs or multi-tenant key services run by a cloud provider." },
+    { k: "HSM", d: "Tamper-resistant device that makes and uses keys; the private key never leaves it.", s: "what-an-hsm-is-and-how-it-differs-from-a-tpm-or-smart-card" },
+    { k: "TPM / smart card", d: "A chip bound to one device, or one person's token; smaller jobs than an HSM.", s: "what-an-hsm-is-and-how-it-differs-from-a-tpm-or-smart-card", f: ["hsm-tpm-smart-card-and-software-key-file-compared"] },
+    { k: "Key ceremony", d: "Scripted, witnessed and recorded creation of a root or other high-value key.", s: "protecting-ca-keys-offline-roots-and-key-ceremonies" },
+    { k: "M of N quorum", d: "Several key holders must act together; no single person can use the key.", s: "backup-quorum-high-availability-and-the-cloud" },
+    { k: "FIPS 140-3 / CC", d: "Public CA keys sit in FIPS 140-3 Level 3 or Common Criteria EAL4+ hardware.", s: "fips-140-3-common-criteria-and-the-ca-b-forum-rules" },
+    { k: "PKCS#11 / KSP / KMIP", d: "How software uses keys by handle without ever seeing them.", s: "how-applications-use-an-hsm" },
+    { k: "Backup vs HA", d: "Clusters keep keys online; wrapped backups bring them back after a loss.", s: "backup-quorum-high-availability-and-the-cloud", f: ["high-availability-and-backup-are-different-things"] },
+    { k: "Cloud HSM / KMS", d: "Single-tenant HSMs or multi-tenant key services run by a cloud provider.", s: "backup-quorum-high-availability-and-the-cloud", f: ["cloud-kms-cloud-hsm-and-on-premises-compared"] },
   ] },
   { name: "Java crypto", page: "CS 10", leaves: [
-    { k: "JCA / JCE", d: "Java's crypto framework: apps ask for a service, providers do the work." },
-    { k: "Providers", d: "SunJCE, SunPKCS11, Bouncy Castle: asked in order, first match wins." },
-    { k: "Engine classes", d: "Cipher, Signature, MessageDigest, KeyStore: one class per kind of job." },
-    { k: "PKCS12 keystore", d: "Default keystore type since JDK 9; JKS is the old format." },
-    { k: "cacerts", d: "Java's own truststore, separate from the operating system's." },
-    { k: "keytool", d: "Make a CSR, import the CA reply under the same alias, then reload the app." },
+    { k: "JCA / JCE", d: "Java's crypto framework: apps ask for a service, providers do the work.", s: "jca-and-jce-where-the-names-come-from" },
+    { k: "Providers", d: "SunJCE, SunPKCS11, Bouncy Castle: asked in order, first match wins.", s: "how-the-framework-is-organised-animated" },
+    { k: "Engine classes", d: "Cipher, Signature, MessageDigest, KeyStore: one class per kind of job.", s: "how-the-framework-is-organised-animated", f: ["engine-classes-the-verbs"] },
+    { k: "PKCS12 keystore", d: "Default keystore type since JDK 9; JKS is the old format.", s: "keystores-and-truststores-animated" },
+    { k: "cacerts", d: "Java's own truststore, separate from the operating system's.", s: "keystores-and-truststores-animated", f: ["keytool-the-swiss-army-utility", "technical-detail-cacerts"] },
+    { k: "keytool", d: "Make a CSR, import the CA reply under the same alias, then reload the app.", s: "renewing-a-certificate-in-a-java-keystore-animated" },
   ] },
   { name: "Lifecycle", page: "CS 11", leaves: [
-    { k: "Discover", d: "Scan networks, CAs, load balancers and keystores to find every cert." },
-    { k: "CSR → issue", d: "Make a key + CSR, get approval and validation, CA signs." },
-    { k: "Deploy", d: "Install cert + chain everywhere it's used, then verify." },
-    { k: "Monitor", d: "Track owner, location and expiry; alert before it lapses." },
-    { k: "Renew / revoke", d: "Replace before expiry; revoke if compromised or retired." },
-    { k: "200→100→47 days", d: "Public TLS max lifetime: Mar 2026, Mar 2027, Mar 2029." },
+    { k: "Discover", d: "Scan networks, CAs, load balancers and keystores to find every cert.", s: "the-loop-click-any-stage" },
+    { k: "CSR → issue", d: "Make a key + CSR, get approval and validation, CA signs.", s: "the-loop-click-any-stage" },
+    { k: "Deploy", d: "Install cert + chain everywhere it's used, then verify.", s: "the-loop-click-any-stage" },
+    { k: "Monitor", d: "Track owner, location and expiry; alert before it lapses.", s: "the-loop-click-any-stage" },
+    { k: "Renew / revoke", d: "Replace before expiry; revoke if compromised or retired.", s: "the-loop-click-any-stage" },
+    { k: "200→100→47 days", d: "Public TLS max lifetime: Mar 2026, Mar 2027, Mar 2029.", s: "public-tls-lifetimes-are-shrinking-ca-b-forum-ballot-sc-081v3" },
   ] },
   { name: "Revocation", page: "CS 12", leaves: [
-    { k: "CRL", d: "Signed list of revoked serials, downloaded and cached." },
-    { k: "Delta CRL", d: "Small CRL with only recent changes (ADCS)." },
-    { k: "OCSP", d: "Real-time status query for one cert; privacy and load downsides." },
-    { k: "Stapling", d: "Server attaches a CA-signed OCSP answer to the handshake." },
-    { k: "LE OCSP off 2025", d: "Let's Encrypt shut OCSP on 6 Aug 2025; CRLs only." },
-    { k: "CRLSets / CRLite", d: "Chrome and Firefox push revocation data to browsers." },
+    { k: "CRL", d: "Signed list of revoked serials, downloaded and cached.", s: "pick-a-method-and-watch-it" },
+    { k: "Delta CRL", d: "Small CRL with only recent changes (ADCS).", s: "pick-a-method-and-watch-it" },
+    { k: "OCSP", d: "Real-time status query for one cert; privacy and load downsides.", s: "pick-a-method-and-watch-it" },
+    { k: "Stapling", d: "Server attaches a CA-signed OCSP answer to the handshake.", s: "pick-a-method-and-watch-it" },
+    { k: "LE OCSP off 2025", d: "Let's Encrypt shut OCSP on 6 Aug 2025; CRLs only.", s: "where-the-public-web-is-heading", f: ["details"] },
+    { k: "CRLSets / CRLite", d: "Chrome and Firefox push revocation data to browsers.", s: "where-the-public-web-is-heading", f: ["details"] },
   ] },
   { name: "Automation & ACME", page: "CS 13", leaves: [
-    { k: "ACME", d: "Open protocol (RFC 8555) for automatic issuance and renewal." },
-    { k: "EAB / ARI", d: "Ties ACME to a paid account / tells the client when to renew." },
-    { k: "CLM platforms", d: "Venafi (now Palo Alto Networks), Keyfactor, AppViewX, DigiCert TLM, Sectigo SCM…" },
-    { k: "Front-end TLS", d: "Load balancer side facing clients: holds cert, key and chain." },
-    { k: "Back-end TLS", d: "Load balancer side facing pool members: re-encrypts to servers." },
-    { k: "Offload / bridging", d: "Decrypt at the load balancer only, or decrypt and re-encrypt." },
+    { k: "ACME", d: "Open protocol (RFC 8555) for automatic issuance and renewal.", s: "acme-automatic-issuance-animated" },
+    { k: "EAB / ARI", d: "Ties ACME to an existing CA account / tells the client when to renew.", s: "acme-automatic-issuance-animated", f: ["enterprise-detail"] },
+    { k: "CLM platforms", d: "Venafi (now Palo Alto Networks), Keyfactor, AppViewX, DigiCert TLM, Sectigo SCM…", s: "clm-platforms-neutral-overview" },
+    { k: "Vendor-hosted names", d: "Issue from your own CA and hand over the cert, or let the vendor's CA issue.", s: "worked-example-a-vendor-hosts-your-subdomain" },
+    { k: "Front-end TLS", d: "Load balancer side facing clients: holds cert, key and chain.", s: "load-balancers-and-certificates-animated" },
+    { k: "Back-end TLS", d: "Load balancer side facing pool members: re-encrypts to servers.", s: "load-balancers-and-certificates-animated" },
+    { k: "Offload / bridging", d: "Decrypt at the load balancer only, or decrypt and re-encrypt.", s: "load-balancers-and-certificates-animated" },
   ] },
   { name: "EJBCA", page: "CS 14", leaves: [
-    { k: "CA / RA / VA", d: "Sign certificates, check requesters, answer OCSP and CRLs." },
-    { k: "Two profiles", d: "End entity profile = who may ask; certificate profile = what they get." },
-    { k: "Community vs Enterprise", d: "Community for learning and testing; Enterprise for production." },
-    { k: "Many front doors", d: "ACME, EST, SCEP, CMP and REST feed one issuing pipeline." },
-    { k: "HSM keys", d: "CA keys in PKCS#11 HSMs, never in plain files." },
-    { k: "SignServer", d: "The sibling product that signs code, documents and timestamps." },
+    { k: "CA / RA / VA", d: "Sign certificates, check requesters, answer OCSP and CRLs.", s: "the-pieces-ca-ra-and-va-animated" },
+    { k: "Two profiles", d: "End entity profile = who may ask; certificate profile = what they get.", s: "the-pieces-ca-ra-and-va-animated", f: ["profiles-the-two-recipes"] },
+    { k: "Community vs Enterprise", d: "Community for learning and testing; Enterprise for production.", s: "editions-community-and-enterprise-animated" },
+    { k: "Many front doors", d: "ACME, EST, SCEP, CMP and REST feed one issuing pipeline.", s: "enrolment-protocols-animated" },
+    { k: "HSM keys", d: "CA keys in PKCS#11 HSMs, never in plain files.", s: "keys-and-hsms" },
+    { k: "SignServer", d: "The sibling product that signs code, documents and timestamps.", s: "signserver-the-signing-sibling" },
   ] },
   { name: "X9 Financial PKI", page: "CS 15", leaves: [
-    { k: "ASC X9 policy", d: "Financial-industry standards body writes the Certificate Policy." },
-    { k: "DigiCert-operated", d: "DigiCert runs it and is currently the only issuer." },
-    { k: "X9 root + ICA", d: "Separate roots you must install in every trust store." },
-    { k: "Server + client auth", d: "Built for mTLS, APIs, MQ and file transfer between firms." },
-    { k: "1–3 yr, no wildcard", d: "Not bound by browser lifetimes; FQDNs and IPs only." },
-    { k: "Message queues / FTPS", d: "Financial links such as MQ and FTPS can require X9 certs." },
+    { k: "ASC X9 policy", d: "Financial-industry standards body writes the Certificate Policy.", s: "in-plain-english", f: ["who-runs-it-and-what-it-s-used-for"] },
+    { k: "DigiCert-operated", d: "DigiCert runs it and is currently the only issuer.", s: "in-plain-english", f: ["who-runs-it-and-what-it-s-used-for"] },
+    { k: "X9 root + ICA", d: "Separate roots you must install in every trust store.", s: "why-a-separate-pki-two-trust-worlds-animated" },
+    { k: "Server + client auth", d: "Built for mTLS, APIs, MQ and file transfer between firms.", s: "hierarchy-and-policy-differences", f: ["side-by-side-table-and-a-real-world-driver"] },
+    { k: "1–3 yr, no wildcard", d: "Not bound by browser lifetimes; FQDNs and IPs only.", s: "hierarchy-and-policy-differences", f: ["side-by-side-table-and-a-real-world-driver"] },
+    { k: "Message queues / FTPS", d: "Financial links such as MQ and FTPS can require X9 certs.", s: "in-plain-english", f: ["who-runs-it-and-what-it-s-used-for"] },
   ] },
   { name: "SSH keys & certs", page: "CS 16", leaves: [
-    { k: "authorized_keys", d: "Server file of public keys allowed to log in." },
-    { k: "known_hosts", d: "Client file of server host keys already trusted." },
-    { k: "SSH CA", d: "Signs user/host keys so servers trust one CA key instead." },
-    { k: "Short-lived certs", d: "Certs that expire in hours; access disappears by itself." },
-    { k: "Key sprawl", d: "Untracked keys that never expire; discover and rotate them." },
-    { k: "Ed25519", d: "Modern default SSH key type." },
+    { k: "authorized_keys", d: "Server file of public keys allowed to log in.", s: "files-to-know", f: ["file-table"] },
+    { k: "known_hosts", d: "Client file of server host keys already trusted.", s: "files-to-know", f: ["file-table"] },
+    { k: "SSH CA", d: "Signs user/host keys so servers trust one CA key instead.", s: "animated-login" },
+    { k: "Short-lived certs", d: "Certs that expire in hours; access disappears by itself.", s: "animated-login" },
+    { k: "Key sprawl", d: "Untracked keys that never expire; discover and rotate them.", s: "key-sprawl-why-it-matters" },
+    { k: "Trust on first use", d: "First connection: you accept the host key, and it is stored in known_hosts.", s: "animated-login" },
   ] },
   { name: "SSH lifecycle", page: "CS 17", leaves: [
-    { k: "Generate → retire", d: "Generate, distribute, use, rotate, revoke, retire." },
-    { k: "Orphaned keys", d: "Keys still trusted after their owner is gone." },
-    { k: "Rotate with overlap", d: "Add new key, switch callers, remove old key everywhere." },
-    { k: "KRL", d: "OpenSSH revocation file pushed to servers." },
-    { k: "Bastion / ProxyJump", d: "One controlled front door; no keys copied onto it." },
-    { k: "ML-KEM kex default", d: "OpenSSH 10.0+ uses hybrid post-quantum key exchange." },
+    { k: "Generate → retire", d: "Generate, distribute, use, rotate, revoke, retire.", s: "the-ssh-key-lifecycle" },
+    { k: "Orphaned keys", d: "Keys still trusted after their owner is gone.", s: "key-sprawl-and-orphaned-keys" },
+    { k: "Rotate with overlap", d: "Add new key, switch callers, remove old key everywhere.", s: "rotation-revocation-and-ssh-certificates" },
+    { k: "KRL", d: "OpenSSH revocation file pushed to servers.", s: "rotation-revocation-and-ssh-certificates", f: ["how-it-works", "technical-detail"] },
+    { k: "Ed25519", d: "Modern default SSH key type.", s: "key-types-ed25519-ecdsa-rsa-and-hardware-keys" },
+    { k: "Bastion / ProxyJump", d: "One controlled front door; no keys copied onto it.", s: "bastions-and-access-paths" },
+    { k: "ML-KEM kex default", d: "OpenSSH 10.0+ defaults to the hybrid mlkem768x25519-sha256 key exchange.", s: "post-quantum-ssh" },
   ] },
   { name: "PQC & MTC", page: "CS 18", leaves: [
-    { k: "ML-KEM", d: "Post-quantum key exchange standard (FIPS 203)." },
-    { k: "ML-DSA", d: "Post-quantum signature standard (FIPS 204)." },
-    { k: "SLH-DSA", d: "Hash-based post-quantum signatures (FIPS 205)." },
-    { k: "X25519MLKEM768", d: "Hybrid key exchange already on by default in browsers." },
-    { k: "Harvest now, decrypt later", d: "Record traffic today, decrypt with a future quantum computer." },
-    { k: "Merkle Tree Certs", d: "IETF draft keeping PQ certs small; Chrome targets 2027." },
-    { k: "Turducken certs", d: "Draft: a post-quantum-issued certificate tucked inside an ordinary one." },
+    { k: "ML-KEM", d: "Post-quantum key exchange standard (FIPS 203).", s: "the-nist-post-quantum-standards", f: ["status-table-fips-203-to-207"] },
+    { k: "ML-DSA", d: "Post-quantum signature standard (FIPS 204).", s: "the-nist-post-quantum-standards", f: ["status-table-fips-203-to-207"] },
+    { k: "SLH-DSA", d: "Hash-based post-quantum signatures (FIPS 205).", s: "the-nist-post-quantum-standards", f: ["status-table-fips-203-to-207"] },
+    { k: "X25519MLKEM768", d: "Hybrid key exchange already on by default in browsers.", s: "hybrid-key-exchange-already-on-in-your-browser" },
+    { k: "Harvest now, decrypt later", d: "Record traffic today, decrypt with a future quantum computer.", s: "harvest-now-decrypt-later" },
+    { k: "Merkle Tree Certs", d: "IETF draft keeping PQ certs small; Chrome targets 2027.", s: "merkle-tree-certificates-mtc" },
+    { k: "Turducken certs", d: "Draft: a post-quantum-issued certificate tucked inside an ordinary one.", s: "embedded-alternate-issuer-certificates-turducken" },
   ] },
   { name: "Crypto agility", page: "CS 19", leaves: [
-    { k: "Agility", d: "Swap algorithms by configuration, not code rewrites." },
-    { k: "CBOM", d: "Machine-readable inventory of crypto assets." },
-    { k: "Discovery tools", d: "Scanners, CT/CA exports, SSH scans, code scans, KMS APIs." },
-    { k: "Mosca x + y > z", d: "Secrecy time + migration time > time to quantum = at risk." },
-    { k: "47-day schedule", d: "200 d (2026), 100 d (2027), 47 d (2029) forces automation." },
-    { k: "Phased PQC playbook", d: "Govern, discover, prioritize, automate, hybrid, pilot, migrate." },
+    { k: "Agility", d: "Swap algorithms by configuration, not code rewrites.", s: "what-crypto-agility-means" },
+    { k: "CBOM", d: "Machine-readable inventory of crypto assets.", s: "building-a-cryptographic-inventory-cbom" },
+    { k: "Discovery tools", d: "Scanners, CT/CA exports, SSH scans, code scans, KMS APIs.", s: "building-a-cryptographic-inventory-cbom", f: ["how-it-works", "discovery-tool-categories"] },
+    { k: "Mosca x + y > z", d: "Secrecy time + migration time > time to quantum = at risk.", s: "prioritizing-mosca-s-theorem" },
+    { k: "47-day schedule", d: "200 d (2026), 100 d (2027), 47 d (2029) forces automation.", s: "the-road-to-47-days" },
+    { k: "Phased PQC playbook", d: "Govern, discover, prioritize, automate, hybrid, pilot, migrate.", s: "a-phased-pqc-playbook" },
   ] },
   { name: "Acronym glossary", page: "CS 20", leaves: [
-    { k: "100+ acronyms", d: "Every acronym used across the set, A to Z." },
+    { k: "100+ acronyms", d: "The main acronyms used across the set, A to Z." },
     { k: "Search & filter", d: "Search text, pick a letter or a category." },
     { k: "Expansion + meaning", d: "What it stands for and what it means in one line." },
     { k: "Lesson links", d: "Each entry links to the lesson that explains it." },
@@ -196,165 +207,375 @@ export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
   ] },
 ];
 
-const W = 2400, H = 2900, CX = 1200, CY = 1450, RX = 500, RY = 1450;
-const RIGHT = 10;
-function layout(i: number) {
-  const right = i < RIGHT;
-  const k = right ? i : i - RIGHT;
-  const n = right ? RIGHT : BRANCHES.length - RIGHT;
-  const gap = 285;
-  const ey = CY + (k - (n - 1) / 2) * gap;
-  const dy = (ey - CY) / RY;
-  const ex = CX + (right ? 1 : -1) * RX * Math.sqrt(Math.max(0.05, 1 - dy * dy));
-  return { ex, ey, dir: right ? 1 : -1 };
+/** Link to the part of lesson i + 1 that explains a keyword: its section, with the fold opened when it sits inside one. */
+export const leafHref = (i: number, l: Leaf) => `#/lesson/${i + 1}` + (l.s ? `?s=${l.s}` + (l.f && l.f.length ? `&f=${l.f.join(",")}` : "") : "");
+
+/* ---------------- geometry: one coordinate system for all three zoom steps ----------------
+   The centre connects to the eight study stages (STAGES in shell/registry.ts, the one place that groups lessons).
+   Stages 1-4 run down the right side and stages 5-8 run up the left side, so the numbers read clockwise from the
+   top right. Each stage block lists its lessons in study order, coloured by the lesson's level.
+
+   Opening a stage does not swap to another drawing. The camera (the SVG viewBox) glides to that stage while its
+   lessons spread apart and their keywords fan out. Opening a lesson moves the camera again while that lesson's
+   keywords spread and their one-line meanings fade in. Every step is the same picture in motion, so nothing jumps
+   or flips sides. The drawing is sized once to the room the window has below the controls, and every camera uses that
+   same shape, so the drawing never changes size on the page while it moves. */
+const W = 2400, CX = 1200, TOP = 60, BW = 700, PILL_H = 108, L_H = 78, L_STEP = 96, L_GAP = 26, B_GAP = 64, RIGHT_N = 4;
+// KS / KS_F: keyword spacing in the stage view / the lesson view. KW / DW: room kept for a keyword / a meaning.
+const KS = 44, KS_F = 112, ROW_PAD = 44, KGAP = 120, KW = 470, DW = 900, CAM_W = 1900;
+const blockH = (n: number) => PILL_H + L_GAP + (n - 1) * L_STEP + L_H;
+type Block = { s: number; x: number; y: number; h: number; dir: 1 | -1 };
+function layoutAll(): { list: Block[]; H: number; CY: number } {
+  const right = STAGES.slice(0, RIGHT_N).map((_, k) => k);
+  const left = STAGES.slice(RIGHT_N).map((_, k) => STAGES.length - 1 - k);
+  const colH = (ids: number[]) => ids.reduce((a, s) => a + blockH(STAGES[s].lessons.length), 0) + Math.max(0, ids.length - 1) * B_GAP;
+  const hMax = Math.max(colH(right), colH(left));
+  const place = (ids: number[], x: number, dir: 1 | -1): Block[] => {
+    let y = TOP + (hMax - colH(ids)) / 2;
+    return ids.map(s => { const h = blockH(STAGES[s].lessons.length); const b: Block = { s, x, y, h, dir }; y += h + B_GAP; return b; });
+  };
+  const list = [...place(right, CX + 370, 1), ...place(left, CX - 370 - BW, -1)].sort((a, b) => a.s - b.s);
+  return { list, H: TOP + hMax + 60, CY: TOP + hMax / 2 };
 }
-const ease = (x: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+const MAP = layoutAll();
+const MAP_ASPECT = W / MAP.H;
+const stageIndexOf = (i: number) => STAGES.findIndex(st => st.lessons.includes(i + 1));
+const leavesOf = (n: number) => BRANCHES[n - 1].leaves;
+const rowH = (n: number) => Math.max(L_STEP, leavesOf(n).length * KS + ROW_PAD);
+/** Top of lesson j's pill in block b when the stage is `o` open (0 = as on the full map, 1 = spread out with room for keywords). */
+function pillY(b: Block, j: number, o: number): number {
+  const ls = STAGES[b.s].lessons;
+  const closed = b.y + PILL_H + L_GAP + j * L_STEP;
+  let top = b.y + PILL_H + L_GAP;
+  for (let i = 0; i < j; i++) top += rowH(ls[i]);
+  const open = top + (rowH(ls[j]) - L_H) / 2;
+  return closed + (open - closed) * o;
+}
+type Box = [number, number, number, number];
+/** The smallest camera of shape `asp` (width / height) that shows the given area, never closer than `minW` wide. */
+function fit(x0: number, y0: number, x1: number, y1: number, asp: number, minW = CAM_W): Box {
+  const w = Math.max(minW, x1 - x0, (y1 - y0) * asp), h = w / asp;
+  return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
+}
+const fullBox = (asp: number): Box => fit(0, 0, W, MAP.H, asp, 0);
+function stageBox(b: Block, asp: number): Box {
+  const bottom = b.y + PILL_H + L_GAP + STAGES[b.s].lessons.reduce((a, n) => a + rowH(n), 0);
+  return b.dir > 0 ? fit(b.x - 110, b.y - 70, b.x + BW + KGAP + KW + 60, bottom + 70, asp) : fit(b.x - KGAP - KW - 60, b.y - 70, b.x + BW + 110, bottom + 70, asp);
+}
+function lessonBox(b: Block, j: number, asp: number): Box {
+  const n = STAGES[b.s].lessons[j];
+  const cy = pillY(b, j, 1) + L_H / 2, half = ((leavesOf(n).length - 1) / 2) * KS_F + 90;
+  return b.dir > 0 ? fit(b.x - 60, cy - half, b.x + BW + KGAP + DW + 60, cy + half, asp) : fit(b.x - KGAP - DW - 60, cy - half, b.x + BW + 60, cy + half, asp);
+}
+const mix = (p: Box, q: Box, k: number): Box => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k, p[3] + (q[3] - p[3]) * k];
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const remap = (x: number, lo: number, hi: number) => clamp01((x - lo) / (hi - lo));
+const smooth = (x: number) => { const k = clamp01(x); return k * k * (3 - 2 * k); };
+const ease = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);                                                  // ease-out: the first growth
+const easeIO = (x: number) => { const k = clamp01(x); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };  // ease-in-out: camera moves
+const onKey = (fn: () => void) => (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); fn(); } };
+
+// The view the reader was in when they last used the map, and when the browser last went back or forward. Following a
+// keyword link and pressing Back returns to that view; opening the map from the menu always starts at the full map.
+let LEFT_AT: { stage: number; lesson: number | null } | null = null;
+let poppedAt = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { poppedAt = Date.now(); });
 
 export default function MindMap() {
   const t = useGrokTheme();
   const nav = useNav();
-  const cat = t.dataviz.categorical;
-  const [g, setG] = useState(0);
-  const [run, setRun] = useState(0);
-  const [focus, setFocus] = useState<number | null>(null);
-  const [z, setZ] = useState(0);
-  const [fg, setFg] = useState(0);
-  const target = useRef<number | null>(null);
+  const back = useRef(LEFT_AT && Date.now() - poppedAt < 1500 ? LEFT_AT : null).current;
+  const [g, setG] = useState(back ? 1 : 0);  // growth of the full map on first paint
+  // Where the camera is. `a` is how far a stage is open and `b` how far a lesson is open, both as plain 0..1 time;
+  // each moving part applies its own easing to them when it is drawn.
+  const view = useRef({ stage: back ? back.stage : null as number | null, lesson: back ? back.lesson : null as number | null, a: back ? 1 : 0, b: back && back.lesson !== null ? 1 : 0 });
+  // Where the current move is heading. The "Zoom to" box shows this, not the half-way state of the camera.
+  const dest = useRef(back ? (back.lesson !== null ? `l:${back.lesson}` : `s:${back.stage}`) : "all");
+  const [, repaint] = useState(0);
+  const token = useRef(0);                  // a newer move cancels the one in flight
+  const growRaf = useRef(0);
+  const still = useRef(false);              // the reader asked the system for reduced motion: jump, do not animate
   const top = useRef<HTMLDivElement>(null);
-  // The zoomed view replaces the map at the top of the page, so bring the top back into view:
-  // a reader who scrolled down to click a lower branch would otherwise be left looking below it.
-  const toTop = () => top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  const frame = useRef<SVGSVGElement>(null);
+  // Size of the drawing on the page: as wide as the column, and as tall as the window allows below the controls (never
+  // taller than the full map needs at that width, and never so short that the full map's lesson names become unreadable).
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const measure = () => {
+      const el = top.current, svg = frame.current;
+      if (!el || !svg) return;
+      const sc = el.closest<HTMLElement>(".main, .drawer-body");
+      const area = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+      const w = svg.getBoundingClientRect().width;
+      if (w < 10) return;
+      const above = svg.getBoundingClientRect().top - el.getBoundingClientRect().top;   // controls, legend and caption
+      const areaH = area.bottom - area.top;
+      const room = areaH - 16 - above - 12;
+      // Aim for 700 px so the full map's lesson names stay readable, but never more than the scrolling area itself.
+      const h = Math.round(Math.min(w / MAP_ASPECT, Math.max(Math.min(700, areaH - 8), room)));
+      setBox(b => (b && Math.abs(b.w - w) < 1 && b.h === h ? b : { w, h }));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  const asp = box ? box.w / box.h : MAP_ASPECT;
 
   useEffect(() => {
-    let raf = 0; const s = performance.now();
-    const tick = (n: number) => { const v = Math.min(1, Math.max(0, n - s) / 3200); setG(v); if (v < 1) raf = requestAnimationFrame(tick); };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [run]);
-
-  const animate = (to: number, done?: () => void) => {
-    const from = z; const s = performance.now();
-    const tick = (n: number) => { const v = Math.min(1, Math.max(0, n - s) / 650); setZ(from + (to - from) * ease(v)); if (v < 1) requestAnimationFrame(tick); else if (done) done(); };
-    requestAnimationFrame(tick);
-  };
-  const open = (i: number) => {
-    target.current = i; setFocus(null); setFg(0); toTop();
-    animate(1, () => {
-      setFocus(i); requestAnimationFrame(toTop);
+    still.current = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still.current || back) setG(1);
+    else {
       const s = performance.now();
-      const tick = (n: number) => { const v = Math.min(1, Math.max(0, n - s) / 900); setFg(v); if (v < 1) requestAnimationFrame(tick); };
-      requestAnimationFrame(tick);
-    });
+      const tick = (n: number) => { const p = Math.min(1, Math.max(0, n - s) / 2600); setG(p); if (p < 1) growRaf.current = requestAnimationFrame(tick); };
+      growRaf.current = requestAnimationFrame(tick);
+    }
+    return () => { cancelAnimationFrame(growRaf.current); token.current++; };
+  }, []);
+
+  // Move `a` or `b` toward a target at a steady pace. Resolves false when a newer move took over.
+  const tween = (key: "a" | "b", to: number, ms: number, my: number) => new Promise<boolean>(resolve => {
+    const from = view.current[key];
+    const dur = still.current ? 0 : ms * Math.abs(to - from);
+    if (dur <= 0) { view.current[key] = to; repaint(x => x + 1); resolve(token.current === my); return; }
+    const s = performance.now();
+    const tick = (n: number) => {
+      if (token.current !== my) { resolve(false); return; }
+      const p = Math.min(1, Math.max(0, n - s) / dur);
+      view.current[key] = from + (to - from) * p;
+      repaint(x => x + 1);
+      if (p < 1) requestAnimationFrame(tick); else resolve(true);
+    };
+    requestAnimationFrame(tick);
+  });
+
+  // Scroll the page so the whole drawing is in view, but only when it is not already. On a tall window the controls go
+  // to the top of the scrolling area with the drawing below them. On a short window the two do not fit together, so the
+  // drawing itself goes to the top; the stage name inside the drawing then serves as the way back.
+  const glide = (my: number) => new Promise<void>(resolve => {
+    const el = top.current, r = frame.current?.getBoundingClientRect();
+    const sc = el?.closest<HTMLElement>(".main, .drawer-body") || (document.scrollingElement as HTMLElement | null);
+    if (!el || !r || !sc) { resolve(); return; }
+    const box = sc === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : sc.getBoundingClientRect();
+    if (r.top >= box.top && r.bottom <= box.bottom + 4) { resolve(); return; }
+    const from = sc.scrollTop;
+    const elTop = el.getBoundingClientRect().top;
+    const together = r.bottom - elTop + 16 <= box.bottom - box.top + 4;
+    const to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, from + (together ? elTop - 16 : r.top - 4) - box.top));
+    if (still.current || Math.abs(to - from) < 1) { sc.scrollTop = to; resolve(); return; }
+    const s0 = performance.now();
+    const tick = (n: number) => {
+      if (token.current !== my) { resolve(); return; }
+      const p = Math.min(1, Math.max(0, n - s0) / 600);
+      sc.scrollTop = from + (to - from) * easeIO(p);
+      if (p < 1) requestAnimationFrame(tick); else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+
+  // Go to the full map (null, null), a stage (s, null) or a lesson (s, i). Closes whatever is open that is not on the way.
+  const goTo = async (ts: number | null, tl: number | null) => {
+    const my = ++token.current;
+    const v = view.current;
+    dest.current = tl !== null ? `l:${tl}` : ts !== null ? `s:${ts}` : "all";
+    // Keyboard focus: a move started from inside the drawing or from a Back button removes the thing that had focus,
+    // so remember where the reader came from and put focus on the matching thing in the new view when the move ends.
+    const ae = document.activeElement;
+    const keep = !!ae && (!!frame.current?.contains(ae) || (!!top.current?.contains(ae) && ae.tagName === "BUTTON"));
+    const cameFrom = { stage: v.stage, lesson: v.lesson };
+    const settle = () => {
+      LEFT_AT = v.stage !== null ? { stage: v.stage, lesson: v.lesson } : null;
+      repaint(x => x + 1);
+      if (!keep) return;
+      requestAnimationFrame(() => {
+        if (token.current !== my) return;
+        const want = v.lesson !== null ? `[data-lesson="${v.lesson}"]`
+          : v.stage !== null ? `[data-lesson="${cameFrom.lesson !== null ? cameFrom.lesson : STAGES[v.stage].lessons[0] - 1}"]`
+            : cameFrom.stage !== null ? `[data-stage="${cameFrom.stage}"]` : "";
+        const el = want ? frame.current?.querySelector<SVGGElement>(want) : null;
+        if (el) el.focus({ preventScroll: true });
+      });
+    };
+    // If part of the drawing is off screen, bring it into view on the same clock and easing as the camera, so it reads
+    // as one motion. Once it is in view the page does not scroll again.
+    void glide(my);
+    if (ts === null && v.lesson !== null) {
+      // From a lesson straight back to the full map: one move, not two.
+      const done = await Promise.all([tween("b", 0, 800, my), tween("a", 0, 800, my)]);
+      if (!done.every(Boolean)) return;
+      v.lesson = null; v.stage = null; settle();
+      return;
+    }
+    if (v.lesson !== null && v.lesson !== tl) { if (!(await tween("b", 0, 600, my))) return; v.lesson = null; }
+    if (v.stage !== null && v.stage !== ts) { if (!(await tween("a", 0, 750, my))) return; v.stage = null; }
+    if (ts !== null) { v.stage = ts; if (!(await tween("a", 1, 850, my))) return; }
+    if (tl !== null) { v.lesson = tl; if (!(await tween("b", 1, 700, my))) return; }
+    settle();
   };
-  const back = () => { setFocus(null); toTop(); animate(0, () => { target.current = null; }); };
+  const openLesson = (i: number) => { const s = stageIndexOf(i); if (s >= 0) void goTo(s, i); };
 
-  const ti = target.current;
-  let vb = `0 0 ${W} ${H}`;
-  if (ti !== null) {
-    const { ex, ey, dir } = layout(ti);
-    const bx = dir > 0 ? ex - 200 : ex - 620; const by = ey - 260; const bw = 820, bh = 520;
-    const x = 0 + (bx - 0) * z, y = 0 + (by - 0) * z, w = W + (bw - W) * z, h = H + (bh - H) * z;
-    vb = `${x} ${y} ${w} ${h}`;
+  const v = view.current;
+  const open = v.stage !== null ? MAP.list[v.stage] : null;
+  const jOpen = v.stage !== null && v.lesson !== null ? STAGES[v.stage].lessons.indexOf(v.lesson + 1) : -1;
+  let cam: Box = fullBox(asp);
+  if (open) {
+    cam = mix(cam, stageBox(open, asp), easeIO(v.a));
+    if (jOpen >= 0) cam = mix(cam, lessonBox(open, jOpen, asp), easeIO(v.b));
   }
+  const others = v.stage === null ? 1 : 1 - smooth(remap(v.a, 0, 0.45));   // everything that is not the open stage fades early
 
-  const options = [{ value: "all", label: "Full map" }, ...BRANCHES.map((b, i) => ({ value: String(i), label: `${b.name} (${b.page})` }))];
+  const options = [{ value: "all", label: "Full map" }, ...STAGES.flatMap((st, s) => [
+    { value: `s:${s}`, label: `Stage ${st.n} · ${st.name}` },
+    ...st.lessons.map(n => ({ value: `l:${n - 1}`, label: `   ${BRANCHES[n - 1].page} · ${BRANCHES[n - 1].name}` })),
+  ])];
+  const pick = (val: string) => { if (val === "all") void goTo(null, null); else if (val.startsWith("s:")) void goTo(Number(val.slice(2)), null); else openLesson(Number(val.slice(2))); };
+  const lessonLevel = v.lesson !== null ? LESSONS[v.lesson].level : null;
+  const caption = v.lesson !== null
+    ? `${BRANCHES[v.lesson].page} · ${BRANCHES[v.lesson].name}${lessonLevel ? ` (${LEVEL_INFO[lessonLevel].name} level)` : ""}. Click a keyword to open the lesson at the part that explains it, or the lesson name to open it at the top.`
+    : v.stage !== null
+      ? `Stage ${STAGES[v.stage].n} · ${STAGES[v.stage].name}. ${STAGES[v.stage].ask} Click a lesson to see each of its keywords explained.`
+      : "Start at the centre and follow the stage numbers clockwise from the top right. Click a stage to open it.";
+  // The buttons are always there and only hidden when they do not apply, so the row keeps its height and the drawing
+  // below it does not move when a stage or lesson opens.
+  const vis = (on: boolean) => ({ visibility: on ? "visible" : "hidden" } as const);
 
   return (
-    <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole 20-lesson learning set. Click a branch, or pick one from the menu, to zoom in and see each keyword explained. A text outline of every branch is below the map.">
+    <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole learning set. Eight numbered branches, read clockwise from the top right, hold the 19 lessons in study order. Click a branch to see its lessons and their keywords, then click a lesson to see each keyword explained. A text outline of every branch is below the map.">
       <Section>
         <div ref={top} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 8, scrollMarginTop: 16 }}>
-          <div style={{ minWidth: 260 }}>
-            <Select label="Zoom to branch" options={options} value={focus === null ? (ti === null ? "all" : String(ti)) : String(focus)} onChange={v => (v === "all" ? back() : open(Number(v)))} />
+          <div style={{ minWidth: 280 }}>
+            <Select label="Zoom to" options={options} value={dest.current} onChange={pick} />
           </div>
-          {ti !== null && <Button label="Back to full map" variant="quiet" onClick={back} />}
-          {ti !== null && <Button label={`Open ${BRANCHES[ti].page} lesson →`} variant="primary" onClick={() => nav.go(lessonHref(ti))} />}
+          <span style={vis(v.stage !== null)}><Button label="Back to full map" variant="quiet" disabled={v.stage === null} onClick={() => goTo(null, null)} /></span>
+          <span style={vis(v.lesson !== null)}><Button label={`Back to stage ${v.stage !== null ? STAGES[v.stage].n : STAGES.length}`} variant="quiet" disabled={v.lesson === null} onClick={() => goTo(view.current.stage, null)} /></span>
+          <span style={vis(v.lesson !== null)}><Button label={`Open ${v.lesson !== null ? BRANCHES[v.lesson].page : "CS 19"} lesson →`} variant="primary" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i)); }} /></span>
         </div>
+        <div className="lv-legend" style={{ marginBottom: 8 }}><span>Lesson level:</span>{LEVEL_KEYS.map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>
+        {/* The caption keeps a fixed minimum height so the map below it does not move when the wording changes. */}
+        <div style={{ minHeight: 48 }} aria-live="polite"><Text>{caption}</Text></div>
 
-        {focus === null ? (
-          <svg viewBox={vb} width="100%" style={{ display: "block" }}>
-            {BRANCHES.map((b, i) => {
-              const { ex, ey, dir } = layout(i);
-              const col = cat[i % cat.length];
-              const local = ease(g * 1.7 - i * 0.05);
-              const bx = CX + (ex - CX) * local, by = CY + (ey - CY) * local;
-              const c1x = CX + (ex - CX) * 0.35 * local, c1y = CY + (ey - CY) * 0.85 * local;
-              const dim = ti !== null && ti !== i;
-              return (
-                <g key={i} opacity={dim ? 1 - 0.8 * z : 1} style={{ cursor: "pointer" }} onClick={() => open(i)}>
-                  <path d={`M${CX},${CY} Q${c1x},${c1y} ${bx},${by}`} fill="none" stroke={col} strokeWidth={22} strokeLinecap="round" />
-                  {b.leaves.map((l, j) => {
-                    const lp = ease(g * 1.7 - 0.4 - i * 0.05 - j * 0.04);
-                    if (lp <= 0) return null;
-                    const ly = ey + (j - (b.leaves.length - 1) / 2) * 42;
-                    const sx = ex + dir * 150, lx = ex + dir * (150 + 80 * lp);
-                    return (
-                      <g key={j} opacity={lp}>
-                        <path d={`M${sx},${ey} C${sx + dir * 40},${ey} ${lx - dir * 40},${ly} ${lx},${ly}`} fill="none" stroke={col} strokeWidth={4} strokeLinecap="round" />
-                        <text x={lx + dir * 10} y={ly + 9} textAnchor={dir > 0 ? "start" : "end"} fill={t.text.primary} fontSize={28} fontFamily={t.font.family}>{l.k}</text>
-                      </g>
-                    );
-                  })}
-                  {local > 0.2 && (
-                    <g opacity={local}>
-                      <rect x={ex - 150} y={ey - 34} width={300} height={68} rx={34} fill={col} />
-                      <text x={ex} y={ey + 2} textAnchor="middle" fill={t.text.onColor} fontSize={27} fontWeight={600} fontFamily={t.font.family}>{b.name}</text>
-                      <text x={ex} y={ey + 25} textAnchor="middle" fill={t.text.onColor} fontSize={18} fontFamily={t.font.family}>{b.page}</text>
+        <svg ref={frame} viewBox={cam.map(n => n.toFixed(2)).join(" ")} width="100%" style={{ display: "block", height: box ? box.h : undefined }} role="group" aria-label="Mind map: eight study stages around Cryptographic Services">
+          {MAP.list.map(blk => {
+            const st = STAGES[blk.s];
+            const isT = v.stage === blk.s;
+            // A stage takes clicks whenever it can be seen: on the full map, and during the part of a close (or the very
+            // start of an open) when the other stages are still on screen.
+            const closed = v.stage === null || v.a < 0.45;
+            const o = isT ? easeIO(remap(v.a, 0.1, 1)) : 0;     // how far this stage has unfolded
+            const local = ease(g * 1.8 - blk.s * 0.09);
+            const sx = CX + blk.dir * 190, ex = blk.dir > 0 ? blk.x : blk.x + BW, py = blk.y + PILL_H / 2;
+            const bx = sx + (ex - sx) * local, by = MAP.CY + (py - MAP.CY) * local;
+            const shown = clamp01((local - 0.3) / 0.7);
+            // The stem, the lesson indent and the keywords sit on fixed sides of the block, so left-side stages are mirrored
+            // at every zoom step and nothing changes sides.
+            const stemX = blk.dir > 0 ? blk.x + 28 : blk.x + BW - 28;
+            const lx = blk.dir > 0 ? blk.x + 56 : blk.x, lw = BW - 56;
+            const outerX = blk.dir > 0 ? lx + lw : lx;
+            const kx = outerX + blk.dir * KGAP;
+            const anchor = blk.dir > 0 ? "start" : "end";
+            const lastCy = pillY(blk, st.lessons.length - 1, o) + L_H / 2;
+            const head = isT ? 1 - 0.6 * smooth(v.b) : 1;       // the stage name steps back while one of its lessons is open
+            const openStage = () => { void goTo(blk.s, null); };
+            // Inside an open stage its name is the way back: to the stage from a lesson, to the full map from the stage.
+            const headLive = isT && v.a > 0.6;
+            const goBack = () => { void goTo(view.current.lesson !== null ? blk.s : null, null); };
+            return (
+              <g key={st.key} data-stage={blk.s} opacity={isT ? 1 : others} aria-hidden={!isT && others < 0.05 ? true : undefined} style={{ cursor: closed ? "pointer" : "default", pointerEvents: closed || isT ? "auto" : "none" }}
+                {...(closed ? { role: "button", tabIndex: 0, "aria-label": `Stage ${st.n}: ${st.name}. ${st.lessons.length} lessons. Open this stage.`, onClick: openStage, onKeyDown: onKey(openStage) } : {})}>
+                <path d={`M${sx},${MAP.CY} C${sx + blk.dir * 150 * local},${MAP.CY} ${bx - blk.dir * 150 * local},${by} ${bx},${by}`} fill="none" stroke={t.dataviz.other} strokeWidth={22} strokeLinecap="round" opacity={head} />
+                {shown > 0 && (
+                  <g opacity={shown}>
+                    <g opacity={head} {...(headLive ? { style: { cursor: "pointer" }, role: "button", tabIndex: 0, "aria-label": v.lesson !== null ? `Back to stage ${st.n}: ${st.name}` : "Back to the full map", onClick: (e: MouseEvent) => { e.stopPropagation(); goBack(); }, onKeyDown: onKey(goBack) } : {})}>
+                      <path d={`M${stemX},${blk.y + PILL_H} V${lastCy}`} fill="none" stroke={t.dataviz.other} strokeWidth={5} strokeLinecap="round" />
+                      <rect x={blk.x} y={blk.y} width={BW} height={PILL_H} rx={PILL_H / 2} fill={t.bg.elevated} stroke={t.border.strong} strokeWidth={3} />
+                      <circle cx={blk.x + 58} cy={py} r={34} fill={t.fill.primary} />
+                      <text x={blk.x + 58} y={py + 13} textAnchor="middle" fill={t.text.onPrimary} fontSize={38} fontWeight={700} fontFamily={t.font.family}>{st.n}</text>
+                      <text x={blk.x + 112} y={blk.y + 49} fill={t.text.primary} fontSize={38} fontWeight={600} fontFamily={t.font.family}>{st.name}</text>
+                      <text x={blk.x + 112} y={blk.y + 87} fill={t.text.secondary} fontSize={28} fontFamily={t.font.family}>{st.ask}</text>
                     </g>
-                  )}
-                </g>
-              );
-            })}
-            <ellipse cx={CX} cy={CY} rx={190 * (0.6 + 0.4 * ease(g * 3))} ry={100 * (0.6 + 0.4 * ease(g * 3))} fill={t.fill.accent} />
-            <text x={CX} y={CY - 22} textAnchor="middle" fill={t.text.onColor} fontSize={36} fontWeight={600} fontFamily={t.font.family}>Cryptographic</text>
-            <text x={CX} y={CY + 16} textAnchor="middle" fill={t.text.onColor} fontSize={36} fontWeight={600} fontFamily={t.font.family}>Services</text>
-            <text x={CX} y={CY + 50} textAnchor="middle" fill={t.text.onColor} fontSize={19} fontFamily={t.font.family}>PKI · keys · certificates</text>
-          </svg>
-        ) : (
-          <FocusView i={focus} p={fg} onOpen={() => nav.go(lessonHref(focus))} />
-        )}
-        <Text>Reading tip (Buzan style): start at the centre, go clockwise, say each keyword out loud and recall the detail behind it. Click any branch to zoom in, then click its centre pill, any keyword, or “Open lesson” to study it.</Text>
+                    {st.lessons.map((n, j) => {
+                      const i = n - 1;
+                      const lp = ease(g * 2.2 - 0.45 - blk.s * 0.09 - j * 0.06);   // reaches 1 for every lesson by the end of the growth
+                      if (lp <= 0) return null;
+                      const y = pillY(blk, j, o), cy = y + L_H / 2;
+                      const lv = LESSONS[i].level;
+                      const col = lv ? LEVEL_INFO[lv].color : t.fill.accent;
+                      const focus = isT && v.lesson === i;                                     // this is the lesson being opened
+                      const f = focus ? easeIO(v.b) : 0;                                       // how far its keywords have spread
+                      const sib = isT && v.lesson !== null && !focus ? 1 - smooth(remap(v.b, 0, 0.5)) : 1;   // its neighbours fade
+                      const live = isT && v.a > 0.6 && sib > 0.5;                              // clickable once the stage is open
+                      const leaves = BRANCHES[i].leaves;
+                      const act = () => { if (focus && view.current.b > 0.9) nav.go(lessonHref(i)); else void goTo(blk.s, i); };
+                      return (
+                        <g key={n} data-lesson={i} opacity={lp * sib} aria-hidden={sib < 0.05 ? true : undefined} style={{ cursor: live ? "pointer" : undefined, pointerEvents: isT && !live ? "none" : undefined }}
+                          {...(live ? { role: focus ? "link" : "button", tabIndex: 0, "aria-label": focus ? `Open ${BRANCHES[i].page} lesson at the top` : `${BRANCHES[i].page}: ${BRANCHES[i].name}${lv ? `, ${LEVEL_INFO[lv].name} level` : ""}. Show its keywords explained.`, onClick: (e: MouseEvent) => { e.stopPropagation(); act(); }, onKeyDown: onKey(act) } : {})}>
+                          <path d={`M${stemX},${cy} H${blk.dir > 0 ? lx : lx + lw}`} fill="none" stroke={t.dataviz.other} strokeWidth={5} strokeLinecap="round" opacity={head} />
+                          {isT && o > 0 && leaves.map((l, k) => {
+                            const kOp = smooth(remap(v.a, 0.45 + k * 0.02, 0.85 + k * 0.02));
+                            if (kOp <= 0) return null;
+                            const ky = cy + (k - (leaves.length - 1) / 2) * (KS + (KS_F - KS) * f);
+                            // Once the lesson is open, each keyword is its own link to the part of the lesson that explains it.
+                            const kLive = focus && v.b > 0.9;
+                            const openAt = () => nav.go(leafHref(i, l));
+                            return (
+                              <g key={k} opacity={kOp} {...(kLive ? { style: { cursor: "pointer" }, role: "link", tabIndex: 0, "aria-label": `Open ${BRANCHES[i].page} at ${l.k}`, onClick: (e: MouseEvent) => { e.stopPropagation(); openAt(); }, onKeyDown: onKey(openAt) } : {})}>
+                                {kLive && <rect x={blk.dir > 0 ? kx - 34 : kx - DW - 10} y={ky - 42} width={DW + 44} height={84} fill="transparent" />}
+                                <path d={`M${outerX},${cy} C${outerX + blk.dir * 50},${cy} ${kx - blk.dir * 66},${ky} ${kx - blk.dir * 16},${ky}`} fill="none" style={{ stroke: col }} strokeWidth={4 + 2 * f} strokeLinecap="round" />
+                                {f > 0 && <circle cx={kx - blk.dir * 16} cy={ky} r={8 * f} style={{ fill: col }} />}
+                                <text x={kx} y={ky + 10 - 16 * f} textAnchor={anchor} fill={t.text.primary} fontSize={28 + 2 * f} fontWeight={560} fontFamily={t.font.family}>{l.k}</text>
+                                {f > 0 && <text x={kx} y={ky + 30} textAnchor={anchor} fill={t.text.secondary} fontSize={22} fontFamily={t.font.family} opacity={smooth(remap(v.b, 0.4, 0.9))}>{l.d}</text>}
+                              </g>
+                            );
+                          })}
+                          <rect x={lx} y={y} width={lw} height={L_H} rx={L_H / 2} style={{ fill: col }} />
+                          <text x={lx + lw / 2} y={cy + 11} textAnchor="middle" fontSize={32} fontWeight={600} fontFamily={t.font.family} style={{ fill: lv ? "var(--lv-on)" : t.text.onColor }}>{`${BRANCHES[i].page} · ${BRANCHES[i].name}`}</text>
+                          {isT && lv && <text x={lx + lw / 2} y={y + L_H + 32} textAnchor="middle" fill={t.text.secondary} fontSize={23} fontFamily={t.font.family} opacity={smooth(remap(v.a, 0.6, 0.95))}>{`${LEVEL_INFO[lv].name} level`}</text>}
+                          {focus && <text x={lx + lw / 2} y={y + L_H + 64} textAnchor="middle" fill={t.text.accent} fontSize={23} fontWeight={600} fontFamily={t.font.family} opacity={smooth(remap(v.b, 0.5, 1))}>open lesson ›</text>}
+                        </g>
+                      );
+                    })}
+                  </g>
+                )}
+              </g>
+            );
+          })}
+          <g opacity={ease(g * 2 - 0.9) * others} aria-hidden={others < 0.05 ? true : undefined} style={{ cursor: "pointer", pointerEvents: v.stage === null ? "auto" : "none" }} role="link" tabIndex={v.stage === null ? 0 : -1} aria-label="Open the acronym glossary, CS 20" onClick={() => nav.go(lessonHref(GLOSSARY_N - 1))} onKeyDown={onKey(() => nav.go(lessonHref(GLOSSARY_N - 1)))}>
+            <path d={`M${CX},${MAP.CY + 104} V${MAP.CY + 300}`} fill="none" stroke={t.dataviz.other} strokeWidth={4} strokeDasharray="6 14" strokeLinecap="round" />
+            <rect x={CX - 220} y={MAP.CY + 300} width={440} height={76} rx={38} fill={t.bg.elevated} stroke={t.border.strong} strokeWidth={3} />
+            <text x={CX} y={MAP.CY + 349} textAnchor="middle" fill={t.text.primary} fontSize={30} fontWeight={600} fontFamily={t.font.family}>CS 20 · Glossary (a tool)</text>
+          </g>
+          <g opacity={others} aria-hidden={others < 0.05 ? true : undefined} style={{ pointerEvents: "none" }}>
+            <ellipse cx={CX} cy={MAP.CY} rx={200 * (0.6 + 0.4 * ease(g * 3))} ry={104 * (0.6 + 0.4 * ease(g * 3))} fill={t.fill.accent} />
+            <text x={CX} y={MAP.CY - 22} textAnchor="middle" fill={t.text.onColor} fontSize={36} fontWeight={600} fontFamily={t.font.family}>Cryptographic</text>
+            <text x={CX} y={MAP.CY + 16} textAnchor="middle" fill={t.text.onColor} fontSize={36} fontWeight={600} fontFamily={t.font.family}>Services</text>
+            <text x={CX} y={MAP.CY + 50} textAnchor="middle" fill={t.text.onColor} fontSize={19} fontFamily={t.font.family}>PKI · keys · certificates</text>
+          </g>
+        </svg>
+        <Text>Reading tip (Buzan style): for each lesson, say its keywords out loud and recall the detail behind each one before you open it.</Text>
       </Section>
 
-      {BRANCHES.map((b, i) => (
-        <Section key={i} heading={`${b.name} · ${b.page}`} collapsible defaultOpen={false}>
-          <Rows rows={b.leaves.map(l => ({ title: l.k, detail: l.d }))} />
-          <div style={{ marginTop: 8 }}><Button label={`Open ${b.page} lesson →`} variant="quiet" onClick={() => nav.go(lessonHref(i))} /></div>
+      {STAGES.map(st => (
+        <Section key={st.key} heading={`Stage ${st.n} · ${st.name}`} caption={`${st.ask} ${st.blurb}`} collapsible defaultOpen={false}>
+          {st.lessons.map(n => {
+            const b = BRANCHES[n - 1]; const lv = LESSONS[n - 1].level;
+            return (
+              <div key={n} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", ...t.font.heading3, fontWeight: 600, color: t.text.primary }}>
+                  <span>{`${b.page} · ${b.name}`}</span>{lv && <span className="lv-chip" data-level={lv}>{LEVEL_INFO[lv].name}</span>}
+                </div>
+                <Rows rows={b.leaves.map(l => ({ title: l.k, detail: l.d }))} />
+                <div style={{ marginTop: 4, marginBottom: 8 }}><Button label={`Open ${b.page} lesson →`} variant="quiet" onClick={() => nav.go(lessonHref(n - 1))} /></div>
+              </div>
+            );
+          })}
         </Section>
       ))}
+      <Section heading={`${BRANCHES[GLOSSARY_N - 1].name} · ${BRANCHES[GLOSSARY_N - 1].page}`} caption="A reference tool, reached from anywhere; it is not a stage." collapsible defaultOpen={false}>
+        <Rows rows={BRANCHES[GLOSSARY_N - 1].leaves.map(l => ({ title: l.k, detail: l.d }))} />
+        <div style={{ marginTop: 8 }}><Button label={`Open ${BRANCHES[GLOSSARY_N - 1].page} lesson →`} variant="quiet" onClick={() => nav.go(lessonHref(GLOSSARY_N - 1))} /></div>
+      </Section>
       <Section heading="Study pages" collapsible defaultOpen={false}>
         <LinkCards links={PAGE_LINKS.map(p => ({ title: p.title, href: PG + p.id }))} />
       </Section>
     </Page>
-  );
-}
-
-function FocusView({ i, p, onOpen }: { i: number; p: number; onOpen: () => void }) {
-  const t = useGrokTheme();
-  const b = BRANCHES[i];
-  const col = t.dataviz.categorical[i % t.dataviz.categorical.length];
-  // Rows are 125 apart starting at y = 90; the canvas grows so a branch with more than six keywords is not cut off.
-  const FW = 1400, FH = Math.max(820, 180 + (b.leaves.length - 1) * 125), ox = 230, oy = FH / 2;
-  const e = ease(p);
-  return (
-    <svg viewBox={`0 0 ${FW} ${FH}`} width="100%" style={{ display: "block", opacity: 0.3 + 0.7 * e }}>
-      {b.leaves.map((l, j) => {
-        const lp = ease(p * 1.6 - j * 0.1);
-        const ly = 90 + j * 125; const lx = 470;
-        const ex = ox + (lx - ox) * lp, ey = oy + (ly - oy) * lp;
-        return (
-          <g key={j} opacity={lp} style={{ cursor: "pointer" }} onClick={onOpen}>
-            <path d={`M${ox + 150},${oy} C${ox + 250},${oy} ${ex - 120},${ey} ${ex},${ey}`} fill="none" stroke={col} strokeWidth={8} strokeLinecap="round" />
-            <circle cx={ex} cy={ey} r={9} fill={col} />
-            <text x={ex + 24} y={ey - 6} fill={t.text.primary} fontSize={30} fontWeight={600} fontFamily={t.font.family}>{l.k}</text>
-            <text x={ex + 24} y={ey + 30} fill={t.text.secondary} fontSize={23} fontFamily={t.font.family}>{l.d}</text>
-          </g>
-        );
-      })}
-      <g style={{ cursor: "pointer" }} onClick={onOpen} role="link" aria-label={`Open ${b.page} lesson`}>
-      <rect x={ox - 190} y={oy - 60} width={380} height={120} rx={60} fill={col} transform={`translate(${ox} ${oy}) scale(${0.7 + 0.3 * e}) translate(${-ox} ${-oy})`} />
-      <text x={ox} y={oy + 4} textAnchor="middle" fill={t.text.onColor} fontSize={34} fontWeight={600} fontFamily={t.font.family}>{b.name}</text>
-      <text x={ox} y={oy + 38} textAnchor="middle" fill={t.text.onColor} fontSize={20} fontFamily={t.font.family}>{b.page} · open lesson ›</text>
-      </g>
-    </svg>
   );
 }

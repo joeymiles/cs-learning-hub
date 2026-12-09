@@ -167,6 +167,19 @@ select.kit-field option { background:var(--bg); color:var(--ink); }
 .side-level-toggle:focus-visible, .side-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .side-level-toggle.has-cur { color:var(--accent); }
 .side-range { margin-left:auto; font-weight:400; font-size:12px; color:var(--ink3); }
+/* 1.5.0: study stages in the sidebar, and one level per lesson. Never colour alone: the level word goes with it, or its first letter in the narrow sidebar (.lv-dot). */
+:root { --lv-entry:#3D7A1F; --lv-beginner:#0B7A75; --lv-intermediate:#1A62B8; --lv-advanced:#6540B5; --lv-on:#FFFFFF; }
+html[data-theme="dark"] { --lv-entry:#8FD16A; --lv-beginner:#4FC4BD; --lv-intermediate:#7DB2F5; --lv-advanced:#B79CF0; --lv-on:#0D0D0D; }
+[data-level="entry"] { --lv:var(--lv-entry); } [data-level="beginner"] { --lv:var(--lv-beginner); }
+[data-level="intermediate"] { --lv:var(--lv-intermediate); } [data-level="advanced"] { --lv:var(--lv-advanced); }
+.lv-chip { display:inline-block; flex:0 0 auto; font-size:11.5px; line-height:16px; font-weight:650; padding:1px 8px; border-radius:999px; background:var(--lv); color:var(--lv-on); white-space:nowrap; }
+.lv-dot { width:16px; height:16px; flex:0 0 16px; border-radius:8px; background:var(--lv); color:var(--lv-on); font-size:10px; font-weight:700; line-height:16px; text-align:center; margin-left:auto; }
+.lv-legend { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--ink2); }
+.path-link .lv-chip { margin-left:auto; align-self:center; }
+.side-stage-n { display:inline-grid; place-items:center; width:18px; height:18px; flex:0 0 18px; border-radius:9px; background:var(--fill2); font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; }
+.side-level-toggle.has-cur .side-stage-n { background:var(--accentSub); }
+.side-lname { min-width:0; }
+.topbar .lv-chip { margin-left:4px; }
 .side-level-items { margin:2px 0 4px 15px; padding-left:7px; border-left:1px solid var(--line); display:flex; flex-direction:column; gap:1px; }
 .side-level .side-item.lesson { padding-left:9px; }
 /* 1.2.1 restyle: one drawn chevron everywhere, grey fold guides, home tiles and path links, settings rows */
@@ -182,7 +195,7 @@ select.kit-field option { background:var(--bg); color:var(--ink); }
 .path-over { font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); margin-bottom:2px; }
 .path-links { display:flex; flex-direction:column; }
 .path-link { display:flex; gap:10px; align-items:baseline; padding:8px 0; border-top:1px solid var(--line2); text-decoration:none; font-size:14.5px; }
-.path-link:hover span:last-child { text-decoration:underline; } .path-link:focus-visible { outline:2px solid var(--accent); outline-offset:1px; border-radius:4px; }
+.path-link:hover span:nth-child(2) { text-decoration:underline; } .path-link:focus-visible { outline:2px solid var(--accent); outline-offset:1px; border-radius:4px; }
 .path-num { width:18px; flex:0 0 18px; color:var(--ink3); font-size:12.5px; font-variant-numeric:tabular-nums; }
 .kv { display:flex; flex-direction:column; }
 .kv-row { display:grid; grid-template-columns:120px minmax(0,1fr); gap:12px; padding:9px 0; border-top:1px solid var(--line2); font-size:14px; line-height:20px; }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Page, Section, Text, Grid, Rows, Button, Callout, useGrokTheme } from "../kit";
-import { LESSONS, LEVELS, lessonsInLevel, GLOSSARY_N } from "./registry";
+import { LESSONS, STAGES, lessonsInStage, LEVEL_INFO, LEVEL_KEYS, GLOSSARY_N } from "./registry";
 import { go } from "./nav";
 import { apiGet } from "./api";
 import type { Boot } from "./main";
@@ -21,7 +21,7 @@ function PathCard({ title, detail, views }: { title: string; detail: string; vie
         <div style={{ ...t.font.body1, fontWeight: 620 }}>{name}</div>
       </div>
       <div style={{ ...t.font.body2, color: t.text.secondary }}>{detail}</div>
-      <div className="path-links">{views.map(v => <a key={v} className="path-link" href={href(v)} onClick={e => { e.preventDefault(); go(href(v)); }}><span className="path-num">{num(v)}</span><span>{label(v)}</span></a>)}</div>
+      <div className="path-links">{views.map(v => { const lv = num(v) ? LESSONS[Number(v) - 1].level : null; return <a key={v} className="path-link" href={href(v)} onClick={e => { e.preventDefault(); go(href(v)); }}><span className="path-num">{num(v)}</span><span>{label(v)}</span>{lv && <span className="lv-chip" data-level={lv}>{LEVEL_INFO[lv].name}</span>}</a>; })}</div>
     </>
   );
 }
@@ -66,29 +66,24 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
           <><div className="tile"><div className="tile-label">Questions mastered</div><div className="tile-num">{boot.deck?.graduated || 0}</div><div className="tile-detail">3 correct reviews in a row over 11 days</div></div><div><Button label="History" onClick={() => go("#/history")} /></div></>
         </Grid>
       </Section>
-      <Section heading="Suggested 8-day learning path">
+      <Section heading="Study path: eight stages" id="study-path">
+        <Text>Work through the stages in order, and read the lessons inside a stage from top to bottom. Each lesson comes after the lessons it relies on, so the lesson numbers are not always in counting order.</Text>
+        <div className="lv-legend"><span>Lesson level:</span>{LEVEL_KEYS.map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>
         <Grid columns={3}>
-          <PathCard title="Day 1 · The basics" detail="Mind map, then the crypto building blocks and RSA vs ECC." views={["map", "1", "2"]} />
-          <PathCard title="Day 2 · Keys, trust and certificates" detail="How trust works and what is inside a certificate." views={["3", "4"]} />
-          <PathCard title="Day 3 · How certificates are used" detail="TLS and mTLS handshakes, and DV/OV/EV validation." views={["5", "6"]} />
-          <PathCard title="Day 4 · Issuers and key protection" detail="Public CAs and managed PKI, ADCS, and HSMs." views={["7", "8", "9"]} />
-          <PathCard title="Day 5 · Java and running certificates" detail="Java keystores, the lifecycle, and revocation." views={["10", "11", "12"]} />
-          <PathCard title="Day 6 · Automation and CA software" detail="ACME, CLM and load balancers, then EJBCA." views={["13", "14"]} />
-          <PathCard title="Day 7 · Specialised PKI and SSH" detail="X9 Financial PKI, SSH keys and certificates, and the SSH key lifecycle." views={["15", "16", "17"]} />
-          <PathCard title="Day 8 · What's next" detail="Post-quantum crypto, Merkle Tree and turducken certificates, crypto agility, and the glossary." views={["18", "19", "20"]} />
+          {STAGES.map(st => <PathCard key={st.key} title={`Stage ${st.n} · ${st.name}`} detail={`${st.ask} ${st.blurb}`} views={st.lessons.map(String)} />)}
           <PathCard title="Review" detail="Explain each mind-map branch out loud, then take a mixed quiz and clear your missed deck." views={["map", "quiz", "missed"]} />
         </Grid>
       </Section>
-      <Section heading="All lessons by level" id="all-lessons" collapsible defaultOpen>
-        <Text>Lessons are grouped by level. Open a group to see its lessons; every group starts closed when the app opens.</Text>
-        {LEVELS.map(lv => (
-          <Section key={lv.key} id={`level-${lv.key}`} heading={`${lv.name} · lessons ${lv.from}–${lv.to}`} caption={lv.blurb} collapsible defaultOpen={false}>
-            <Rows rows={lessonsInLevel(lv).map(l => ({ lead: String(l.n), title: l.title, detail: l.blurb }))} />
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{lessonsInLevel(lv).map(l => <Button key={l.n} label={`${l.n}. ${l.short}`} onClick={() => go(`#/lesson/${l.n}`)} />)}</div>
+      <Section heading="All lessons by stage" id="all-lessons" collapsible defaultOpen>
+        <Text>Lessons are grouped into the eight stages of the study path. Open a stage to see its lessons; every stage starts closed when the app opens.</Text>
+        {STAGES.map(st => (
+          <Section key={st.key} id={`stage-${st.key}`} heading={`Stage ${st.n} · ${st.name}`} caption={st.blurb} collapsible defaultOpen={false}>
+            <Rows rows={lessonsInStage(st).map(l => ({ lead: String(l.n), title: l.title, detail: l.blurb, meta: l.level ? LEVEL_INFO[l.level].name : undefined }))} />
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{lessonsInStage(st).map(l => <Button key={l.n} label={`${l.n}. ${l.short}`} onClick={() => go(`#/lesson/${l.n}`)} />)}</div>
           </Section>
         ))}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><span style={{ ...t.font.label, color: t.text.secondary }}>Reference:</span><Button label={`${GLOSSARY_N}. ${LESSONS[GLOSSARY_N - 1].short}`} onClick={() => go(`#/lesson/${GLOSSARY_N}`)} /></div>
-        <Callout lead="Note" tone="info">Facts were checked on 5 Dec 2026. Public certificate rules change often, so confirm dates with your CA contacts before relying on them.</Callout>
+        <Callout lead="Note" tone="info">Facts were checked on 5 Dec 2026; corrections and new sections were checked on 8 Dec 2026. Public certificate rules change often, so confirm dates with your CA contacts before relying on them.</Callout>
       </Section>
     </Page>
   );

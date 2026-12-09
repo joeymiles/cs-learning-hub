@@ -323,11 +323,11 @@ export default function EjbcaPage() {
             ["ACME", "RFC 8555", "Web servers and containers"],
             ["EST", "RFC 7030", "Devices over HTTPS"],
             ["SCEP", "RFC 8894", "Older devices, mobile device management"],
-            ["CMP", "RFC 4210, RFC 9480", "Telecom and enterprise integrations"],
+            ["CMP", "RFC 4210, RFC 9480 (both replaced by RFC 9810 in 2025)", "Telecom and enterprise integrations"],
             ["REST and SOAP APIs", "Vendor APIs", "Your own tools and scripts"],
           ]} />
           <Fold title="Revocation and status" level={2}>
-            <Text>CRLs and OCSP responses come from the VA role (RFC 5280, RFC 6960; OCSP must-staple per RFC 9654 is supported).</Text>
+            <Text>CRLs and OCSP responses come from the VA role (RFC 5280, RFC 6960, and the OCSP nonce extension, RFC 9654). The must-staple certificate extension is also supported.</Text>
             <Fold title="Edge case: OCSP and the public web" level={3}>
               <Text>Public CAs have been retiring OCSP (CS 12). For a private CA, running OCSP is a design choice: decide by what your clients actually check.</Text>
             </Fold>

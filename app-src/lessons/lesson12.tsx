@@ -71,7 +71,7 @@ const FLOWS: Record<string, Step[]> = {
     { from: "c", to: "c", label: "Look up serial in the list", detail: "Not listed = good. Listed = revoked. CRL expired/unreachable = soft-fail or hard-fail depending on the client." },
   ],
   ocsp: [
-    { from: "s", to: "c", label: "Server sends its certificate", detail: "The AIA extension holds the OCSP responder URL." },
+    { from: "s", to: "c", label: "Server sends its certificate", detail: "The Authority Information Access (AIA) extension holds the OCSP responder URL." },
     { from: "c", to: "ca", label: "OCSP request: status of serial X?", detail: "A small, real-time query. Downside: the CA learns which site you're visiting (privacy) and adds latency." },
     { from: "ca", to: "c", label: "Signed answer: good / revoked / unknown", detail: "Valid for a short window (hours to days)." },
     { from: "c", to: "c", label: "Decide", detail: "If the responder is down, most browsers soft-fail (continue anyway), which weakens the check." },
@@ -161,7 +161,7 @@ export default function Revocation() {
         <Fold title="Comparison table">
         <Table columns={["", "CRL", "OCSP", "OCSP stapling"]} rows={[
           ["What client gets", "Whole list of revoked serials", "Answer for one cert", "Answer for one cert, delivered by the server"],
-          ["Freshness", "Until Next Update (hours–days)", "Near real time", "As fresh as the server's cache"],
+          ["Freshness", "Until Next Update (hours to days)", "As fresh as the signed response (hours to days)", "As fresh as the server's cache"],
           ["Privacy", "Good (CA can't see which site)", "Poor (CA sees each lookup)", "Good"],
           ["Load / speed", "Big downloads, cacheable", "Extra round trip per check", "No extra trip"],
           ["Where you'll see it", "ADCS, X9, private PKI, now public web too", "Enterprise, private CAs, many commercial CAs", "Web servers, load balancers"],

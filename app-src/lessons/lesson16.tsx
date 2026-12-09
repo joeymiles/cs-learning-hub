@@ -66,7 +66,7 @@ const KEY: Step[] = [
   { from: "u", to: "u", label: "ssh-keygen -t ed25519", detail: "Creates ~/.ssh/id_ed25519 (private, protect with a passphrase) and id_ed25519.pub (public)." },
   { from: "u", to: "s", label: "Admin copies .pub into authorized_keys", detail: "ssh-copy-id or config management appends the public key to ~/.ssh/authorized_keys on EVERY server. This is where sprawl starts." },
   { from: "u", to: "s", label: "Connect: ssh user@server", detail: "Key exchange sets up an encrypted channel. Since OpenSSH 10.0 the default is hybrid post-quantum mlkem768x25519-sha256." },
-  { from: "s", to: "u", label: "Server presents its HOST key", detail: "First time: “Are you sure you want to continue connecting?” Accepting stores it in ~/.ssh/known_hosts (trust on first use)." },
+  { from: "s", to: "u", label: "Server presents its HOST key", detail: "First time: “Are you sure you want to continue connecting?” The host key arrives during key exchange, not after it. Accepting stores it in ~/.ssh/known_hosts (trust on first use)." },
   { from: "u", to: "s", label: "Client signs a challenge with private key", detail: "Proves it holds the key matching an authorized_keys line." },
   { from: "s", to: "s", label: "Server checks authorized_keys", detail: "Match = logged in. The key never expires unless someone removes the line." },
 ];
@@ -126,7 +126,7 @@ export default function SSH() {
           <Callout lead="Unknown count" tone="warning">Large companies often have many more SSH keys than employees, copied across servers with no owner.</Callout>
           <Callout lead="Shared and unprotected" tone="warning">Service-account keys without passphrases, pasted into scripts and CI jobs.</Callout>
         </Grid>
-        <Text>The fix is the same as for TLS: discover (scan authorized_keys across servers), assign owners, remove orphans, rotate, and move to an SSH CA with short-lived certs. Many CLM and privileged-access platforms include SSH key discovery and management (examples: Venafi, now part of Palo Alto Networks after its CyberArk acquisition; Keyfactor; AppViewX). Named as examples, not endorsements.</Text>
+        <Text>The fix is the same as for TLS: discover (scan authorized_keys across servers), assign owners, remove orphans, rotate, and move to an SSH CA with short-lived certs. Many CLM and privileged-access platforms include SSH key discovery and management (examples: Venafi, now part of Palo Alto Networks, which bought Venafi's owner CyberArk in 2026; Keyfactor; AppViewX). Named as examples, not endorsements.</Text>
         </Fold>
       </Section>
       <Section heading="Say it in plain words">

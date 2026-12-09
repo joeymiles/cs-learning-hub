@@ -111,12 +111,12 @@ export default function RsaVsEcc() {
         <Text>Multiplying two primes is easy; factoring the product is hard. Watch it with toy numbers (try your own message).</Text>
         <ToyRSA />
         <Fold title="How it works" hint="signing with RSA">
-          <Text>Signing runs the math the other way: signature = hash(m)^d mod n, and anyone checks it with the public exponent: signature^e mod n should equal the padded hash. Real RSA always uses padding: PKCS#1 v1.5 for most certificate signatures, RSA-PSS for TLS 1.3 handshake signatures, and OAEP for encryption.</Text>
+          <Text>Signing runs the math the other way: signature = (padded hash of m)^d mod n, and anyone checks it with the public exponent: signature^e mod n should equal the padded hash. Real RSA always uses padding: PKCS#1 v1.5 for most certificate signatures, RSA-PSS for TLS 1.3 handshake signatures, and OAEP for encryption.</Text>
           <Fold title="Technical detail" level={2} hint="key sizes and moduli">
             <BulletList items={[
               "Key size = bit length of n. RSA-2048 means n is 2048 bits (617 decimal digits); its two primes are about 1024 bits each.",
               "Public exponent is almost always e = 65537.",
-              "CA/Browser Forum Baseline Requirements: RSA keys at least 2048 bits, modulus size divisible by 8. Many CAs require 3072+ for roots and intermediates.",
+              "CA/Browser Forum Baseline Requirements: RSA keys at least 2048 bits, modulus size divisible by 8. Many CAs use 3072 or 4096 bits for roots and intermediates.",
               "Best classical attack: the General Number Field Sieve. Public record: RSA-896 (Sept 2026). RSA-2048 has not been publicly factored.",
             ]} />
             <Fold title="Edge cases" level={3}>
@@ -138,7 +138,7 @@ export default function RsaVsEcc() {
             ["P-256 (secp256r1, prime256v1)", "ECDSA, ECDH", "Most ECC TLS certs, ACME default in many clients", "NIST curve, ~128-bit strength"],
             ["P-384 (secp384r1)", "ECDSA, ECDH", "Higher-assurance certs, CNSA 1.0, many intermediates", "~192-bit strength"],
             ["P-521", "ECDSA", "Allowed in public TLS, rarely used", "~256-bit strength"],
-            ["Curve25519 / X25519", "Key exchange (ECDH)", "Default TLS 1.3 group in browsers; SSH", "Designed for safe, fast implementation"],
+            ["Curve25519 / X25519", "Key exchange (ECDH)", "Default classical TLS 1.3 group in browsers (now inside the X25519MLKEM768 hybrid); SSH", "Designed for safe, fast implementation"],
             ["Ed25519", "Signatures (EdDSA)", "SSH keys (default type), code signing tools", "Not allowed for publicly trusted TLS certs"],
           ]} />
           <Fold title="Technical detail" level={2}>
@@ -249,8 +249,8 @@ export default function RsaVsEcc() {
           "RSA-2048 and P-256 are both about 112 to 128-bit classical strength; the difference is size and speed, not 'safety' against quantum — Shor breaks both.",
           "Bigger RSA keys don't buy quantum safety; the fix is new algorithms like ML-KEM and ML-DSA.",
           "ECDSA certs cut handshake CPU on the server; keep RSA where old clients or appliances need it.",
-          "TLS 1.3 is the prerequisite for post-quantum key exchange, so any service still on 1.2 is on the critical path.",
-          "NIST will deprecate RSA and ECC after 2030 and disallow them after 2035, so every RSA or ECC root stood up today needs an exit plan.",
+          "Post-quantum key exchange needs TLS 1.3, so any service still on TLS 1.2 must be upgraded first.",
+          "NIST will deprecate RSA and ECC after 2030 and disallow them after 2035, so every RSA or ECC root created today needs a plan to replace it.",
         ]} />
       </Section>
 

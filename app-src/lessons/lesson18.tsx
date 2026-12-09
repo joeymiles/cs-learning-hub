@@ -448,7 +448,7 @@ export default function PQC() {
               "TLS 1.2 connections get no PQ protection at all.",
             ]} />
             <Fold title="Rollout dates" level={3}>
-              <Text>Chrome enabled the hybrid by default in version 131 and Firefox in version 132; OpenSSL supports it from 3.5.</Text>
+              <Text>Chrome has used a post-quantum hybrid by default since version 124 (a Kyber draft) and switched to X25519MLKEM768 in version 131. Firefox enabled it in version 132. OpenSSL supports it from 3.5.</Text>
             </Fold>
           </Fold>
         </Fold>
@@ -604,7 +604,7 @@ export default function PQC() {
             "The outer and inner certificates are alternative paths to the same name and key: a client needs only one of them to check out, never both.",
             "The inner certificate carries an “outer certificate binding” extension, so the post-quantum CA signs over the outer certificate's fields. The two cannot be mismatched.",
             "In Chrome's public plan the inner certificate is a Merkle Tree Certificate (see the MTC section above).",
-            "No further nesting: the rules stop an inner certificate from also being an outer one. It is layers, not a stack of dolls.",
+            "No further nesting: the rules stop an inner certificate from also being an outer one, so there are never more than two layers.",
           ]} />
           <Fold title="Technical detail: who has to do what" level={2}>
             <BulletList items={[
@@ -640,17 +640,17 @@ export default function PQC() {
       <Section heading="Say it in plain words">
         <BulletList items={[
           "Key exchange is the urgent part because of harvest-now-decrypt-later; browsers and OpenSSH already do hybrid ML-KEM, so the gap is older servers, load balancers and anything still on TLS 1.2.",
-          "Signatures and certificates are the bigger lift: PQC-capable CAs and HSMs, ML-DSA templates, and automation so algorithms can be swapped without a fire drill.",
+          "Signatures and certificates are the bigger lift: PQC-capable CAs and HSMs, ML-DSA templates, and automation so algorithms can be swapped without an emergency.",
           "NIST deprecates RSA and ECC after 2030 and disallows them after 2035; NSA wants national security systems on CNSA 2.0 by 2031.",
           "The December announcements say 'no immediate and widespread threat' — there's no published RSA-2048 break — but every agency is saying move faster.",
           "Turducken certificates tuck a post-quantum-issued certificate inside an ordinary one, so old servers keep working while clients drop classical roots. It is a draft and a temporary bridge.",
-          "For public TLS, Chrome's path is Merkle Tree Certificates with a target of late 2027; for internal PKI and mTLS, plan on ML-DSA certificates.",
+          "For public TLS, Chrome's path is Merkle Tree Certificates with a target of Q3 2027; for internal PKI and mTLS, plan on ML-DSA certificates.",
         ]} />
       </Section>
 
       <Section heading="Key terms" collapsible>
         <Table columns={["Term", "Quiz-ready definition"]} rows={[
-          ["PQC", "Post-quantum cryptography: classical algorithms designed to resist quantum attack."],
+          ["PQC", "Post-quantum cryptography: algorithms that run on ordinary computers but are designed to resist quantum attack."],
           ["CRQC", "Cryptographically relevant quantum computer: one able to break RSA/ECC."],
           ["Harvest now, decrypt later (HNDL)", "Recording encrypted traffic today to decrypt once a CRQC exists; also 'store now, decrypt later'."],
           ["Mosca's theorem", "If shelf life x + migration time y > time to CRQC z, data is at risk."],
@@ -668,7 +668,7 @@ export default function PQC() {
           ["Merkle tree", "Tree where each parent is the hash of its children; the root commits to every leaf."],
           ["Inclusion proof", "The sibling hashes needed to recompute the root from one leaf (log2 n hashes)."],
           ["MTC", "Merkle Tree Certificate: cert proven by inclusion in a CA's signed issuance log (IETF PLANTS draft)."],
-          ["Landmark", "A tree head browsers receive in advance so landmark-relative MTCs need no signatures."],
+          ["Landmark", "A tree head browsers receive in advance so landmark-relative MTCs need no CA signatures or SCTs."],
           ["Cosigner / mirror", "Independent party that copies the CA's log and cosigns its tree heads."],
           ["Turducken", "Nickname for Embedded Alternate Issuer Certificates: a post-quantum-issued certificate tucked inside an ordinary one (IETF draft)."],
           ["PQOOC", "Post-quantum opt-out certificate: classical server key, post-quantum issuer."],

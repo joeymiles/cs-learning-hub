@@ -41,15 +41,17 @@ export const GLOSSARY: E[] = [
   { a: "BR", x: "Baseline Requirements", m: "CA/Browser Forum rules every publicly trusted TLS CA must follow.", p: [7], c: "Policy" },
   { a: "CA", x: "Certificate Authority", m: "A trusted entity that verifies identity and signs certificates.", p: [3, 7], c: "PKI", d: "Root CAs sign intermediate (issuing) CAs, which sign end-entity certificates." },
   { a: "CA/B Forum", x: "CA/Browser Forum", m: "Industry body of CAs and browser makers that writes public TLS certificate rules.", p: [7], c: "Policy" },
-  { a: "CAA", x: "Certification Authority Authorization", m: "DNS record listing which CAs may issue certificates for a domain.", p: [6, 7], c: "Policy" },
+  { a: "CAA", x: "Certification Authority Authorization", m: "DNS record listing which CAs may issue certificates for a domain.", p: [6, 7, 13], c: "Policy", d: "Tags: issue (ordinary names), issuewild (wildcards), iodef (where to report). A subdomain's own record replaces the parent's. Public CAs must check it before issuing." },
+  { a: "CNAME", x: "Canonical Name record", m: "DNS alias that points one name at another; used to hand a subdomain to a vendor or to delegate validation.", p: [6, 13], c: "Protocol", d: "A CA's CAA lookup follows a CNAME, so the target's CAA record can decide who may issue for the alias." },
   { a: "cacerts", x: "Java's default truststore", m: "The JDK's file of trusted root CAs, separate from the operating system's.", p: [3, 10], c: "Format" },
   { a: "CAVP", x: "Cryptographic Algorithm Validation Program", m: "NIST program that tests individual algorithm implementations; CMVP module validation builds on it.", p: [9], c: "Policy" },
   { a: "CBOM", x: "Cryptographic Bill of Materials", m: "Machine-readable inventory of crypto assets; part of CycloneDX since version 1.6.", p: [19], c: "Policy" },
   { a: "CC / EAL", x: "Common Criteria / Evaluation Assurance Level", m: "International scheme that evaluates a product against a Protection Profile; EAL is the assurance level reached (e.g. EAL4+).", p: [9], c: "Policy" },
+  { a: "CDN", x: "Content Delivery Network", m: "Servers placed in front of a website that answer visitors for it, TLS included. A platform, not automatically a CA.", p: [7], c: "Protocol", d: "Cloudflare is the example in CS 7: it gets certificates for the names it fronts from public CAs." },
   { a: "CDP", x: "CRL Distribution Point", m: "Certificate extension giving the URL where the CRL can be downloaded.", p: [4, 12], c: "PKI" },
   { a: "Certificate profile", x: "EJBCA certificate recipe", m: "In EJBCA, defines the certificate's algorithms, key size, key usage, extensions and validity.", p: [14], c: "PKI" },
   { a: "CLM", x: "Certificate Lifecycle Management", m: "Discovering, issuing, renewing, deploying and revoking certificates at scale, usually with a platform.", p: [11, 13], c: "PKI" },
-  { a: "CMP", x: "Certificate Management Protocol", m: "Full-featured enrollment protocol (RFC 4210, updated by RFC 9480), common in telecom and industrial PKI.", p: [13, 14], c: "Protocol" },
+  { a: "CMP", x: "Certificate Management Protocol", m: "Full-featured enrollment protocol (RFC 9810, which replaced RFC 4210 and RFC 9480 in 2025), common in telecom and industrial PKI.", p: [13, 14], c: "Protocol" },
   { a: "CMS", x: "Cryptographic Message Syntax", m: "Format for signed or encrypted data (RFC 5652); the successor to PKCS#7.", p: [4], c: "Format" },
   { a: "CMVP", x: "Cryptographic Module Validation Program", m: "NIST and Canadian program that tests cryptographic modules and issues FIPS 140 certificates.", p: [9], c: "Policy" },
   { a: "CN", x: "Common Name", m: "Subject field once used for the hostname; browsers now ignore it and use the SAN.", p: [4], c: "PKI" },
@@ -59,7 +61,7 @@ export const GLOSSARY: E[] = [
   { a: "CRQC", x: "Cryptographically Relevant Quantum Computer", m: "A quantum computer large enough to break RSA and ECC; none is known to exist.", p: [18, 19], c: "Crypto" },
   { a: "CSR", x: "Certificate Signing Request", m: "The request (PKCS#10) containing a public key and requested names, signed with the matching private key.", p: [11], c: "Format" },
   { a: "CT", x: "Certificate Transparency", m: "Public append-only logs of issued certificates so mis-issuance can be spotted (RFC 6962).", p: [7, 18], c: "PKI" },
-  { a: "DCV", x: "Domain Control Validation", m: "Proving you control a domain (DNS record, HTTP file, email) before a CA issues.", p: [6, 7], c: "Policy" },
+  { a: "DCV", x: "Domain Control Validation", m: "Proving you control a domain (DNS record, HTTP file, email) before a CA issues.", p: [6, 7], c: "Policy", d: "The persistent TXT method (BR 3.2.2.4.22) uses one standing record at _validation-persist that names the CA and your account, instead of a new token per renewal." },
   { a: "DER", x: "Distinguished Encoding Rules", m: "Binary encoding of ASN.1; a .der/.cer file is a raw binary certificate.", p: [4], c: "Format" },
   { a: "DH", x: "Diffie–Hellman", m: "Key agreement letting two parties derive a shared secret over a public channel.", p: [1], c: "Crypto" },
   { a: "Downgrade attack", x: "Forcing the weaker option", m: "An attacker gets a client to accept the weakest option it still trusts (e.g. a classical CA) even though the site supports a stronger one.", p: [18], c: "Crypto" },
@@ -114,7 +116,7 @@ export const GLOSSARY: E[] = [
   { a: "PKCS#7", x: "Public-Key Cryptography Standards #7", m: "Signed/enveloped data format; .p7b files carry certificate chains. Now CMS.", p: [4], c: "Format" },
   { a: "PKCS#8", x: "Public-Key Cryptography Standards #8", m: "Generic private-key container, optionally encrypted (BEGIN PRIVATE KEY).", p: [4], c: "Format" },
   { a: "PKI", x: "Public Key Infrastructure", m: "The people, policies, CAs and systems that bind public keys to identities.", p: [3], c: "PKI" },
-  { a: "PQC", x: "Post-Quantum Cryptography", m: "Classical algorithms designed to resist quantum attacks (ML-KEM, ML-DSA, SLH-DSA…).", p: [18, 19], c: "Crypto" },
+  { a: "PQC", x: "Post-Quantum Cryptography", m: "Algorithms that run on ordinary computers and are designed to resist quantum attacks (ML-KEM, ML-DSA, SLH-DSA…).", p: [18, 19], c: "Crypto" },
   { a: "PQOOC", x: "Post-quantum opt-out certificate (\"peacock\")", m: "A certificate with a classical server key but a post-quantum issuer; a quantum-safe statement that the service authorised that classical key.", p: [18], c: "PKI" },
   { a: "Provider", x: "JCA cryptographic service provider", m: "A Java package that implements crypto services (e.g. SunJCE, SunPKCS11, Bouncy Castle); the framework asks providers in order.", p: [10], c: "Crypto" },
   { a: "RA", x: "Registration Authority", m: "Checks a requester's identity and approves requests before the CA signs.", p: [3, 11, 14], c: "PKI" },
@@ -129,6 +131,7 @@ export const GLOSSARY: E[] = [
   { a: "SSH", x: "Secure Shell", m: "Protocol for encrypted remote login and file transfer using key pairs.", p: [16, 17], c: "Protocol" },
   { a: "SunPKCS11", x: "JDK PKCS#11 provider", m: "Lets Java use keys in an HSM or smart card through the vendor's PKCS#11 library; it has no crypto of its own.", p: [10], c: "Crypto" },
   { a: "TLS", x: "Transport Layer Security", m: "Protocol that encrypts and authenticates web and API traffic; TLS 1.3 is current.", p: [5], c: "Protocol" },
+  { a: "TOFU", x: "Trust On First Use", m: "Accepting a server's SSH host key the first time you connect, then expecting the same key afterwards.", p: [16, 17], c: "Protocol" },
   { a: "TPM", x: "Trusted Platform Module", m: "Chip tied to one device that measures boot state, seals keys to that device and attests to it.", p: [9], c: "Crypto" },
   { a: "Turducken", x: "Embedded Alternate Issuer Certificates", m: "Nickname for an IETF draft that tucks a post-quantum-issued certificate inside an ordinary certificate so old servers and clients keep working.", p: [18], c: "PKI" },
   { a: "VA", x: "Validation Authority", m: "The role that answers whether a certificate is still valid, using OCSP responses and CRLs.", p: [12, 14], c: "PKI" },
@@ -207,7 +210,7 @@ export default function Glossary() {
   const filtered = sorted.filter(e => (cat === "All" || e.c === cat) && (!letter || e.a.toUpperCase().startsWith(letter)) && (!q || (e.a + " " + e.x + " " + e.m).toLowerCase().includes(q.toLowerCase())));
   const letters = Array.from(new Set(sorted.map(e => e.a[0].toUpperCase())));
   return (
-    <Page title="CS 20 · Acronym glossary A–Z" width="wide" summary="Every acronym used across the PKI pages: what it stands for, what it means in one line, and which page explains it. Search, filter, or drill into any entry. Doubles as a flashcard deck.">
+    <Page title="CS 20 · Acronym glossary A–Z" width="wide" summary="The main acronyms used across the lessons: what they stand for, what they mean in one line, and which lesson explains each. Search, filter, or drill into any entry. Doubles as a flashcard deck.">
       <Section heading="In plain English">
         <Text>PKI talk is mostly acronyms. Type in the box or tap a letter, then click an entry to see its one-line meaning and a link to the page that covers it. The flashcards at the bottom draw from whatever you've filtered.</Text>
       </Section>
@@ -234,7 +237,7 @@ export default function Glossary() {
           "SAN, not CN, is what browsers check for the hostname.",
           "ACME for servers, EST or SCEP for devices, and CMP where the platform expects it — they're all just ways to get a CSR signed.",
           "OCSP and CRLs are both revocation; the public web is moving to short-lived certificates and CRLs instead of OCSP.",
-          "ML-KEM replaces key exchange and ML-DSA replaces signatures; hybrids like X25519MLKEM768 are already in browsers.",
+          "ML-KEM replaces RSA and ECDH for key exchange, and ML-DSA replaces RSA and ECDSA for signatures. Hybrids like X25519MLKEM768 are already in browsers.",
           "PKCS#12 bundles a cert with its private key; PEM and DER are just text and binary encodings.",
         ]} />
       </Section>

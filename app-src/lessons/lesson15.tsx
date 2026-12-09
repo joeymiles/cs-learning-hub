@@ -97,8 +97,8 @@ const ISSUE: Step[] = [
   { from: "o", to: "o", label: "Generate key + CSR", detail: "On the server, HSM, MQ queue manager keystore, load balancer, etc." },
   { from: "o", to: "d", label: "Order / enroll", detail: "CertCentral web form or API, or Trust Lifecycle Manager methods: admin web request, DigiCert agent/sensor, CSR/PKCS12 self-service, CMP, REST API, or a 3rd-party ACME client. Choose EKU serverAuth, clientAuth or both." },
   { from: "d", to: "o", label: "Cert issued (X9 ICA → X9 root)", detail: "Validity: 1, 2 or 3 years, or custom up to 1,095 days in CertCentral — not bound by the 200-day public TLS limit." },
-  { from: "o", to: "p", label: "Install cert; partners trust the X9 root + ICA", detail: "Every relying party (your side AND counterparties) must add the X9 root and intermediate to their trust stores, or mTLS fails." },
-  { from: "d", to: "o", label: "Renew before expiry", detail: "CertCentral auto-renew can submit a renewal 30 days before expiry. Renewal needs a new CSR (new key) and current org/domain validation, then redeploy everywhere." },
+  { from: "o", to: "p", label: "Install cert; partners trust the X9 root + ICA", detail: "Every relying party (your side AND counterparties) must add the X9 root and the intermediate CA (ICA) to their trust stores, or mTLS fails." },
+  { from: "d", to: "o", label: "Renew before expiry", detail: "CertCentral auto-renew can submit a renewal 30 days before expiry. Renewal needs a CSR (generate a new key for it) and current org/domain validation, then redeploy everywhere." },
 ];
 
 function X9Trust() {

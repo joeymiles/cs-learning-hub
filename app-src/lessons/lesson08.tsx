@@ -180,7 +180,7 @@ export default function ADCS() {
       </Section>
       <Section heading="Say it in plain words">
         <BulletList items={[
-          "ADCS is a private PKI; only domain machines that got the root through Group Policy trust it.",
+          "ADCS is a private PKI; a machine trusts it only if it has the root installed. Domain machines get the root automatically from Active Directory.",
           "The root stays offline, but its CRL still has to be re-signed and republished before it expires.",
           "Template permissions are an attack surface — ESC1-style templates let a normal user get a domain-admin certificate.",
           "Since September 2025, domain controllers require strong certificate mapping, so older logon certs without the SID extension fail.",

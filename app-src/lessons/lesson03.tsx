@@ -213,7 +213,7 @@ export default function PKIFoundations() {
         <Text>Now break it: pick a failure and watch where validation stops.</Text>
         <BreakChain />
         <Fold title="How it works" hint="root → intermediate → leaf">
-        <Text>Servers almost never get certificates signed directly by a root. A <b>root CA</b> (kept offline, valid for decades) signs an <b>intermediate (issuing) CA</b>, which signs the <b>leaf</b> (end-entity) certificate. Clients walk up the chain until they reach a root they already trust.</Text>
+        <Text>Servers almost never get certificates signed directly by a root. A <b>root CA</b> (kept offline, valid for many years) signs an <b>intermediate (issuing) CA</b>, which signs the <b>leaf</b> (end-entity) certificate. Clients walk up the chain until they reach a root they already trust.</Text>
           <Fold title="Edge case: the missing intermediate" level={2} hint="top outage cause">
         <Callout lead="Most common outage cause after expiry" tone="warning">The server forgets to send the intermediate certificate. Browsers sometimes cope (they cache or fetch it via AIA), but Java apps, curl and devices fail with “unable to get local issuer certificate.” Always deploy the full chain: leaf + intermediate(s), not the root.</Callout>
             <Fold title="Technical detail: what else is checked" level={3}>
@@ -230,7 +230,7 @@ export default function PKIFoundations() {
           ["macOS / iOS", "Keychain", "System roots + admin-added roots"],
           ["Linux", "/etc/ssl/certs, ca-certificates bundle", "update-ca-certificates / update-ca-trust"],
           ["Java", "cacerts (JKS / PKCS12)", "Separate from the OS! A frequent source of “PKIX path building failed”"],
-          ["Firefox", "NSS store (Mozilla root program)", "Own store, separate from the OS by default"],
+          ["Firefox", "NSS store (Mozilla root program)", "Own root list (Mozilla root program); since Firefox 120 it also trusts roots a user or admin added to the OS store"],
           ["Load balancers / appliances", "CA bundle objects", "e.g. a CA bundle object on a load balancer for back-end validation"],
         ]} />
         <Text>A <b>public</b> CA (DigiCert, Sectigo, Let's Encrypt…) is trusted because browser and OS vendors ship its root in their trust stores under strict rules (the CA/Browser Forum Baseline Requirements and each root program). A <b>private</b> CA (for example Microsoft ADCS) is trusted only by machines you configure to trust it. Separate industry PKIs like <b>X9 Financial PKI</b> are a third model: their own root, distributed on purpose to the participants.</Text>
@@ -241,8 +241,8 @@ export default function PKIFoundations() {
         <Fold title="Algorithm table">
         <Table columns={["Algorithm", "Typical size", "Where"]} rows={[
           ["RSA", "2048 / 3072 / 4096-bit", "Most enterprise and legacy systems"],
-          ["ECDSA (ECC)", "P-256 / P-384", "Modern TLS: smaller, faster"],
-          ["Ed25519", "256-bit", "SSH keys; not common for public TLS yet"],
+          ["ECDSA (ECC)", "P-256 / P-384", "Modern TLS: smaller, faster. Signs only; it cannot encrypt"],
+          ["Ed25519", "256-bit", "SSH keys; not allowed in publicly trusted TLS certificates"],
           ["Hashes", "SHA-256 / SHA-384", "Signatures; SHA-1 is retired"],
           ["ML-KEM / ML-DSA", "FIPS 203 / 204", "Post-quantum key exchange and signatures; hybrid ML-KEM already in browsers (CS 18)"],
         ]} />
@@ -262,7 +262,7 @@ export default function PKIFoundations() {
           "A certificate is just a CA's signed statement that a public key belongs to a name; the private key never leaves its owner.",
           "Clients trust a leaf because they can walk the chain up to a root already in their trust store.",
           "Most 'untrusted' errors that aren't expiry are a missing intermediate — always deploy the full chain.",
-          "Java, Firefox and appliances like load balancers keep their own trust stores, so a fix in Windows doesn't fix them.",
+          "Java and appliances like load balancers keep their own trust stores, and Firefox ships its own root list, so a fix in Windows may not fix them.",
           "Public CAs are trusted because browsers ship their roots; an internal CA is trusted only where its root has been installed.",
         ]} />
       </Section>
@@ -277,7 +277,7 @@ export default function PKIFoundations() {
           ["Intermediate / issuing CA", "CA signed by the root that issues end-entity certs."],
           ["Leaf / end-entity certificate", "The server, client or user certificate at the bottom of the chain."],
           ["Chain of trust", "Sequence of signatures from leaf to a trusted root."],
-          ["Trust store / trust anchor", "Set of trusted root certificates on a system."],
+          ["Trust store / trust anchor", "Trust store: the set of root certificates a system trusts. Trust anchor: one trusted root in that set."],
           ["RA (Registration Authority)", "Verifies identity before the CA issues."],
           ["Relying party", "Whoever checks a certificate."],
           ["AIA fetching", "Client downloads a missing intermediate from the URL in the Authority Information Access extension."],

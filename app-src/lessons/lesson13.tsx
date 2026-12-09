@@ -160,20 +160,30 @@ function LoadBalancerDiagram() {
   );
 }
 
+const VENDOR: Step[] = [
+  { from: "you", to: "ca", label: "Add the domain at your public CA", detail: "In the CA portal or through the CLM. The CA answers with the validation record to publish." },
+  { from: "you", to: "dns", label: "Publish the persistent TXT record", detail: "Whoever runs DNS for the name adds it. If the vendor runs that zone, you hand the vendor the record and they add it once." },
+  { from: "ca", to: "dns", label: "CA checks DNS", detail: "It reads the record from several network perspectives and marks the domain validated. CAA is checked later, each time a certificate is issued, and must allow your CA then." },
+  { from: "you", to: "ca", label: "CLM requests the certificate", detail: "The CLM sends the CSR to the CA as it does for any other certificate. The standing record lets the CA re-check control without a DNS change, so nothing waits on a DNS edit. The record must stay in place." },
+  { from: "ca", to: "you", label: "CA issues", detail: "The certificate lands in the CLM inventory with an owner, an expiry date and a renewal date." },
+  { from: "you", to: "v", label: "Deliver certificate and chain to the vendor", detail: "Uploaded as a custom certificate, by hand the first time and through the vendor's API once the path is proven." },
+];
+
 export default function Automation() {
   return (
-    <Page title="CS 13 · Automation, ACME, CLM platforms and load balancers" width="wide" summary="How certificates get issued and installed without humans: ACME, CLM platforms and agents, and how load balancers hold and use certificates. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "ACME: automatic issuance (animated)" }, { label: "Auto-provisioning patterns" }, { label: "CLM platforms (neutral overview)" }, { label: "Load balancers and certificates (animated)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
+    <Page title="CS 13 · Automation, ACME, CLM platforms and load balancers" width="wide" summary="How certificates get issued and installed without humans: ACME, CLM platforms and agents, and how load balancers hold and use certificates. Facts checked 8 Dec 2026.">
+      <TableOfContents items={[{ label: "In plain English" }, { label: "ACME: automatic issuance (animated)" }, { label: "Auto-provisioning patterns" }, { label: "CLM platforms (neutral overview)" }, { label: "Worked example: a vendor hosts your subdomain" }, { label: "Load balancers and certificates (animated)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
-        <Text>Automation means software requests, installs and renews certificates so no person has to remember. ACME is the standard protocol for web servers, other protocols cover devices, and a CLM platform ties it together across many CAs and endpoints like load balancers. With public certificates heading to 47-day lifetimes, this is no longer optional.</Text>
+        <Text>Automation means software requests, installs and renews certificates so no person has to remember. ACME is the standard protocol for web servers, other protocols cover devices, and a certificate lifecycle management (CLM) platform ties it together across many CAs and endpoints like load balancers. With public certificates heading to 47-day lifetimes, this is no longer optional.</Text>
       </Section>
       <Section heading="ACME: automatic issuance (animated)">
         <Text>ACME (RFC 8555, Automatic Certificate Management Environment) is the open protocol Let's Encrypt created and that DigiCert, Sectigo, Google Trust Services and many private CAs now support. It automates proof of domain control, issuance and renewal.</Text>
         <FlowPlayer actors={[{ id: "c", label: "ACME client", sub: "on server / load balancer / CLM" }, { id: "w", label: "Your web/DNS", sub: "example.com" }, { id: "ca", label: "CA ACME server", sub: "directory URL" }]} steps={ACME} height={460} />
         <Text>Behind that conversation the CA tracks two statuses. Watch both move, then break the challenge.</Text>
         <ACMEStates />
-        <Fold title="Enterprise detail" hint="EAB, challenge choice">
+        <Fold title="Enterprise detail" hint="EAB, ARI, challenge choice">
         <Callout lead="Enterprise twist: External Account Binding (EAB)" tone="info">Commercial CAs (DigiCert, Sectigo) tie the ACME account to your paid account with an EAB key ID + HMAC, so issued certs land in your organization, with OV details pre-validated.</Callout>
+        <Text>ARI (ACME Renewal Information): the CA tells the client the best time to renew, so renewals follow the CA's schedule instead of a fixed timer.</Text>
           <Fold title="Technical detail: which challenge?" level={2}>
             <BulletList items={["http-01: easiest; needs port 80 reachable from the internet; no wildcards.", "dns-01: needed for wildcards and internal hosts; needs DNS API credentials (scope them tightly).", "tls-alpn-01: validation on port 443 via a special TLS extension; used by some proxies.", "Multi-perspective validation (MPIC) has been required for public CAs since 15 March 2025 (ballot SC-067)."]} />
             <Fold title="Edge cases" level={3}>
@@ -196,7 +206,7 @@ export default function Automation() {
             <Table columns={["Protocol", "Transport", "Notes"]} rows={[
               ["SCEP (RFC 8894)", "HTTP + PKCS#7", "Oldest, simplest; shared challenge password; MDM and network gear"],
               ["EST (RFC 7030)", "HTTPS (TLS)", "Modern SCEP replacement; can use TLS client auth for re-enroll"],
-              ["CMP (RFC 4210 / 9480)", "HTTP or other", "Feature-rich; telecom, industrial and 5G"],
+              ["CMP (RFC 9810; older documents cite RFC 4210 / 9480)", "HTTP or other", "Feature-rich; telecom, industrial and 5G"],
               ["ACME (RFC 8555)", "HTTPS + JSON", "Web servers; device-attestation extensions in progress"],
             ]} />
           </Fold>
@@ -207,8 +217,41 @@ export default function Automation() {
         <Fold title="Examples and how they differ" hint="no endorsement">
         <Text>Examples include Venafi (acquired by CyberArk in 2024; Palo Alto Networks completed its acquisition of CyberArk on 11 Feb 2026), Keyfactor, AppViewX, DigiCert Trust Lifecycle Manager, Sectigo Certificate Manager and others. Each connects to multiple CAs (public, ADCS, X9) and endpoints like load balancers. Capabilities overlap heavily; the differences are mostly in integrations, deployment model (SaaS vs on-prem) and SSH/machine-identity coverage.</Text>
           <Fold title="What to ask in an evaluation" level={2} hint="→ CS 19">
-            <BulletList items={["Does discovery export a CBOM (e.g. CycloneDX)?", "Can it issue and deploy post-quantum or hybrid certificates when CAs support them?", "Which load balancer, IIS, Java, Kubernetes and cloud connectors are native vs scripted?", "Does it manage SSH keys and SSH certificates?", "Can it handle 47-day renewal volume without manual approval steps?"]} />
+            <BulletList items={["Does discovery export a cryptographic bill of materials (CBOM), for example in CycloneDX format?", "Can it issue and deploy post-quantum or hybrid certificates when CAs support them?", "Which load balancer, IIS, Java, Kubernetes and cloud connectors are native vs scripted?", "Does it manage SSH keys and SSH certificates?", "Can it handle 47-day renewal volume without manual approval steps?"]} />
           </Fold>
+        </Fold>
+      </Section>
+      <Section heading="Worked example: a vendor hosts your subdomain">
+        <Text>A vendor (a software service or a content delivery network) will serve app.example.com for you. Its platform needs a certificate for your name. There are two ways to get one, and they differ in who issues and who can see the certificate.</Text>
+        <Table columns={["", "Vendor-managed certificate", "Bring your own certificate"]} rows={[
+          ["What the vendor asks for", "Point the subdomain at us with a CNAME and add our CA to your CAA record", "Upload a certificate you issued"],
+          ["Who issues", "The vendor's CA, on the vendor's account", "Your public CA, ordered through your CLM"],
+          ["Who holds the private key", "The vendor", "The vendor holds it here too; you decide how it is made and moved"],
+          ["Renewal", "Automatic, run by the vendor", "Yours to automate, through the vendor's API"],
+          ["Your inventory", "Does not see it (you find it later in CT logs)", "Sees it like any other certificate"],
+          ["CAA", "Widened to a CA you do not manage", "Unchanged in your zone; check the vendor's CNAME target"],
+          ["Main risk", "Certificates for your name that you did not issue and that sit outside your own inventory and revocation process", "An outage if the hand-over at renewal is manual and missed"],
+        ]} />
+        <Text>Many organizations do not let outside CAs issue for their names, so they take the second path. Here it is with a persistent TXT record (CS 6), where your CA offers that method, so DNS is touched once.</Text>
+        <FlowPlayer actors={[{ id: "you", label: "You", sub: "CLM platform" }, { id: "dns", label: "DNS", sub: "app.example.com" }, { id: "ca", label: "Your public CA", sub: "validates and signs" }, { id: "v", label: "Vendor platform", sub: "serves the site" }]} steps={VENDOR} height={480} />
+        <Callout lead="Does it matter which CLM?" tone="info">No. The CA validates the domain and signs; the CLM places the order, keeps the record and drives renewal. Any CLM with a connector to that CA can do this. What changes between products is the connector list, not the method.</Callout>
+        <Fold title="Before you say yes: a checklist" hint="key, CAA, renewal, proof">
+          <BulletList items={[
+            "Private key: the cleanest route is a CSR generated on the vendor's platform, so the key never travels. If the platform cannot do that, generate the key in the CLM and send it only through the vendor's upload API, never by email or chat.",
+            "CAA: your own CA must be allowed for the name. If the name is a CNAME to the vendor, the CA's lookup follows the alias first. A CAA record at the vendor's target then decides, and you cannot override it from your zone. If the target has none, the CA climbs your own names as usual. Check this before you order.",
+            "Renewal: with lifetimes falling to 47 days, a manual upload will be missed sooner or later. Prove the path by hand once, then automate it through the vendor's API.",
+            "Scope: ask for the exact hostname. A wildcard handed to a vendor covers far more than the vendor serves.",
+            "Vendor issuance: bringing your own certificate does not by itself stop the vendor from getting one. The vendor answers HTTP for the name, so it can pass domain validation at any CA your CAA record allows. Keep CAA limited to your CA, add accounturi where the CA supports it, and watch Certificate Transparency logs.",
+            "Exit: when the contract ends, remove the CNAME and the validation record, and revoke the certificate.",
+          ]} />
+        </Fold>
+        <Fold title="If you do let the vendor's CA issue" hint="limit the exposure">
+          <BulletList items={[
+            "If the name is a CNAME to the vendor, it cannot hold its own CAA record: DNS allows no other record beside a CNAME. The CA reads CAA at the vendor's target first and, if there is none, at your parent domain. So either the vendor publishes CAA at its target, or you must widen the parent domain's record. Only a name that is not a CNAME can carry its own CAA record, which then replaces the parent's for that name and the names below it.",
+            "Where the vendor's CA supports it, add accounturi so only the vendor's account at that CA may issue (see CS 6).",
+            "Watch Certificate Transparency logs for the name, because these certificates never pass through your CLM.",
+            "Record the name, the vendor and the vendor's CA in your inventory by hand, so an audit can explain the certificate.",
+          ]} />
         </Fold>
       </Section>
       <Section heading="Load balancers and certificates (animated)">
@@ -234,6 +277,7 @@ export default function Automation() {
           "Issuance is the easy part — deployment to every load balancer profile, keystore and HA peer is where outages come from.",
           "SCEP and EST are for devices, ACME for servers, and autoenrollment for domain machines.",
           "With 47-day certs and 10-day DCV reuse by 2029, every public cert needs an automated renewal path.",
+          "When a vendor hosts one of our names, we can issue from our own CA and hand over the certificate instead of letting the vendor's CA issue.",
           "On a load balancer, bridging means two TLS sessions, so you manage both the client-facing cert and the server-side trust bundle.",
         ]} />
       </Section>
@@ -245,8 +289,10 @@ export default function Automation() {
           ["ARI (ACME Renewal Information)", "CA tells clients when to renew."],
           ["MPIC", "Multi-Perspective Issuance Corroboration: validating from several network vantage points."],
           ["EST", "Enrollment over Secure Transport (RFC 7030)."],
-          ["CMP", "Certificate Management Protocol (RFC 4210/9480)."],
+          ["CMP", "Certificate Management Protocol (RFC 9810, which replaced RFC 4210 and 9480)."],
           ["CLM platform", "Software for discovery, policy, issuance and deployment across CAs."],
+          ["Vendor-managed certificate", "Issued by the vendor's CA for your name; outside your inventory."],
+          ["Bring your own certificate", "You issue from your CA and upload it to the vendor's platform."],
           ["Front-end / back-end TLS profile", "Load balancer settings for client-facing / server-facing TLS."],
           ["SSL offload / bridging / pass-through", "Decrypt at the load balancer / decrypt and re-encrypt / don't decrypt."],
         ]} />

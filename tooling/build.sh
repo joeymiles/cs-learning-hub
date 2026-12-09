@@ -10,3 +10,4 @@ tooling/node_modules/.bin/esbuild app-src/shell/main.tsx --bundle --minify --for
   --outfile=app/static/app.js --log-level=warning
 echo "built app/static/app.js ($(wc -c < app/static/app.js) bytes)"
 python3 tooling/validate_questions.py
+python3 tooling/validate_mindmap.py

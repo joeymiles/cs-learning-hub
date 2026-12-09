@@ -109,21 +109,22 @@ ok("lesson 18 has the Embedded Alternate Issuer Certificates (turducken) section
 await sleep(2000); await shot("13-lesson18-turducken");
 ok("lesson text never mentions KEMTLS", !(await page.evaluate(() => /KEMTLS/i.test(document.body.innerText))));
 
-// ---------------- sidebar: lessons grouped by level, all groups collapsed on every open, Glossary pinned
+// ---------------- sidebar: lessons grouped by study stage, all groups collapsed on every open, Glossary pinned
+const STAGE_KEYS = ["start", "certs", "vendor", "running", "keys", "ssh", "ownca", "next"];
 const sideState = () => page.evaluate(() => ({
   lessonsToggle: document.querySelector("#side-lessons-toggle")?.getAttribute("aria-expanded"),
-  groups: [...document.querySelectorAll("[data-level-toggle]")].map(b => ({ key: b.getAttribute("data-level-toggle"), open: b.getAttribute("aria-expanded"), text: b.textContent })),
+  groups: [...document.querySelectorAll("[data-stage-toggle]")].map(b => ({ key: b.getAttribute("data-stage-toggle"), open: b.getAttribute("aria-expanded"), text: b.textContent })),
   visibleLessons: document.querySelectorAll(".side-item.lesson").length }));
 await nav("#/home", 800);
 const s0 = await sideState();
-ok("sidebar: Lessons section shows three level groups, all collapsed at start", s0.lessonsToggle === "true" && s0.groups.length === 3 && s0.groups.every(g => g.open === "false") && s0.visibleLessons === 0 && JSON.stringify(s0.groups.map(g => g.key)) === '["beginner","intermediate","advanced"]', JSON.stringify(s0));
+ok("sidebar: Lessons section shows eight stage groups, all collapsed at start", s0.lessonsToggle === "true" && s0.groups.length === 8 && s0.groups.every(g => g.open === "false") && s0.visibleLessons === 0 && JSON.stringify(s0.groups.map(g => g.key)) === JSON.stringify(STAGE_KEYS), JSON.stringify(s0));
 await shot("14-sidebar-levels-collapsed");
-for (const k of ["beginner", "intermediate", "advanced"]) { await page.click(`[data-level-toggle="${k}"]`); await sleep(150); }
-const EXPECT_NAV = ["Crypto basics", "RSA vs ECC", "Foundations", "X.509 anatomy", "TLS / mTLS", "DV / OV / EV", "Public CAs", "Microsoft ADCS", "HSMs", "Java crypto", "Lifecycle", "Revocation", "Automation & ACME", "EJBCA", "X9 Financial PKI", "SSH keys & certs", "SSH lifecycle", "PQC & MTC", "Crypto agility"];
-const navOrder = await page.evaluate(() => [...document.querySelectorAll(".side-item.lesson")].map(a => a.textContent.replace(/^\d+/, "").trim()));
-ok("sidebar groups list lessons 1-19 in order (Beginner 1-7, Intermediate 8-14, Advanced 15-19)", JSON.stringify(navOrder) === JSON.stringify(EXPECT_NAV), navOrder.map((x, i) => `${i + 1}. ${x}`).join(" | "));
+for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(150); }
+const EXPECT_NAV = ["Keys, CAs and trust", "Crypto basics", "X.509 anatomy", "TLS / mTLS", "RSA vs ECC", "DV / OV / EV", "Public CAs", "X9 Financial PKI", "Lifecycle", "Revocation", "Automation & ACME", "HSMs", "Java crypto", "SSH keys & certs", "SSH lifecycle", "Microsoft ADCS", "EJBCA", "PQC & MTC", "Crypto agility"];
+const navOrder = await page.evaluate(() => [...document.querySelectorAll(".side-item.lesson")].map(a => (a.querySelector(".side-lname")?.textContent || "").trim()));
+ok("sidebar stage groups list lessons 1-19 in study order", JSON.stringify(navOrder) === JSON.stringify(EXPECT_NAV), navOrder.map((x, i) => `${i + 1}. ${x}`).join(" | "));
 const perGroup = await page.evaluate(() => [...document.querySelectorAll(".side-level")].map(g => [...g.querySelectorAll(".side-item.lesson .side-num")].map(x => +x.textContent)));
-ok("each level group holds exactly its lessons", JSON.stringify(perGroup) === JSON.stringify([[1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13, 14], [15, 16, 17, 18, 19]]), JSON.stringify(perGroup));
+ok("each stage group holds exactly its lessons, in study order", JSON.stringify(perGroup) === JSON.stringify([[3, 1], [4, 5, 2], [6, 7, 15], [11, 12, 13], [9, 10], [16, 17], [8, 14], [18, 19]]), JSON.stringify(perGroup));
 await shot("15-sidebar-levels-open");
 await page.click("#side-lessons-toggle"); await sleep(150);
 const s1 = await sideState();
@@ -133,21 +134,21 @@ const s2 = await sideState();
 ok("re-opening Lessons in the same session keeps the groups you opened", s2.groups.every(g => g.open === "true") && s2.visibleLessons === 19, JSON.stringify(s2));
 await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
 const s3 = await sideState();
-ok("after reopening the app every level group is collapsed again (state not remembered)", s3.groups.length === 3 && s3.groups.every(g => g.open === "false") && s3.visibleLessons === 0, JSON.stringify(s3));
-for (const k of ["beginner", "intermediate", "advanced"]) { await page.click(`[data-level-toggle="${k}"]`); await sleep(100); }
+ok("after reopening the app every stage group is collapsed again (state not remembered)", s3.groups.length === 8 && s3.groups.every(g => g.open === "false") && s3.visibleLessons === 0, JSON.stringify(s3));
+for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(100); }
 const pin = await page.evaluate(() => { const a = document.querySelector("#nav-glossary"); const head = document.querySelector("#side-lessons-toggle"); return { exists: !!a, href: a?.getAttribute("href"), aboveLessons: !!(a && head && (a.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING)) }; });
 ok("Glossary is pinned in the sidebar above the lesson groups (not inside a group)", pin.exists && pin.href === "#/lesson/20" && pin.aboveLessons && !(await page.evaluate(() => !!document.querySelector(".side-level #nav-glossary, .side-level a[href=\"#/lesson/20\"]"))), JSON.stringify(pin));
 await page.click("#nav-glossary"); await sleep(1500);
 ok("pinned Glossary opens lesson 20 (the glossary) with the new terms", (await page.evaluate(() => location.hash)) === "#/lesson/20" && (await page.evaluate(() => document.querySelector(".main h1")?.textContent || "")).startsWith("CS 20 · Acronym glossary") && await hasText("Hardware Security Module") && await hasText("EJBCA") && await hasText("Turducken"));
 await shot("09-pinned-glossary");
 await nav("#/home", 1500);
-const path = await page.evaluate(() => { const h = [...document.querySelectorAll(".main h2, .main h3")].find(x => /8-day/.test(x.textContent)); h?.scrollIntoView(); return [...document.querySelectorAll(".main button")].map(b => b.textContent.trim()).filter(t => /^\d+\. /.test(t)).slice(0, 20); });
-ok("home 8-day path covers lessons 1-20 in order", JSON.stringify(path.map(t => +t.split(".")[0])) === JSON.stringify(Array.from({ length: 20 }, (_, i) => i + 1)), path.join(" | "));
+const path = await page.evaluate(() => { const h = [...document.querySelectorAll(".main h2, .main h3")].find(x => /Study path/.test(x.textContent)); h?.scrollIntoView(); return [...document.querySelectorAll(".main .path-link .path-num")].map(x => x.textContent.trim()).filter(Boolean).map(Number); });
+ok("home study path lists lessons 1-19 in study order", JSON.stringify(path) === JSON.stringify([3, 1, 4, 5, 2, 6, 7, 15, 11, 12, 13, 9, 10, 16, 17, 8, 14, 18, 19]), path.join(" | "));
 const homeLv = await page.evaluate(() => [...document.querySelectorAll(".main .kit-sec-toggle")].map(b => ({ h: b.textContent.trim(), open: b.getAttribute("aria-expanded") })));
-const lvRows = homeLv.filter(x => /^(Beginner|Intermediate|Advanced) · lessons/.test(x.h.replace(/^▸/, "").trim()));
-ok("home lists lessons by level, every group collapsed at start", lvRows.length === 3 && lvRows.every(x => x.open === "false") && homeLv.some(x => /All lessons by level/.test(x.h) && x.open === "true"), JSON.stringify(homeLv));
-await page.evaluate(() => { const b = [...document.querySelectorAll(".main .kit-sec-toggle")].find(x => /Intermediate · lessons/.test(x.textContent)); b?.scrollIntoView(); b?.click(); }); await sleep(400);
-ok("opening the Intermediate group shows lessons 8-14", await page.evaluate(() => { const want = ["8. Microsoft ADCS", "9. HSMs", "10. Java crypto", "11. Lifecycle", "12. Revocation", "13. Automation & ACME", "14. EJBCA"]; const have = [...document.querySelectorAll(".main #level-intermediate button")].map(b => b.textContent.trim()).filter(x => /^\d+\. /.test(x)); return JSON.stringify(have) === JSON.stringify(want) || JSON.stringify(have); }) === true);
+const lvRows = homeLv.filter(x => /^Stage \d · /.test(x.h.replace(/^▸/, "").trim()));
+ok("home lists lessons by stage, every group collapsed at start", lvRows.length === 8 && lvRows.every(x => x.open === "false") && homeLv.some(x => /All lessons by stage/.test(x.h) && x.open === "true"), JSON.stringify(homeLv));
+await page.evaluate(() => { const b = [...document.querySelectorAll(".main .kit-sec-toggle")].find(x => /Stage 4 · Running certificates/.test(x.textContent)); b?.scrollIntoView(); b?.click(); }); await sleep(400);
+ok("opening the stage 4 group shows lessons 11, 12 and 13", await page.evaluate(() => { const want = ["11. Lifecycle", "12. Revocation", "13. Automation & ACME"]; const have = [...document.querySelectorAll(".main #stage-running button")].map(b => b.textContent.trim()).filter(x => /^\d+\. /.test(x)); return JSON.stringify(have) === JSON.stringify(want) || JSON.stringify(have); }) === true);
 await shot("16-home-levels");
 await sleep(600); await shot("10-home-path");
 
@@ -161,10 +162,16 @@ const deep = await page.evaluate(() => {
 ok("deep link opens exactly the target fold chain", deep.open === "true" && deep.other === "false", JSON.stringify(deep));
 await shot("04-deep-link-lesson01-hmac");
 
-// ---------------- mind map: growth animation, zoom, open lesson
+// ---------------- mind map: growth animation, zoom to a stage, then a lesson, then open the lesson
+const svgHas = (...words) => page.evaluate(ws => { const s = [...document.querySelectorAll(".main svg")].map(x => x.textContent || "").join(" "); return ws.every(w => s.includes(w)); }, words);
+const clickG = re => page.evaluate(src => { const r = new RegExp(src); const g = [...document.querySelectorAll(".main svg g")].find(x => x.style.cursor === "pointer" && r.test(x.textContent || "")); if (!g) return false; g.dispatchEvent(new MouseEvent("click", { bubbles: true })); return true; }, re);
 await nav("#/map", 3800); await shot("05-mindmap");
 await page.evaluate(() => { const g = [...document.querySelectorAll(".main svg g")].find(x => x.style.cursor === "pointer"); g?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
 await sleep(1900); await shot("06-mindmap-zoomed");
+ok("mind map: the first branch is stage 1 and shows its two lessons with their keywords", await svgHas("CS 3 · Keys, CAs and trust", "CS 1 · Crypto basics", "Forward secrecy", "Trust stores"));
+ok("mind map: a lesson in the stage view can be clicked", await clickG("CS 1 · Crypto basics"));
+await sleep(1300); await shot("06b-mindmap-lesson");
+ok("mind map: the lesson view explains each keyword", await svgHas("Forward secrecy", "A stolen long-term key can't decrypt past sessions."));
 await clickText("Open CS 1 lesson");
 await sleep(800);
 ok("mind map branch opens its lesson", (await page.evaluate(() => location.hash)).startsWith("#/lesson/1"));
@@ -172,8 +179,18 @@ ok("mind map branch opens its lesson", (await page.evaluate(() => location.hash)
 await nav("#/map", 3800);
 const hsmBranch = await page.evaluate(() => { const g = [...document.querySelectorAll(".main svg g")].find(x => x.style.cursor === "pointer" && /HSMs/.test(x.textContent || "")); if (!g) return false; g.dispatchEvent(new MouseEvent("click", { bubbles: true })); return true; });
 await sleep(1900);
-ok("mind map has an HSM branch", hsmBranch && await hasText("Key ceremony"));
+ok("mind map has an HSM branch (stage 5) that lists the HSM keywords", hsmBranch && await svgHas("CS 9 · HSMs", "Key ceremony", "CS 10 · Java crypto"));
 await shot("07-mindmap-hsm-branch");
+ok("mind map: the HSM lesson can be opened from its stage", await clickG("CS 9 · HSMs"));
+await sleep(1300);
+ok("mind map: a keyword in the lesson view opens the lesson at its own section", await clickG("^Key ceremony"));
+await sleep(900);
+ok("the keyword link names the section", (await page.evaluate(() => location.hash)) === "#/lesson/9?s=protecting-ca-keys-offline-roots-and-key-ceremonies", await page.evaluate(() => location.hash));
+await nav("#/map", 3800); await clickG("HSMs"); await sleep(1900); await clickG("CS 9 · HSMs"); await sleep(1300);
+ok("mind map: a keyword that sits inside a fold can be clicked", await clickG("^TPM / smart card"));
+await sleep(900);
+ok("the keyword link names the section and the fold to open", (await page.evaluate(() => location.hash)) === "#/lesson/9?s=what-an-hsm-is-and-how-it-differs-from-a-tpm-or-smart-card&f=hsm-tpm-smart-card-and-software-key-file-compared", await page.evaluate(() => location.hash));
+await nav("#/map", 3800); await clickG("HSMs"); await sleep(1900); await clickG("CS 9 · HSMs"); await sleep(1300);
 await clickText("Open CS 9 lesson"); await sleep(800);
 ok("HSM branch opens lesson 9", (await page.evaluate(() => location.hash)) === "#/lesson/9");
 

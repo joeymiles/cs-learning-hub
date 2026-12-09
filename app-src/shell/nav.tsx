@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavCtx, useGrokTheme, Page, Text, Button } from "../kit";
 import type { NavApi } from "../kit";
-import { LESSONS } from "./registry";
+import { LESSONS, STUDY_ORDER, GLOSSARY_N } from "./registry";
 
 function parseHash(): { path: string[]; q: URLSearchParams } {
   const h = location.hash.replace(/^#\/?/, "");
@@ -42,13 +42,25 @@ export function LessonView({ n, s = "", f = [], nonce, scroller = ".main", inDra
       let el: Element | null = null;
       if (foldPath) el = Array.from(document.querySelectorAll(scroller + " [data-fold]")).find(x => x.getAttribute("data-fold") === foldPath) || null;
       if (!el && s) el = document.querySelector(scroller + " #" + CSS.escape(s));
-      if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("flash"); setTimeout(() => el && el.classList.remove("flash"), 2200); }
+      if (el) {
+        // The lesson bar sticks to the top of the page. Scrolling the target to the very top would hide its heading
+        // behind that bar, so stop just below it. In the quiz drawer the bar does not stick and covers nothing.
+        const sc = document.querySelector(scroller);
+        const bar = sc?.querySelector(".lesson-bar");
+        const cover = bar && getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().height : 0;
+        if (sc) sc.scrollTo({ top: Math.max(0, sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - cover - 12), behavior: "smooth" });
+        else el.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.classList.add("flash"); setTimeout(() => el && el.classList.remove("flash"), 2200);
+      }
     }, 180);
     return () => clearTimeout(id);
   }, [n, nonce]);
   if (!lesson) return <Page title="Lesson not found"><Text>That lesson does not exist.</Text></Page>;
   const C = lesson.C;
-  const prev = LESSONS.find(l => l.n === n - 1), next = LESSONS.find(l => l.n === n + 1);
+  // Previous and next follow the study path (stage by stage, glossary last), not the lesson numbers.
+  const order = [...STUDY_ORDER, GLOSSARY_N];
+  const at = order.indexOf(n);
+  const prev = at > 0 ? LESSONS[order[at - 1] - 1] : undefined, next = at >= 0 && at < order.length - 1 ? LESSONS[order[at + 1] - 1] : undefined;
   return (
     <NavCtx.Provider value={nav}>
       <div className="lesson-bar">

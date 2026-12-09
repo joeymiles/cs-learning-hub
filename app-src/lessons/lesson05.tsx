@@ -129,7 +129,7 @@ export default function Handshakes() {
         </Fold>
       </Section>
       <Section heading="TLS vs mTLS">
-        <Text>Plain TLS proves the server's identity. mTLS adds a client certificate — common for service-to-service and bank links — and public CAs are getting out of the client-certificate business.</Text>
+        <Text>Plain TLS proves the server's identity. mTLS adds a client certificate — common for service-to-service and bank links — and public CAs are removing client authentication from public TLS certificates.</Text>
         <Fold title="Comparison table and the clientAuth change">
         <Table columns={["", "TLS", "mTLS"]} rows={[
           ["Who proves identity", "Server only", "Server AND client"],
@@ -178,7 +178,7 @@ export default function Handshakes() {
           <Callout lead="See the server chain" tone="info"><span style={{ fontFamily: "monospace" }}>openssl s_client -connect host:443 -servername host -showcerts</span></Callout>
           <Callout lead="Test mTLS" tone="info"><span style={{ fontFamily: "monospace" }}>curl --cert client.pem --key client.key --cacert ca.pem https://api.example</span></Callout>
         </Grid>
-        <Text>Check which key exchange was negotiated: <span style={{ fontFamily: "monospace" }}>openssl s_client -connect host:443 -groups X25519MLKEM768</span> (OpenSSL 3.5+), or Chrome DevTools → Security tab.</Text>
+        <Text>Test whether a server accepts the hybrid group: <span style={{ fontFamily: "monospace" }}>openssl s_client -connect host:443 -groups X25519MLKEM768</span> (OpenSSL 3.5+), or Chrome DevTools → Security tab.</Text>
         </Fold>
       </Section>
       <Section heading="Say it in plain words">

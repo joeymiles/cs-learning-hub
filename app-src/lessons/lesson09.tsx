@@ -269,7 +269,7 @@ const BACKUP: Step[] = [
 
 const ENVELOPE: Step[] = [
   { from: "a", to: "k", label: "Ask the key service for a new data key", detail: "The application names a master key (key encryption key) by an ID. It does not hold the master key." },
-  { from: "k", to: "h", label: "The HSM-protected master key generates and wraps a data key", detail: "The master key never leaves the HSM. It encrypts (wraps) the new data key." },
+  { from: "k", to: "h", label: "The HSM generates a data key and wraps it with the master key", detail: "The master key never leaves the HSM. It encrypts (wraps) the new data key." },
   { from: "h", to: "k", label: "Return the data key and a wrapped copy", detail: "Over a protected channel, the service returns the plain data key for immediate use and the wrapped copy for storage." },
   { from: "k", to: "a", label: "The application receives both copies", detail: "The data key lives in memory only for as long as it is needed." },
   { from: "a", to: "a", label: "Encrypt the data locally, discard the plain data key", detail: "Fast symmetric encryption happens in the application. Only the wrapped copy is stored next to the data." },
@@ -307,7 +307,7 @@ export default function HSMPage() {
       ]} />
 
       <Section heading="In plain English">
-        <Text>A private key is the one secret that makes a certificate authority, a code-signing identity or a payment system trustworthy. If it is copied, everything it ever signed can be forged. A hardware security module (HSM) is a tamper-resistant device built to hold such keys: the key is created inside it, used inside it, and never leaves in readable form. Programs send the HSM data to sign or decrypt and receive the answer. They never see the key.</Text>
+        <Text>A private key is the one secret that makes a certificate authority, a code-signing identity or a payment system trustworthy. If it is copied, the thief can sign anything in its name, and nobody can tell those signatures from real ones. A hardware security module (HSM) is a tamper-resistant device built to hold such keys: the key is created inside it, used inside it, and never leaves in readable form. Programs send the HSM data to sign or decrypt and receive the answer. They never see the key.</Text>
         <Text>This page covers what an HSM is, how CA root keys are protected, the standards that grade HSMs, how software talks to one, backup and quorum, cloud versions, and where post-quantum support stands.</Text>
         <Callout tone="info" lead="Helpful first">CS 1 (keys and signatures), CS 3 (CAs and chains) and CS 8 (the offline root CA) make this page easier. Every term is explained again here anyway.</Callout>
       </Section>
@@ -546,7 +546,7 @@ pkcs11-tool --module /path/to/vendor-pkcs11.so --login --id 01 \\
           ]} />
           <Fold title="Edge cases" level={2}>
             <BulletList items={[
-              "Providers publish that both their shared and dedicated offerings run on FIPS 140-3 Level 3 validated hardware; read each provider's certificate and scope rather than the headline.",
+              "Several large providers state that their shared and dedicated offerings run on FIPS 140-3 Level 3 validated hardware; read each provider's certificate and scope rather than the headline.",
               "A shared service is simpler and cheaper but its feature set is the provider's. A dedicated HSM gives classic interfaces and fuller control at higher cost and with more operational work.",
               "Single-tenant services may let administrators approve operations by quorum with control keys created outside the provider, so the provider never holds them.",
             ]} />

@@ -123,7 +123,7 @@ export default function Anatomy() {
         <Text>A certificate is a small, signed data record: a public key, the names it's valid for, how long it's valid, what it may be used for, and the issuer's signature over all of it. Every field answers a question a client asks before trusting it. Click through the fields below.</Text>
       </Section>
       <Section heading="Interactive certificate">
-        <Text>X.509 is the standard format for certificates (RFC 5280). A TLS cert, an ADCS user cert and an X9 Financial PKI cert are all X.509 — what differs is who issues them and under which policy.</Text>
+        <Text>X.509 is the standard format for certificates (RFC 5280). A TLS cert, a Microsoft ADCS (Active Directory Certificate Services) user cert and an X9 Financial PKI cert are all X.509 — what differs is who issues them and under which policy.</Text>
         <CertExplorer />
         <Text>Now see how a client uses those fields. Change the hostname, dates or purpose and watch which check fails first.</Text>
         <ClientChecks />
@@ -149,7 +149,7 @@ export default function Anatomy() {
         </Fold>
       </Section>
       <Section heading="Common mistakes">
-        <Text>Three mistakes cause most "bad certificate" tickets: wrong name, wrong key, wrong purpose.</Text>
+        <Text>Three common mistakes behind "bad certificate" tickets: wrong name, wrong key, wrong purpose.</Text>
         <Fold title="Details">
         <Grid columns={3}>
           <Callout lead="Name mismatch" tone="warning">Hostname not in the SAN. CN alone is not enough for browsers.</Callout>

@@ -5,7 +5,7 @@ import type { KeyboardEvent } from "react";
 import { LESSONS, GLOSSARY_N } from "./registry";
 import { SECTION_INDEX } from "./searchdata";
 import { GLOSSARY } from "../lessons/lesson20";
-import { BRANCHES } from "../lessons/mindmap";
+import { BRANCHES, leafHref } from "../lessons/mindmap";
 import { go } from "./nav";
 
 export type Kind = "Lessons" | "Sections" | "Glossary" | "Mind map";
@@ -85,7 +85,7 @@ function buildIndex(): Indexed[] {
   for (const b of BRANCHES) {
     const n = lessonOf(b.page);
     if (!n) continue;
-    for (const leaf of b.leaves) items.push({ kind: "Mind map", title: leaf.k, detail: `CS ${n} · ${leaf.d}`, href: `#/lesson/${n}`, more: `${leaf.d} ${b.name}` });
+    for (const leaf of b.leaves) items.push({ kind: "Mind map", title: leaf.k, detail: `CS ${n} · ${leaf.d}`, href: leafHref(n - 1, leaf), more: `${leaf.d} ${b.name}` });
   }
   return items.map(it => { const pt = tokens(it.title); return { ...it, pt, pc: pt.join(""), st: tokens(it.more) }; });
 }

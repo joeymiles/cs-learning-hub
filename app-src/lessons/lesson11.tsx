@@ -133,7 +133,7 @@ function RenewalRace() {
 
 export default function Lifecycle() {
   return (
-    <Page title="CS 11 · The certificate lifecycle" width="wide" summary="The eight stages every certificate goes through, why expiry causes outages, and why public certificate lifetimes are shrinking. Facts checked 4 Dec 2026.">
+    <Page title="CS 11 · The certificate lifecycle" width="wide" summary="The eight steps every certificate goes through, why expiry causes outages, and why public certificate lifetimes are shrinking. Facts checked 4 Dec 2026.">
       <TableOfContents items={[{ label: "In plain English" }, { label: "The loop (click any stage)" }, { label: "Public TLS lifetimes are shrinking (CA/B Forum ballot SC-081v3)" }, { label: "Why expiry outages happen" }, { label: "What a good inventory records" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Every certificate is born, used, renewed and eventually retired — and it stops working the moment it expires. The goal of certificate lifecycle management is to know where every certificate is and replace each one before it runs out, increasingly by automation because public certificates are getting much shorter lives.</Text>
@@ -201,7 +201,7 @@ export default function Lifecycle() {
           ["SC-081v3", "CA/B Forum ballot: 200 d (2026), 100 d (2027), 47 d (2029)."],
           ["DCV reuse period", "How long domain validation can be reused; 10 days by 2029."],
           ["Certificate inventory", "Record of every cert, location, owner and expiry."],
-          ["Certificate Transparency", "Public logs every public cert must be submitted to."],
+          ["Certificate Transparency", "Public logs that browsers require public TLS certs to be recorded in."],
         ]} />
       </Section>
       <Section heading="Related pages and sources">

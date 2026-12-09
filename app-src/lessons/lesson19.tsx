@@ -169,8 +169,8 @@ const PHASES = [
   { n: "0 · Govern", d: "Name an owner, budget, and policy: approved algorithms, max lifetimes, exception process.", m: "Charter + crypto policy signed" },
   { n: "1 · Discover", d: "Automated discovery + manual gaps into one CBOM: certs, keys, SSH, libraries, protocols, HSM/KMS.", m: "≥90% of known endpoints inventoried" },
   { n: "2 · Prioritize", d: "Mosca scoring: data shelf-life, migration effort, exposure. Flag long-lived secrets and roots first.", m: "Ranked migration backlog" },
-  { n: "3 · Automate", d: "ACME/EST/SCEP/API issuance, renewal and deployment everywhere; kill manual renewals.", m: "Ready for 47-day lifetimes" },
-  { n: "4 · Hybrid key exchange", d: "Enable X25519MLKEM768 on TLS 1.3 load balancers, proxies, browsers, OpenSSH; fix middleboxes.", m: "PQ share of traffic measured" },
+  { n: "3 · Automate", d: "ACME/EST/SCEP/API issuance, renewal and deployment everywhere; end manual renewals.", m: "Ready for 47-day lifetimes" },
+  { n: "4 · Hybrid key exchange", d: "Enable X25519MLKEM768 on TLS 1.3 load balancers, proxies and browsers, and mlkem768x25519-sha256 in OpenSSH; fix middleboxes.", m: "PQ share of traffic measured" },
   { n: "5 · PQ PKI pilot", d: "Stand up test ML-DSA / LMS hierarchies; test chain size, HSM support, clients; follow Chrome's MTC plans for public web.", m: "Pilot private PQ CA" },
   { n: "6 · Migrate & retire", d: "Move signing and certs to PQ as vendors support it; retire RSA/ECC by policy dates (NIST: disallowed after 2035).", m: "Classical-only = exception list" },
 ];

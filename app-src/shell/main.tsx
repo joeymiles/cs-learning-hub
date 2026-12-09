@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ThemeCtx, THEMES, NavCtx, Page, Section, Text, Button, Callout, Segmented } from "../kit";
 import { go, useRoute, LessonView } from "./nav";
 import type { NavApi } from "../kit";
-import { LESSONS, LEVELS, lessonsInLevel, levelOf, lessonByPageId, MINDMAP_PAGE_ID, HUB_PAGE_ID, GLOSSARY_N } from "./registry";
+import { LESSONS, STAGES, lessonsInStage, stageOf, LEVEL_INFO, lessonByPageId, MINDMAP_PAGE_ID, HUB_PAGE_ID, GLOSSARY_N } from "./registry";
 import MindMap from "../lessons/mindmap";
 import { Home } from "./home";
 import { QuizHome, QuizRun, MissedDeck, HistoryList, HistoryDetail, useQuestions, QuizConfig } from "./quiz";
@@ -43,10 +43,10 @@ function Sidebar({ route, boot, locked, showClose, onClose, onNavigate }: { rout
     <a href={"#/" + href} className={"side-item" + ((active ?? (cur === href || (href && cur.startsWith(href + "/")))) ? " on" : "")}>{label}{extra}</a>
   );
   const due = boot.deck?.dueCount || 0;
-  // In-session only (never saved): every app open starts with the level groups collapsed, except that the
+  // In-session only (never saved): every app open starts with the stage groups collapsed, except that the
   // group holding the lesson on screen opens by itself until the reader closes it.
   const [lessonsOpen, setLessonsOpen] = useState(true);
-  const [levelOpen, setLevelOpen] = useState<Record<string, boolean>>({});
+  const [stageOpen, setStageOpen] = useState<Record<string, boolean>>({});
   return (
     <aside className="side" id="site-nav" ref={el => { if (!el) return; if (locked) el.setAttribute("inert", ""); else el.removeAttribute("inert"); }}>
       {showClose && <button type="button" className="side-close" id="btn-nav-close" onClick={onClose}>Close</button>}
@@ -60,15 +60,15 @@ function Sidebar({ route, boot, locked, showClose, onClose, onNavigate }: { rout
         {item("map", "Mind map")}
         <a href={`#/lesson/${GLOSSARY_N}`} id="nav-glossary" className={"side-item pinned" + (cur === `lesson/${GLOSSARY_N}` ? " on" : "")} title="Acronym glossary">Glossary</a>
         <button type="button" id="side-lessons-toggle" className="side-head side-toggle" aria-expanded={lessonsOpen} onClick={() => setLessonsOpen(!lessonsOpen)}><span className={"chev" + (lessonsOpen ? " open" : "")} aria-hidden="true" />Lessons</button>
-        {lessonsOpen && LEVELS.map(lv => {
-          const hasCur = lessonsInLevel(lv).some(l => cur === `lesson/${l.n}`);
-          const open = levelOpen[lv.key] ?? hasCur;
+        {lessonsOpen && STAGES.map(st => {
+          const hasCur = st.lessons.some(n => cur === `lesson/${n}`);
+          const open = stageOpen[st.key] ?? hasCur;
           return (
-            <div key={lv.key} className="side-level" data-level={lv.key}>
-              <button type="button" className={"side-level-toggle" + (hasCur ? " has-cur" : "")} aria-expanded={open} data-level-toggle={lv.key} title={lv.blurb} onClick={() => setLevelOpen({ ...levelOpen, [lv.key]: !open })}>
-                <span className={"chev" + (open ? " open" : "")} aria-hidden="true" />{lv.name}<span className="side-range">{lv.from}–{lv.to}</span>
+            <div key={st.key} className="side-level" data-stage={st.key}>
+              <button type="button" className={"side-level-toggle" + (hasCur ? " has-cur" : "")} aria-expanded={open} data-stage-toggle={st.key} title={`Stage ${st.n}: ${st.ask}`} onClick={() => setStageOpen(o => ({ ...o, [st.key]: !open }))}>
+                <span className={"chev" + (open ? " open" : "")} aria-hidden="true" /><span className="side-stage-n" aria-hidden="true">{st.n}</span><span className="sr-only">Stage {st.n}: </span><span className="side-stage-name">{st.name}</span>
               </button>
-              {open && <div className="side-level-items">{lessonsInLevel(lv).map(l => <a key={l.n} href={`#/lesson/${l.n}`} className={"side-item lesson" + (cur === `lesson/${l.n}` ? " on" : "")}><span className="side-num">{l.n}</span>{l.short}</a>)}</div>}
+              {open && <div className="side-level-items">{lessonsInStage(st).map(l => <a key={l.n} href={`#/lesson/${l.n}`} className={"side-item lesson" + (cur === `lesson/${l.n}` ? " on" : "")}><span className="side-num">{l.n}</span><span className="side-lname">{l.short}</span>{l.level && <span className="lv-dot" data-level={l.level} title={`${LEVEL_INFO[l.level].name} level`}><span aria-hidden="true">{LEVEL_INFO[l.level].name[0]}</span><span className="sr-only"> ({LEVEL_INFO[l.level].name} level)</span></span>}</a>)}</div>}
             </div>
           );
         })}
@@ -88,7 +88,8 @@ function crumbs(p: string[]): [string, string] {
     const n = Number(p[1]); const l = LESSONS.find(x => x.n === n);
     if (!l) return ["Lessons", "Not found"];
     if (n === GLOSSARY_N) return ["Reference", "Glossary"];
-    return [levelOf(n)?.name || "Lessons", `${l.n} · ${l.short}`];
+    const st = stageOf(n);
+    return [st ? `Stage ${st.n} · ${st.name}` : "Lessons", `${l.n} · ${l.short}`];
   }
   if (p[0] === "map") return ["", "Mind map"];
   if (p[0] === "quiz") return ["Practice", p[1] === "run" ? "Quiz in progress" : "Quiz"];
@@ -100,10 +101,12 @@ function crumbs(p: string[]): [string, string] {
 
 function TopBar({ boot, route, dark, setDark, onQuit, web, showMenu, navOpen, onMenu }: { boot: Boot; route: string[]; dark: boolean; setDark: (d: boolean) => void; onQuit: () => void; web?: boolean; showMenu?: boolean; navOpen?: boolean; onMenu?: () => void }) {
   const [lead, here] = crumbs(route);
+  const lv = route[0] === "lesson" ? LESSONS.find(x => x.n === Number(route[1]))?.level : null;
   return (
     <header className="topbar">
       {showMenu && <button type="button" className="topbar-text topbar-menu" id="btn-nav" aria-expanded={!!navOpen} aria-controls="site-nav" onClick={onMenu}>{navOpen ? "Close" : "Menu"}</button>}
       <span className="topbar-title" title={boot.fullName}>{lead && <><span className="topbar-lead">{lead}</span><span className="topbar-sep" aria-hidden="true">/</span></>}<span className="topbar-here">{here}</span></span>
+      {lv && <span className="lv-chip" id="topbar-level" data-level={lv} title={LEVEL_INFO[lv].blurb}>{LEVEL_INFO[lv].name}</span>}
       <span className="topbar-spacer" />
       <button className="topbar-text" id="btn-theme" onClick={() => setDark(!dark)} title="Switch light / dark theme">{dark ? "Light theme" : "Dark theme"}</button>
       <a className="topbar-text" href="#/about" title={web ? "Version, theme and resetting progress" : "Version, data folder, settings, uninstall"}>About</a>
