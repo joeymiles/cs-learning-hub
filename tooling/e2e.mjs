@@ -49,12 +49,12 @@ await startServer();
 await page.goto(BASE, { waitUntil: "networkidle0" });
 await sleep(1500);
 ok("home loads", await hasText("CS Learning Hub"));
-// ---- standards: Quit + Uninstall are always visible in the top bar, on every screen, with no scrolling
+// ---- standards: Quit and About are always visible in the top bar, on every screen, with no scrolling
 const topbar = () => page.evaluate(() => {
   const vis = id => { const b = document.getElementById(id); if (!b) return false; const r = b.getBoundingClientRect(); return r.width > 20 && r.height > 15 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; };
-  return { quit: vis("btn-quit"), uninstall: vis("btn-uninstall"), about: !!document.querySelector(".topbar a[href='#/about']") };
+  return { quit: vis("btn-quit"), about:!!document.querySelector(".topbar a[href='#/about']") };
 });
-for (const r of ["#/home", "#/map", "#/lesson/3", "#/dates", "#/cert", "#/cases", "#/quiz", "#/missed", "#/history", "#/about"]) {
+for (const r of ["#/home", "#/map", "#/toolbox", "#/practice", "#/lesson/3", "#/dates", "#/cert", "#/cases", "#/quiz", "#/missed", "#/history", "#/about"]) {
   await nav(r, 700); const t = await topbar();
   ok(`top bar shows Quit and About on ${r}`, t.quit && t.about, JSON.stringify(t));
 }
@@ -126,7 +126,7 @@ await nav("#/lesson/20", 1200);
 ok("the glossary has no lesson map", !(await page.evaluate(() => !!document.querySelector("#lesson-map-toggle"))));
 ok("lesson text never mentions KEMTLS", !(await page.evaluate(() => /KEMTLS/i.test(document.body.innerText))));
 
-// ---------------- 1.7.0: the page list is gone (the lesson map is the one list of sections), and the three new pages
+// ---------------- 1.7.0: the page list is gone (the lesson map is the one list of sections); Decode a certificate, Key dates, Incident cases
 await nav("#/lesson/4", 1500);
 ok("lessons no longer carry an 'On this page' list", !(await page.evaluate(() => !!document.querySelector(".kit-toc") || document.body.innerText.includes("On this page"))));
 await page.click("#lesson-map-toggle"); await sleep(500);
@@ -136,38 +136,88 @@ await nav("#/cert", 900);
 await page.click("#btn-cert-sample"); await sleep(1200);
 const cert = await page.evaluate(() => ({ chain: [...document.querySelectorAll("#cert-chain .cert-link")].map(b => b.textContent || ""), rows: document.querySelectorAll("#cert-fields .cert-row[data-field]").length, links: document.querySelectorAll("#cert-fields a.cert-lesson").length }));
 ok("the sample chain decodes: three certificates in order, every signature checked", cert.chain.length === 3 && cert.chain[0].startsWith("Leaf") && cert.chain.every(t => t.includes("checks out")) && cert.rows >= 17 && cert.links >= 15, JSON.stringify(cert));
-await shot("17-your-certificate", true);
+await shot("17-decode-a-certificate", true);
 await page.evaluate(() => { const ta = document.querySelector("#cert-input"); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; const d = "-".repeat(5); set.call(ta, d + "BEGIN PRIVATE KEY" + d + "\nAAAA\n" + d + "END PRIVATE KEY" + d); ta.dispatchEvent(new Event("input", { bubbles: true })); });
-await sleep(200); await clickText("Explain it");
+await sleep(200); await clickText("Decode it");
 ok("a private key is refused and the box is cleared", await page.evaluate(() => (document.querySelector("#cert-problem")?.textContent || "").includes("private key") && document.querySelector("#cert-input").value === "" && !document.querySelector("#cert-fields")));
 await nav("#/dates", 900);
 const dts = await page.evaluate(() => ({ dots: document.querySelectorAll(".dates-line [data-date]").length, rows: document.querySelectorAll("#dates-ahead .dates-row, #dates-behind .dates-row").length, next: document.querySelector(".kit-callout")?.textContent || "" }));
 ok("key dates: every date is on the line and in the list, and the next one is named", dts.dots === dts.rows && dts.rows >= 30 && dts.next.startsWith("Next:"), JSON.stringify(dts));
+ok("the Key dates page is named as in the side menu, with no lead in the top bar", await page.evaluate(() => document.querySelector(".main h1").textContent === "Key dates" && document.querySelector(".topbar-title").textContent === "Key dates"));
 await shot("18-key-dates");
 await nav("#/cases", 900);
+// the heading of the list carries the count: "All cases · <solved> of <all> solved"
+const caseListSays = n => page.evaluate(want => (document.querySelector("#all-cases")?.textContent || "").includes(want), `All cases · ${n} of ${caseBank.length} solved`);
+ok("Incident cases is the list of the cases: every card is on the page at once, with no fold and no map of its own", await page.evaluate(n => !document.querySelector("#all-cases .kit-sec-toggle") && document.querySelectorAll(".case-card").length === n && !document.querySelector("#case-map") && !document.querySelector(".main .buzan-map"), caseBank.length));
 const caseIds = await page.evaluate(() => [...document.querySelectorAll(".case-card")].map(a => a.getAttribute("data-case")));
-ok("incident cases are listed, none solved on a fresh copy", caseIds.length === caseBank.length && caseIds.length >= 8 && (await page.evaluate(() => document.querySelector("#case-count").textContent.startsWith("0 of "))), String(caseIds.length));
+ok("incident cases are listed, none solved on a fresh copy, and there is nothing to start again", caseIds.length === caseBank.length && caseIds.length >= 8 && (await caseListSays(0)) && !(await page.evaluate(() => !!document.querySelector("#btn-cases-reset"))), String(caseIds.length));
+ok("a dry line stands above the list, and a button leads to the Practice map, the one map of the cases", await page.evaluate(() => document.querySelector("#case-quip").textContent.length > 20 && [...document.querySelectorAll(".main button")].some(b => b.textContent.trim() === "Practice map")));
+ok("a case card is its short title, its level and its state, nothing more", await page.evaluate(() => [...document.querySelectorAll(".case-card")].every(a => a.children.length === 2 && a.querySelector(".case-title").textContent.length <= 32)));
+ok("the link from the dry line names the PKI puns page", await page.evaluate(() => (document.querySelector('.main a[href="#/puns"]')?.textContent || "").includes("PKI puns")));
+await shot("38-incident-cases-map");
 const firstCase = caseBank.find(c => c.id === caseIds[0]);
 const rightCause = firstCase.causes.find(x => x.right).id, wrongCause = firstCase.causes.find(x => !x.right).id;
 await nav("#/cases/" + firstCase.id, 900);
 ok("a case cannot be answered before a check is opened", await page.evaluate(() => [...document.querySelectorAll(".case-causes .choice")].every(b => b.disabled)));
 await page.evaluate(() => document.querySelector(".case-check-head").click()); await sleep(300);
 ok("opening a check shows its finding", await page.evaluate(() => !!document.querySelector(".case-check.open .case-out") && document.querySelector("#case-checks").getAttribute("data-opened") === "1"));
+await page.evaluate(() => document.querySelector(".case-check-head").click()); await sleep(300);
+ok("a check folds shut again and still counts as opened", await page.evaluate(() => !document.querySelector(".case-check.open") && document.querySelector("#case-checks").getAttribute("data-opened") === "1" && document.querySelector(".case-check-head").getAttribute("aria-expanded") === "false"));
+await page.evaluate(() => document.querySelector(".case-check-head").click()); await sleep(300);
 await page.click(`[data-cause="${wrongCause}"]`); await clickText("This is the cause");
 ok("a wrong cause says why and does not solve the case", (await hasText("Not the cause")) && !(await page.evaluate(() => !!document.querySelector("#case-solved"))));
 await page.click(`[data-cause="${rightCause}"]`); await clickText("This is the cause"); await sleep(400);
-ok("the right cause solves the case and shows the fix and the lesson links", await page.evaluate(() => !!document.querySelector("#case-solved") && document.querySelectorAll("#case-solved .kit-linkcard").length >= 2));
+ok("the right cause solves the case and shows the fix (folded), a closing line and the lesson links", await page.evaluate(() => !!document.querySelector("#case-solved") && document.querySelectorAll("#case-solved .kit-linkcard").length >= 2 && document.querySelectorAll("#case-solved .kit-fold").length === 3 && document.querySelector("#case-said").textContent.length > 20));
 await shot("19-incident-case", true);
 await nav("#/cases", 900);
-ok("the solved case is remembered", await page.evaluate(() => document.querySelector("#case-count").textContent.startsWith("1 of ")));
+ok("the solved case is remembered, and now the cases can be started again", (await caseListSays(1)) && await page.evaluate(() => !!document.querySelector("#btn-cases-reset")));
 await nav("#/map", 3800);
 await clickText("What I know", ".kit-seg-btn");
 ok("the mind map can be coloured by quiz results: one bar per study lesson and a legend", await page.evaluate(() => !!document.querySelector("#know-legend") && document.querySelectorAll("[data-know-bar]").length === 20));
 await shot("20-mindmap-what-i-know");
 await clickText("Lesson level", ".kit-seg-btn");
 
-// ---------------- sidebar: lessons grouped by study stage, all groups collapsed on every open, Glossary pinned
+// ---------------- 1.8.0: the Toolbox (the command, simulated runs with every line explained, pasted output read the same way)
+const setField = (sel, v) => page.evaluate(([sel, v]) => { const el = document.querySelector(sel); const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); }, [sel, v]);
+await nav("#/toolbox", 900);
+const toolIds = await page.evaluate(() => [...document.querySelectorAll("#tool-map .buzan-node")].map(a => a.getAttribute("data-node")));
+await shot("35-tool-map");
+const tabOrder = await page.evaluate(() => [...document.querySelectorAll("#tool-map [data-branch]")].map(g => g.getAttribute("data-branch")));
+const toolGroups = JSON.parse(fs.readFileSync("app-src/content/toolbox.json", "utf8")).groups.map(g => g.id);
+ok("the Tool map lists its branches in number order, so Tab follows the numbers: the groups, then your own material", JSON.stringify(tabOrder) === JSON.stringify([...toolGroups, "own"]), tabOrder.join(" "));
+ok("every pill on the Tool map has a focus ring of its own", await page.evaluate(() => [...document.querySelectorAll("#tool-map .buzan-node")].every(n => !!n.querySelector(".buzan-ring"))));
+await clickText("Public sites", ".kit-sec-toggle");
+ok("the Tool map shows every Toolbox question, with the groups and the public sites folded under it", toolIds.length >= 22 && new Set(toolIds).size === toolIds.length && (await page.evaluate(() => document.querySelectorAll("#tool-map [data-branch]").length >= 6 && document.querySelectorAll(".tb-sites li").length >= 5 && !document.querySelector("[data-tool-task]"))), String(toolIds.length));
+await nav("#/toolbox/server-chain", 900);
+ok("a simulated run prints nothing until Run is pressed", await page.evaluate(() => !document.querySelector(".tb-lines") && !!document.querySelector("#btn-tool-run")));
+await setField("#tool-host", "https://Shop.Example.org:8443/cart?x=1"); await sleep(200);
+ok("the command takes the host that was typed, without scheme, port or path", await page.evaluate(() => [...document.querySelectorAll("#tool-commands pre")].every(p => p.textContent.includes("shop.example.org:443") && !/https:|cart|8443/.test(p.textContent))));
+await setField("#tool-host", "a.example;rm -rf ~"); await sleep(200);
+ok("text that is not a host name never reaches the command", await page.evaluate(() => [...document.querySelectorAll("#tool-commands pre")].every(p => p.textContent.includes("www.example.com") && !p.textContent.includes("rm -rf")) && document.querySelector(".tb-hint").textContent.includes("does not look like a host name")));
+await page.click("#btn-tool-run"); await sleep(700);
+ok("the healthy run has no problem line and a verdict", await page.evaluate(() => document.querySelectorAll(".tb-line").length > 20 && !document.querySelector(".tb-line.tb-bad") && !!document.querySelector(".tb-line.tb-ok") && document.querySelector("#tool-verdict").textContent.includes("What this tells you")));
+await page.evaluate(() => [...document.querySelectorAll("button.tb-text")].find(b => b.textContent.includes("Verify return code")).click()); await sleep(200);
+ok("a click on a line shows what it means", await page.evaluate(() => (document.querySelector(".tb-mean")?.textContent || "").includes("no error")));
+await page.click('[data-run-tab="no-intermediate"]'); await sleep(200); await page.click("#btn-tool-run"); await sleep(700);
+ok("the broken run marks its problem lines", await page.evaluate(() => document.querySelectorAll(".tb-line.tb-bad").length >= 2 && document.querySelector("#tool-verdict").textContent.includes("What went wrong")));
+await page.evaluate(() => [...document.querySelectorAll(".tb-controls label")].find(l => l.textContent.includes("Compare")).querySelector("input").click()); await sleep(500);
+ok("compare shows the healthy run beside it with the differing lines marked", await page.evaluate(() => document.querySelectorAll("#tool-compare .tb-term").length === 2 && [...document.querySelectorAll("#tool-compare .tb-term")].every(t => t.querySelector(".tb-line.tb-diff"))));
+await shot("32-toolbox-run", true);
+await nav("#/toolbox/read", 800);
+await setField("#tool-input", "$ openssl verify -CAfile root.pem leaf.pem\nCN = www.sample-shop.example\nerror 20 at 0 depth lookup: unable to get local issuer certificate\nerror leaf.pem: verification failed"); await sleep(400);
+ok("pasted output is read line by line and its problems are listed", await page.evaluate(() => document.querySelectorAll("#tool-read-problems li").length === 2 && document.querySelector("#tool-read-state").textContent.includes("OpenSSL")));
+await page.evaluate(() => { const ta = document.querySelector("#tool-input"); const d = "-".repeat(5); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(ta, d + "BEGIN PRIVATE KEY" + d + "\nAAAA\n" + d + "END PRIVATE KEY" + d); ta.dispatchEvent(new Event("input", { bubbles: true })); }); await sleep(300);
+ok("a private key pasted as output is refused and the box is cleared", await page.evaluate(() => document.querySelector("#tool-read-state").textContent.includes("private key") && document.querySelector("#tool-input").value === "" && !document.querySelector("#tool-read-out")));
+await setField("#tool-input", "$ openssl verify leaf.pem"); await sleep(300);
+await setField("#tool-input", "priv:\n    7d:1c:aa"); await sleep(300);
+ok("the bytes of a private key printed as text are refused as well", await page.evaluate(() => document.querySelector("#tool-read-state").textContent.includes("private key") && document.querySelector("#tool-input").value === ""));
+await shot("33-toolbox-read");
+
+// ---------------- side menu: lessons grouped by study stage, all stage groups collapsed on every open, Glossary under Lessons
 const STAGE_KEYS = ["start", "certs", "vendor", "running", "keys", "ssh", "ownca", "next"];
+const caseAreaIds = JSON.parse(fs.readFileSync("app-src/content/cases.json", "utf8")).areas.map(a => a.id);
+const LEVEL_RANK = { entry: 0, beginner: 1, intermediate: 2, advanced: 3 };
+const casesOfArea = a => caseBank.map((c, i) => ({ c, i })).filter(x => x.c.area === a).sort((x, y) => (LEVEL_RANK[x.c.level] - LEVEL_RANK[y.c.level]) || x.i - y.i).map(x => x.c);
 const sideState = () => page.evaluate(() => ({
   lessonsToggle: document.querySelector("#side-lessons-toggle")?.getAttribute("aria-expanded"),
   groups: [...document.querySelectorAll("[data-stage-toggle]")].map(b => ({ key: b.getAttribute("data-stage-toggle"), open: b.getAttribute("aria-expanded"), text: b.textContent })),
@@ -175,14 +225,14 @@ const sideState = () => page.evaluate(() => ({
 await nav("#/home", 800);
 const s0 = await sideState();
 ok("sidebar: Lessons section shows eight stage groups, all collapsed at start", s0.lessonsToggle === "true" && s0.groups.length === 8 && s0.groups.every(g => g.open === "false") && s0.visibleLessons === 0 && JSON.stringify(s0.groups.map(g => g.key)) === JSON.stringify(STAGE_KEYS), JSON.stringify(s0));
-await shot("14-sidebar-levels-collapsed");
+await shot("14-side-menu-stages-collapsed");
 for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(150); }
 const EXPECT_NAV = ["Keys, CAs and trust", "Crypto basics", "X.509 anatomy", "TLS / mTLS", "RSA vs ECC", "Validation & CAA", "Public CAs", "X9 Financial PKI", "Lifecycle", "Revocation", "Automation & ACME", "HSMs", "Java crypto", "SSH keys & certs", "SSH lifecycle", "Microsoft ADCS", "EJBCA", "PQC basics", "Crypto agility", "PQ certificates"];
 const navOrder = await page.evaluate(() => [...document.querySelectorAll(".side-item.lesson")].map(a => (a.querySelector(".side-lname")?.textContent || "").trim()));
 ok("sidebar stage groups list the 20 study lessons in study order", JSON.stringify(navOrder) === JSON.stringify(EXPECT_NAV), navOrder.map((x, i) => `${i + 1}. ${x}`).join(" | "));
 const perGroup = await page.evaluate(() => [...document.querySelectorAll(".side-level")].map(g => [...g.querySelectorAll(".side-item.lesson .side-num")].map(x => +x.textContent)));
 ok("each stage group holds exactly its lessons, in study order", JSON.stringify(perGroup) === JSON.stringify([[3, 1], [4, 5, 2], [6, 7, 15], [11, 12, 13], [9, 10], [16, 17], [8, 14], [18, 19, 21]]), JSON.stringify(perGroup));
-await shot("15-sidebar-levels-open");
+await shot("15-side-menu-stages-open");
 await page.click("#side-lessons-toggle"); await sleep(150);
 const s1 = await sideState();
 ok("the whole Lessons section collapses", s1.lessonsToggle === "false" && s1.groups.length === 0 && s1.visibleLessons === 0, JSON.stringify(s1));
@@ -192,21 +242,89 @@ ok("re-opening Lessons in the same session keeps the groups you opened", s2.grou
 await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
 const s3 = await sideState();
 ok("after reopening the app every stage group is collapsed again (state not remembered)", s3.groups.length === 8 && s3.groups.every(g => g.open === "false") && s3.visibleLessons === 0, JSON.stringify(s3));
+ok("the Toolbox and Practice groups start collapsed as well, under maps that start open", await page.evaluate(() => ["#side-lessons-toggle", "#side-toolbox-toggle", "#side-practice-toggle"].every(s => document.querySelector(s).getAttribute("aria-expanded") === "true") && [...document.querySelectorAll("[data-tool-toggle], [data-practice-toggle]")].every(b => b.getAttribute("aria-expanded") === "false") && document.querySelectorAll("[data-practice-toggle]").length >= 3));
 for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(100); }
-const pin = await page.evaluate(() => { const a = document.querySelector("#nav-glossary"); const head = document.querySelector("#side-lessons-toggle"); return { exists: !!a, href: a?.getAttribute("href"), aboveLessons: !!(a && head && (a.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING)) }; });
-ok("Glossary is pinned in the sidebar above the lesson groups (not inside a group)", pin.exists && pin.href === "#/lesson/20" && pin.aboveLessons && !(await page.evaluate(() => !!document.querySelector(".side-level #nav-glossary, .side-level a[href=\"#/lesson/20\"]"))), JSON.stringify(pin));
+const pin = await page.evaluate(() => { const a = document.querySelector("#nav-glossary"); const head = document.querySelector("#side-lessons-toggle"); const stages = [...document.querySelectorAll("[data-stage-toggle]")]; const tools = document.querySelector("#side-toolbox-toggle"); const after = (x, y) => !!(x && y && (y.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING)); return { exists: !!a, href: a?.getAttribute("href"), underLessons: after(a, head) && after(a, stages[stages.length - 1]) && after(tools, a) }; });
+ok("Glossary sits under Lessons, after the stage groups and not inside one", pin.exists && pin.href === "#/lesson/20" && pin.underLessons && !(await page.evaluate(() => !!document.querySelector(".side-level #nav-glossary, .side-level a[href=\"#/lesson/20\"]"))), JSON.stringify(pin));
+const menu = await page.evaluate(() => { const txt = sel => [...document.querySelectorAll(sel)].map(a => a.textContent.trim()); const pos = (x, y) => !!(x && y && (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING)); const q = h => document.querySelector(`.side-nav a[href="${h}"]`); const t = g => document.querySelector(`#side-${g}-toggle`); const row = (g, h) => !!t(g) && !!q(h) && t(g).parentElement === q(h).parentElement && t(g).parentElement.classList.contains("side-map"); const pt = [...document.querySelectorAll("#side-practice [data-practice-toggle]")]; return { heads: [...document.querySelectorAll(".side-nav .side-map-toggle")].map(b => b.getAttribute("aria-label")), names: txt(".side-nav .side-map > a"), rows: row("lessons", "#/map") && row("toolbox", "#/toolbox") && row("practice", "#/practice"), holds: ["lessons", "toolbox", "practice"].every(g => pos(t(g), document.querySelector(`#side-${g}`))) && pos(q("#/map"), document.querySelector("[data-stage-toggle]")) && pos(document.querySelector("#nav-glossary"), t("toolbox")), groups: document.querySelectorAll("[data-tool-toggle]").length, ownAfterGroups: pos([...document.querySelectorAll("[data-tool-toggle]")].pop(), q("#/cert")) && pos(q("#/cert"), q("#/toolbox/read")) && pos(q("#/toolbox/read"), t("practice")), practice: pt.map(b => b.getAttribute("data-practice-toggle")), practiceNumbers: pt.map(b => b.querySelector(".side-stage-n").textContent + " " + b.querySelector(".side-stage-name").textContent), casesPageAfterGroups: pos(pt[pt.length - 1], q("#/cases")) && document.querySelector("#side-practice").contains(q("#/cases")), datesAfter: pos(document.querySelector("#side-practice"), q("#/dates")), foot: txt(".side > .side-foot a"), noHistoryEntry: !q("#/history") }; });
+ok("side menu: Mind map, Tool map and Practice map head the menu, each a chevron and the link to its map, and they hold Lessons, Toolbox and Practice; in Toolbox the question groups come first, then Decode a certificate and Read your own output; Practice holds Quiz, Missed questions and one group per area of incident cases, then the Incident cases page; Key dates follows; History is not an entry; PKI puns and About and settings stay at the foot", JSON.stringify(menu.heads) === JSON.stringify(["Lessons", "Toolbox", "Practice"]) && JSON.stringify(menu.names) === JSON.stringify(["Mind map", "Tool map", "Practice map"]) && menu.rows && menu.holds && menu.groups >= 6 && menu.ownAfterGroups && JSON.stringify(menu.practice) === JSON.stringify(["quiz", "missed", ...caseAreaIds]) && menu.casesPageAfterGroups && menu.datesAfter && menu.noHistoryEntry && JSON.stringify(menu.foot) === JSON.stringify(["PKI puns", "About and settings"]), JSON.stringify(menu));
+await page.evaluate(() => document.querySelectorAll("[data-practice-toggle]").forEach(b => b.click())); await sleep(300);
+const menuCases = await page.evaluate(ids => ids.map(a => [...document.querySelectorAll(`.side-pgroup[data-practice-group="${a}"] .side-item`)].map(x => ({ href: x.getAttribute("href"), dot: !!x.querySelector(".lv-dot") }))), caseAreaIds);
+ok("each case group in the side menu opens to the cases of its area, easiest level first, each with its level", JSON.stringify(menuCases.map(g => g.map(x => x.href))) === JSON.stringify(caseAreaIds.map(a => casesOfArea(a).map(c => "#/cases/" + c.id))) && menuCases.flat().every(x => x.dot), JSON.stringify(menuCases));
+await page.evaluate(() => document.querySelectorAll("[data-practice-toggle]").forEach(b => b.click())); await sleep(200);
+await page.evaluate(() => document.querySelector('[data-practice-toggle="quiz"]').click()); await sleep(200);
+await page.click('.side-nav a[href="#/quiz?topic=1"]'); await sleep(600);
+const quizByLesson = await page.evaluate(() => ({ selects: document.querySelectorAll(".main select").length, cur: [...document.querySelectorAll('.side [aria-current="page"]')].map(a => a.textContent.trim()) }));
+await page.click('.side-nav a[href="#/quiz"]'); await sleep(600);
+const quizMixed = await page.evaluate(() => ({ selects: document.querySelectorAll(".main select").length, cur: [...document.querySelectorAll('.side [aria-current="page"]')].map(a => a.textContent.trim()) }));
+ok("the quiz entries in the side menu open the setup by lesson and mixed, and each is marked as the current page in turn", quizByLesson.selects === quizMixed.selects + 1 && JSON.stringify(quizByLesson.cur) === JSON.stringify(["Quiz one lesson"]) && JSON.stringify(quizMixed.cur) === JSON.stringify(["Mixed quiz"]), JSON.stringify({ quizByLesson, quizMixed }));
+// the mode switch on the quiz page is in the address, so the menu follows it
+await page.evaluate(() => [...document.querySelectorAll(".main .kit-seg-btn")].find(b => b.textContent.startsWith("Missed only")).click()); await sleep(400);
+const quizMissed = await page.evaluate(() => ({ hash: location.hash, cur: [...document.querySelectorAll('.side [aria-current="page"]')].map(a => a.textContent.trim()) }));
+await page.evaluate(() => [...document.querySelectorAll(".main .kit-seg-btn")].find(b => b.textContent.startsWith("By lesson")).click()); await sleep(400);
+const quizBack = await page.evaluate(() => ({ hash: location.hash, cur: [...document.querySelectorAll('.side [aria-current="page"]')].map(a => a.textContent.trim()) }));
+ok("switching the mode on the quiz page changes the address and the entry the side menu marks", quizMissed.hash === "#/quiz?mode=missed" && JSON.stringify(quizMissed.cur) === JSON.stringify(["Quiz missed only"]) && quizBack.hash === "#/quiz?topic=1" && JSON.stringify(quizBack.cur) === JSON.stringify(["Quiz one lesson"]), JSON.stringify({ quizMissed, quizBack }));
+await page.evaluate(() => document.querySelector('[data-practice-toggle="quiz"]').click()); await sleep(150);
+await nav("#/practice", 900);
+// the Practice map is drawn like the Tool map: Quiz and Missed questions, then one branch per area of incident cases with one pill per case; the side menu holds the same groups
+const OWN_PILLS = ["quiz-mixed", "quiz-lesson", "quiz-missed", "missed-deck", "cases-page"];
+const pm = await page.evaluate((own, bank) => ({ branches: [...document.querySelectorAll("#practice-map [data-branch]")].map(g => g.getAttribute("data-branch")), heads: [...document.querySelectorAll("#practice-map [data-branch]")].map(g => g.querySelectorAll(":scope > text")[0].textContent + " " + g.querySelectorAll(":scope > text")[1].textContent), nodes: document.querySelectorAll("#practice-map .buzan-node").length, own: own.every(id => !!document.querySelector(`#practice-map [data-node="${id}"]`)), casesByBranch: [...document.querySelectorAll("#practice-map [data-branch]")].slice(2).map(g => [...g.querySelectorAll(".buzan-node")].map(n => n.getAttribute("data-node"))), levelColours: bank.every(c => { const n = document.querySelector(`#practice-map [data-node="${c.id}"]`); return !!n && n.querySelector(".buzan-pill").style.fill === `var(--lv-${c.level})` && n.closest("[data-branch]").getAttribute("data-branch") === c.area; }), everyLevel: [...document.querySelectorAll('#practice-map [data-branch="quiz"] .buzan-pill, #practice-map [data-branch="missed"] .buzan-pill')].every(r => getComputedStyle(r).fill.includes("buzan-every-level")), legend: [...document.querySelectorAll("#practice-legend .lv-chip")].map(c => c.textContent) }), OWN_PILLS, caseBank.map(c => ({ id: c.id, level: c.level, area: c.area })));
+ok("the practice map shows the quiz, the missed questions and every incident case in the branch of its area and the colour of its level, with a legend of the levels on it", JSON.stringify(pm.branches) === JSON.stringify(["quiz", "missed", ...caseAreaIds]) && JSON.stringify(pm.casesByBranch) === JSON.stringify(caseAreaIds.map(a => casesOfArea(a).map(c => c.id))) && pm.nodes === caseBank.length + OWN_PILLS.length && pm.own && pm.levelColours && pm.everyLevel && JSON.stringify(pm.legend) === JSON.stringify([...["Entry", "Beginner", "Intermediate", "Advanced"].filter(n => caseBank.some(c => c.level === n.toLowerCase())), "Every level"]), JSON.stringify(pm));
+ok("the side menu's Practice groups carry the numbers and names of the practice map's branches", JSON.stringify(menu.practiceNumbers) === JSON.stringify(pm.heads), JSON.stringify({ menu: menu.practiceNumbers, map: pm.heads }));
+await shot("34-practice-map");
+await page.evaluate(id => document.querySelector(`#practice-map [data-node="${id}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true })), caseBank[0].id); await sleep(700);
+ok("a case on the practice map opens that case", (await page.evaluate(() => location.hash)) === "#/cases/" + caseBank[0].id);
+await nav("#/practice", 900);
+await page.evaluate(() => document.querySelector('#practice-map [data-node="cases-page"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))); await sleep(700);
+ok("the pill under the centre of the practice map opens Incident cases, the list of every case", (await page.evaluate(() => location.hash)) === "#/cases" && await page.evaluate(n => document.querySelectorAll(".case-card").length === n, caseBank.length));
+// narrower windows: a map scrolls sideways in a medium window; at 760px and below a note and a line of links stand in for it
+await page.setViewport({ width: 1000, height: 960 }); await nav("#/practice", 900);
+const midMap = await page.evaluate(() => { const s = document.querySelector("#practice-map"), w = s.closest(".buzan-wrap"); return { svg: Math.round(s.getBoundingClientRect().width), scrolls: !!w && w.scrollWidth > w.clientWidth + 1 }; });
+ok("in a medium window the practice map keeps a readable size and scrolls sideways", midMap.svg >= 860 && midMap.scrolls, JSON.stringify(midMap));
+await page.setViewport({ width: 700, height: 960 }); await nav("#/home", 400); await nav("#/cases", 900);
+const narList = await page.evaluate(() => ({ cards: document.querySelectorAll(".case-card").length, note: [...document.querySelectorAll(".buzan-note")].length }));
+ok("in a narrow window Incident cases still lists every case, with no note about a map", narList.cards === caseBank.length && narList.note === 0, JSON.stringify(narList));
+await nav("#/practice", 900);
+ok("the practice map, hidden in a narrow window, leaves a line of links to its pages and takes its colour legend with it", await page.evaluate(() => { const shown = el => !!el && el.getBoundingClientRect().width > 0; return !shown(document.querySelector("#practice-map")) && !shown(document.querySelector("#practice-legend")) && [...document.querySelectorAll(".buzan-note")].some(n => shown(n) && n.textContent.includes("The map needs a wider window")) && ["#/quiz", "#/quiz?topic=1", "#/quiz?mode=missed", "#/missed", "#/cases"].every(h => shown(document.querySelector(`.main a[href="${h}"]`))); }));
+await page.setViewport({ width: 1440, height: 960 }); await sleep(400);
+await nav("#/puns", 700);
+const pun1 = await page.evaluate(() => document.querySelector("#pun-card blockquote").textContent);
+await clickText("Another");
+ok("the puns page shows one dry line and moves to another", pun1.length > 20 && (await page.evaluate(() => document.querySelector("#pun-card blockquote").textContent)) !== pun1 && (await page.evaluate(() => !!document.querySelector('.side-foot a[href="#/puns"]'))));
+await shot("36-pki-puns");
+await nav("#/home", 600);
+await page.evaluate(() => document.querySelector("[data-tool-toggle]").click()); await sleep(300);
+ok("a Toolbox group in the side menu opens to its questions", await page.evaluate(() => document.querySelectorAll(".side-tgroup .side-item.tool").length >= 2));
+await shot("37-side-menu-toolbox-group");
+await page.evaluate(() => document.querySelector("[data-tool-toggle]").click()); await sleep(200);
+// a group the reader folded opens again when the page on screen is inside it, and the menu scrolls to the current entry
+await page.click("#side-practice-toggle"); await sleep(150);
+const foldedPractice = await page.evaluate(() => document.querySelector("#side-practice-toggle").getAttribute("aria-expanded") === "false" && !document.querySelector("#side-practice"));
+await nav("#/missed", 700);
+ok("a folded group opens again for a page inside it, and that entry is marked as the current page", foldedPractice && await page.evaluate(() => document.querySelector("#side-practice-toggle").getAttribute("aria-expanded") === "true" && document.querySelector('.side-nav a[href="#/missed"]')?.getAttribute("aria-current") === "page" && document.querySelectorAll('.side [aria-current="page"]').length === 1));
+await nav("#/home", 600);
+await page.evaluate(() => { const b = document.querySelector("#side-practice-toggle"); if (b.getAttribute("aria-expanded") === "false") b.click(); }); await sleep(150);
+await nav("#/toolbox/" + toolIds.filter(id => id !== "decode" && id !== "read").pop(), 800);
+ok("the side menu scrolls its current entry into view", await page.evaluate(() => { const a = document.querySelector(".side-nav .side-item.on"), n = document.querySelector(".side-nav"); if (!a || !n) return false; const r = a.getBoundingClientRect(), b = n.getBoundingClientRect(); return n.scrollTop > 0 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }));
+await nav("#/home", 600);
 await page.click("#nav-glossary"); await sleep(1500);
-ok("pinned Glossary opens lesson 20 (the glossary) with the new terms", (await page.evaluate(() => location.hash)) === "#/lesson/20" && (await page.evaluate(() => document.querySelector(".main h1")?.textContent || "")).startsWith("CS 20 · Acronym glossary") && await hasText("Hardware Security Module") && await hasText("EJBCA") && await hasText("Turducken"));
-await shot("09-pinned-glossary");
+ok("the Glossary entry under Lessons opens lesson 20 (the glossary) with the new terms", (await page.evaluate(() => location.hash)) === "#/lesson/20" && (await page.evaluate(() => document.querySelector(".main h1")?.textContent || "")).startsWith("CS 20 · Acronym glossary") && await hasText("Hardware Security Module") && await hasText("EJBCA") && await hasText("Turducken"));
+await shot("09-glossary");
 await nav("#/home", 1500);
 const path = await page.evaluate(() => { const h = [...document.querySelectorAll(".main h2, .main h3")].find(x => /Study path/.test(x.textContent)); h?.scrollIntoView(); return [...document.querySelectorAll(".main .path-link .path-num")].map(x => x.textContent.trim()).filter(Boolean).map(Number); });
 ok("home study path lists the 20 study lessons in study order", JSON.stringify(path) === JSON.stringify([3, 1, 4, 5, 2, 6, 7, 15, 11, 12, 13, 9, 10, 16, 17, 8, 14, 18, 19, 21]), path.join(" | "));
+const homeTiles = await page.evaluate(() => ({ beyond: [...document.querySelectorAll("#beyond .tile-label")].map(x => x.textContent), buttons: [...document.querySelectorAll(".main button")].map(b => b.textContent.trim()) }));
+ok("home: Beyond the lessons lists its tiles in the order of the side menu, and the buttons name the pages they open", JSON.stringify(homeTiles.beyond) === JSON.stringify(["Toolbox", "Decode a certificate", "Incident cases solved", "Next key date"]) && ["Open the Tool map", "Quiz history"].every(b => homeTiles.buttons.includes(b)) && !homeTiles.buttons.includes("History"), JSON.stringify(homeTiles.beyond));
+// search knows the pages that have no entry of their own in the side menu
+await page.focus("#side-search"); await page.keyboard.type("history"); await sleep(300);
+ok("search finds Quiz history as a page", await page.evaluate(() => [...document.querySelectorAll(".side-search-opt .side-search-title")].some(x => x.textContent === "Quiz history")));
+await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await sleep(150);
 const homeLv = await page.evaluate(() => [...document.querySelectorAll(".main .kit-sec-toggle")].map(b => ({ h: b.textContent.trim(), open: b.getAttribute("aria-expanded") })));
 const lvRows = homeLv.filter(x => /^Stage \d · /.test(x.h.replace(/^▸/, "").trim()));
 ok("home lists lessons by stage, every group collapsed at start", lvRows.length === 8 && lvRows.every(x => x.open === "false") && homeLv.some(x => /All lessons by stage/.test(x.h) && x.open === "true"), JSON.stringify(homeLv));
 await page.evaluate(() => { const b = [...document.querySelectorAll(".main .kit-sec-toggle")].find(x => /Stage 4 · Running certificates/.test(x.textContent)); b?.scrollIntoView(); b?.click(); }); await sleep(400);
 ok("opening the stage 4 group shows lessons 11, 12 and 13", await page.evaluate(() => { const want = ["11. Lifecycle", "12. Revocation", "13. Automation & ACME"]; const have = [...document.querySelectorAll(".main #stage-running button")].map(b => b.textContent.trim()).filter(x => /^\d+\. /.test(x)); return JSON.stringify(have) === JSON.stringify(want) || JSON.stringify(have); }) === true);
-await shot("16-home-levels");
+await shot("16-home-stages");
 await sleep(600); await shot("10-home-path");
 
 // deep link to a nested fold (same fold title exists in several sections of lesson 12)
@@ -463,16 +581,21 @@ ok("order questions never started already in the correct order", shuffleSeen.ord
 
 // ---------------- history
 await nav("#/history", 1200);
-const histRows = await page.evaluate(() => document.querySelectorAll(".main table tbody tr, .main .hist-row").length);
+const histRows = await page.evaluate(() => document.querySelectorAll("#quiz-history .hist-row").length);
 const savedCount = ((await (await fetch(BASE + "api/attempts")).json()).attempts || []).length;
-ok("history lists every saved attempt", histRows === savedCount && savedCount === quizzesSaved, `${histRows} rows, ${savedCount} saved, ${quizzesSaved} quizzes finished`);
+const histHead = () => page.evaluate(() => { const b = document.querySelector("#quiz-history .kit-sec-toggle"); return { text: (b?.textContent || "").trim(), open: b?.getAttribute("aria-expanded") }; });
+const hh = await histHead();
+ok("the quiz history is a section of About and settings, open at #/history, with the count in its heading and every saved attempt listed", (await page.evaluate(() => document.querySelector(".main h1").textContent === "About and settings")) && hh.open === "true" && hh.text === `Quiz history · ${savedCount} attempts` && histRows === savedCount && savedCount === quizzesSaved, `${histRows} rows, ${savedCount} saved, ${quizzesSaved} quizzes finished, "${hh.text}"`);
 await shot("30-history");
-await page.evaluate(() => { const a = [...document.querySelectorAll(".main a, .main tr, .main button")].find(x => /#\/history\/\d+/.test(x.getAttribute?.("href") || "") || x.getAttribute?.("data-href")); if (a) a.click(); });
-await sleep(400);
 const attempts = await (await fetch(BASE + "api/attempts")).json();
 const firstId = (attempts.attempts || attempts)[0]?.id;
-await nav(`#/history/${firstId}`, 1200);
+await page.evaluate(() => document.querySelector("#quiz-history a.hist-row")?.click());
+await sleep(1200);
+ok("the newest row of the quiz history opens that attempt", (await page.evaluate(() => location.hash)) === `#/history/${firstId}`);
 ok("history detail shows per-question results", await hasText("Retake"));
+await clickText("← Quiz history"); await sleep(900);
+ok("the attempt page leads back to the quiz history", (await page.evaluate(() => location.hash)) === "#/history" && (await histHead()).open === "true");
+await nav(`#/history/${firstId}`, 1200);
 await shot("31-history-detail");
 
 // ---------------- missed deck with simulated dates
@@ -521,6 +644,8 @@ await sleep(600);
 
 // ---------------- about + uninstall preview (Linux: nothing deleted) + custom modal
 await nav("#/about", 1200); await shot("60-about");
+const hAbout = await histHead();
+ok("on About and settings the quiz history is folded, so the settings under it stay in reach", hAbout.open === "false" && hAbout.text.startsWith("Quiz history · ") && !(await page.evaluate(() => !!document.querySelector("#quiz-history .hist-row"))), JSON.stringify(hAbout));
 await page.click("#btn-uninstall"); await sleep(600);
 ok("uninstall uses an in-app modal that warns about history", await hasText("cannot be recovered") || await hasText("can't be recovered") || await hasText("unrecoverable"));
 await shot("61-uninstall-warning");
@@ -529,11 +654,20 @@ ok("uninstall button stays disabled until UNINSTALL is typed", await page.evalua
 await page.type(".modal input", "UNINSTALL"); await sleep(200);
 await clickText("Uninstall and delete"); await sleep(1200);
 ok("uninstall on the box is a preview: server still up, nothing deleted", (await fetch(BASE + "api/health")).ok && fs.existsSync("app/server.py"));
-// the same flow is reachable from the About page button
+// the button opens the same warning a second time
 await clickText("Uninstall…", ".main button"); await sleep(600);
-ok("About page Uninstall opens the same warning", await hasText("cannot be recovered"));
+ok("Uninstall opens the same warning again", await hasText("cannot be recovered"));
 await clickText("Cancel", ".modal button"); await sleep(400);
 ok("cancel leaves everything in place", !(await page.evaluate(() => !!document.querySelector(".modal"))) && (await fetch(BASE + "api/health")).ok);
+// clear the quiz history from the page that also lists it (last, because it empties the data)
+await nav("#/history", 1200);
+const hOpen = await histHead();
+ok("a move from About and settings to #/history opens the quiz history", hOpen.open === "true" && await page.evaluate(() => !!document.querySelector("#quiz-history .hist-row")), JSON.stringify(hOpen));
+await page.click("#btn-clear-history"); await sleep(500);
+await page.type(".modal input", "CLEAR"); await sleep(200);
+await clickText("Clear history", ".modal button"); await sleep(1200);
+const hCleared = await histHead();
+ok("after Clear quiz history the section on the same page is empty at once", hCleared.text === "Quiz history · 0 attempts" && !(await page.evaluate(() => !!document.querySelector("#quiz-history .hist-row"))) && (await hasText("No attempts yet")) && ((await (await fetch(BASE + "api/attempts")).json()).attempts || []).length === 0, JSON.stringify(hCleared));
 
 // ---------------- single instance: a second launch on the same data folder must not start another server
 const first = JSON.parse(fs.readFileSync(`${DATA}/run.json`, "utf8"));

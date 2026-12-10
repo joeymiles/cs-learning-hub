@@ -4,7 +4,7 @@ import type { ReactNode, PointerEvent as RPointerEvent } from "react";
 import { StableCaption, Page, Section, Text, Button, Segmented, Select, Callout, Table, useGrokTheme } from "../kit";
 import type { GrokTheme } from "../kit";
 import { LESSONS } from "./registry";
-import { go, LessonView } from "./nav";
+import { go, swapTo, LessonView } from "./nav";
 import { apiGet, apiPost } from "./api";
 import { useModal } from "./modal";
 import type { Boot } from "./main";
@@ -66,11 +66,17 @@ export function describeCorrect(q: Q): string {
 }
 
 /* ------------------------------------------------------------------ quiz setup */
-export function QuizHome({ questions, boot, q, start }: { questions: QBank | null; boot: Boot; q: URLSearchParams; start: (c: QuizConfig) => void }) {
+export function QuizHome({ questions, boot, q, lastTopic, start }: { questions: QBank | null; boot: Boot; q: URLSearchParams; lastTopic: number; start: (c: QuizConfig) => void }) {
   const t = useGrokTheme();
-  const initialTopic = q.get("topic");
-  const [mode, setMode] = useState<"topic" | "mixed" | "missed">(initialTopic ? "topic" : "mixed");
-  const [topic, setTopic] = useState(initialTopic || "1");
+  // The mode and the lesson are in the address (#/quiz, #/quiz?topic=N, #/quiz?mode=missed), so the side menu, a link
+  // from a lesson and this page always agree on what is on screen. The filters below belong to the page.
+  // lastTopic is the lesson to come back to after Mixed or Missed only; the shell keeps it, and the menu uses it too.
+  const asked = q.get("topic");
+  const askedOk = !!asked && LESSONS.some(l => String(l.n) === asked);
+  const mode: "topic" | "mixed" | "missed" = q.get("mode") === "missed" ? "missed" : asked ? "topic" : "mixed";
+  const topic = mode === "topic" && askedOk ? asked! : String(lastTopic);
+  const setMode = (m: "topic" | "mixed" | "missed") => swapTo(m === "topic" ? `#/quiz?topic=${topic}` : m === "missed" ? "#/quiz?mode=missed" : "#/quiz");
+  const setTopic = (v: string) => swapTo(`#/quiz?topic=${v}`);
   const [diff, setDiff] = useState<"all" | Difficulty>("all");
   const [fmt, setFmt] = useState<"all" | Q["type"]>("all");
   const [len, setLen] = useState(String(boot.settings.quizLength || "10"));
@@ -302,7 +308,7 @@ function OrderList({ q, given, setGiven, checked }: { q: Extract<Q, { type: "ord
 function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAgain, practice, firstOk }: { q: Q; bank: QBank; given: Given; setGiven: (g: Given) => void; checked: boolean; onOpenLesson: (q: Q) => void; onTryAgain?: () => void; practice?: number; firstOk?: boolean }) {
   const t = useGrokTheme();
   // Options are shown in a fresh random order every time a question card mounts (each quiz start or retake);
-  // the stored answer is always the ORIGINAL index, so scoring and History never depend on positions.
+  // the stored answer is always the ORIGINAL index, so scoring and the quiz history never depend on positions.
   const order = useMemo(() => (q.type === "mcq" || q.type === "next" ? shuffle(q.choices.map((_, i) => i)) : []), [q.id]);
   const termOrder = useMemo(() => (q.type === "match" ? shuffle(q.pairs.map((_, i) => i)) : []), [q.id]);
   const defOrder = useMemo(() => (q.type === "match" ? shuffleAvoiding(q.pairs.map((_, i) => i), termOrder) : []), [q.id]);
@@ -507,8 +513,8 @@ function Results({ cfg, list, given, result, setCfg, openLesson, drawer, closeDr
           <Button label="Retake this quiz" variant="primary" onClick={() => retake(cfg.qids, "Retake · " + cfg.label.replace(/^Retake( missed)? · /, ""))} />
           {missed.length > 0 && <Button label={`Retake the ${missed.length} I missed`} onClick={() => retake(missed.map(m => m.id), "Retake missed · " + cfg.label.replace(/^Retake( missed)? · /, ""))} />}
           <Button label="New quiz" onClick={() => go("#/quiz")} />
-          <Button label="Missed deck" onClick={() => go("#/missed")} />
-          <Button label="History" onClick={() => go(`#/history/${result.id}`)} />
+          <Button label="Missed questions" onClick={() => go("#/missed")} />
+          <Button label="Quiz history" onClick={() => go("#/history")} />
         </div>
       </Section>
       <Section heading="Question by question">
@@ -574,16 +580,23 @@ export function MissedDeck({ questions, boot, refresh, start }: { questions: QBa
 }
 
 /* ------------------------------------------------------------------ history */
-export function HistoryList({ questions }: { questions: QBank | null }) {
+/** The list of quiz attempts. It is a section of About and settings, not a page of its own; one attempt still opens
+    as a page. The section is folded, with the count in its heading, so a long list does not push the settings under it
+    out of sight. focus: the reader came for the history, so it starts open and is scrolled to once it has loaded.
+    The page gives it a new key after a clear or a reset, which loads the list again. */
+export function HistorySection({ focus }: { focus?: boolean }) {
   const t = useGrokTheme();
   const [rows, setRows] = useState<any[] | null>(null);
   useEffect(() => { apiGet("/api/attempts").then(r => setRows(r.attempts)).catch(() => setRows([])); }, []);
-  if (!rows) return <Page title="History"><Text>Loading…</Text></Page>;
+  useEffect(() => { if (focus && rows) document.getElementById("quiz-history")?.scrollIntoView(); }, [focus, !!rows]);
   const fmt = (s: string) => new Date(s).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   return (
-    <Page title="Quiz history" summary="Every attempt, newest first. Open one to see each question, your answer and a link to the lesson.">
-      {rows.length === 0 ? <Section><Callout tone="info" lead="No attempts yet">Finish a quiz and it will appear here.</Callout><div><Button label="Start a quiz" variant="primary" onClick={() => go("#/quiz")} /></div></Section> : (
-        <Section heading={`${rows.length} attempt${rows.length === 1 ? "" : "s"}`}>
+    <Section heading={rows ? `Quiz history · ${rows.length} attempt${rows.length === 1 ? "" : "s"}` : "Quiz history"} id="quiz-history" collapsible defaultOpen={!!focus}>
+      {!rows ? <Text>Loading…</Text> : rows.length === 0 ? (
+        <Text>No attempts yet. Finish a quiz and it will appear here.</Text>
+      ) : (
+        <>
+          <Text>Newest first. Open one to see each question, your answer and a link to the lesson.</Text>
           <div className="hist">
             {rows.map(r => {
               const pct = Math.round((r.correct / r.total) * 100);
@@ -597,10 +610,9 @@ export function HistoryList({ questions }: { questions: QBank | null }) {
               );
             })}
           </div>
-        </Section>
+        </>
       )}
-      {questions && null}
-    </Page>
+    </Section>
   );
 }
 
@@ -609,7 +621,7 @@ export function HistoryDetail({ id, questions, start }: { id: number; questions:
   const [drawer, setDrawer] = useState<Q | null>(null);
   useEffect(() => { apiGet(`/api/attempts/${id}`).then(setA).catch(() => setA({ error: true })); }, [id]);
   if (!a || !questions) return <Page title="Attempt"><Text>Loading…</Text></Page>;
-  if (a.error) return <Page title="Attempt not found"><Button label="Back to history" onClick={() => go("#/history")} /></Page>;
+  if (a.error) return <Page title="Attempt not found"><Button label="Quiz history" onClick={() => go("#/history")} /></Page>;
   const byId = new Map(questions.questions.map(q => [q.id, q] as [string, Q]));
   const items: { qid: string; correct: number; given: string }[] = a.items;
   const pct = Math.round((a.correct / a.total) * 100);
@@ -622,7 +634,7 @@ export function HistoryDetail({ id, questions, start }: { id: number; questions:
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Button label="Retake this quiz" variant="primary" onClick={() => start({ runId: Date.now(), label: "Retake · " + a.label.replace(/^Retake( missed)? · /, ""), mode: a.mode, filters, qids: runOrder(qids, qids), retakeOf: a.id })} />
           {missed.length > 0 && <Button label={`Retake the ${missed.length} missed`} onClick={() => start({ runId: Date.now(), label: "Retake missed · " + a.label.replace(/^Retake( missed)? · /, ""), mode: a.mode, filters, qids: runOrder(missed, missed), retakeOf: a.id })} />}
-          <Button label="← All history" onClick={() => go("#/history")} />
+          <Button label="← Quiz history" onClick={() => go("#/history")} />
         </div>
       </Section>
       <Section heading="Question by question">

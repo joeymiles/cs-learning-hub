@@ -7,11 +7,12 @@ import type { Boot } from "./main";
 import type { QBank } from "./quiz";
 import { CASES, solvedCount } from "./cases";
 import { nextDate, away } from "./dates";
+import { TOOL_TASKS } from "./toolbox";
 
 function PathCard({ title, detail, views }: { title: string; detail: string; views: string[] }) {
   const t = useGrokTheme();
   const num = (v: string) => (/^\d+$/.test(v) ? v : "");
-  const label = (v: string) => (v === "map" ? "Mind map" : v === "quiz" ? "Mixed quiz" : v === "missed" ? "Missed deck" : LESSONS[Number(v) - 1].short);
+  const label = (v: string) => (v === "map" ? "Mind map" : v === "quiz" ? "Mixed quiz" : v === "missed" ? "Missed questions" : LESSONS[Number(v) - 1].short);
   const cut = title.indexOf(" · ");
   const over = cut > 0 ? title.slice(0, cut) : "";
   const name = cut > 0 ? title.slice(cut + 3) : title;
@@ -67,12 +68,13 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
         <Grid columns={3}>
           <><div className="tile"><div className="tile-label">Questions in the bank</div><div className="tile-num">{questions ? questions.questions.length : "…"}</div><div className="tile-detail">{takenText}{seen} answered at least once</div></div><div><Button label="Start a quiz" variant="primary" onClick={() => go("#/quiz")} /></div></>
           <><div className="tile"><div className="tile-label">Questions in the missed deck</div><div className="tile-num">{inDeck}</div><div className="tile-detail">{deckDetail}</div></div><div><Button label="Review missed" onClick={() => go("#/missed")} disabled={!inDeck} /></div></>
-          <><div className="tile"><div className="tile-label">Questions mastered</div><div className="tile-num">{boot.deck?.graduated || 0}</div><div className="tile-detail">3 correct reviews in a row over 11 days</div></div><div><Button label="History" onClick={() => go("#/history")} /></div></>
+          <><div className="tile"><div className="tile-label">Questions mastered</div><div className="tile-num">{boot.deck?.graduated || 0}</div><div className="tile-detail">3 correct reviews in a row over 11 days</div></div><div><Button label="Quiz history" onClick={() => go("#/history")} /></div></>
         </Grid>
       </Section>
-      <Section heading="Beyond the lessons" id="apply">
+      <Section heading="Beyond the lessons" id="beyond">
         <Grid columns={3}>
-          <><div className="tile"><div className="tile-label">Your certificate, explained</div><div className="apply-next">Paste a real certificate</div><div className="tile-detail">Every field decoded in plain words, with the lesson that explains it. It stays on this computer.</div></div><div><Button label="Open the decoder" onClick={() => go("#/cert")} /></div></>
+          <><div className="tile"><div className="tile-label">Toolbox</div><div className="apply-next" id="home-toolbox">{`${TOOL_TASKS.length} questions, with the command for each`}</div><div className="tile-detail">openssl, curl, dig, keytool, certutil and more: the command, a simulated run when it is healthy and when it is broken, and every line explained.</div></div><div><Button label="Open the Tool map" onClick={() => go("#/toolbox")} /></div></>
+          <><div className="tile"><div className="tile-label">Decode a certificate</div><div className="apply-next">Paste a real certificate</div><div className="tile-detail">Every field decoded in plain words, with the lesson that explains it. What you paste stays on that page.</div></div><div><Button label="Open the decoder" onClick={() => go("#/cert")} /></div></>
           <><div className="tile"><div className="tile-label">Incident cases solved</div><div className="tile-num" id="home-cases">{`${solved} of ${CASES.length}`}</div><div className="tile-detail">Something is broken. Choose what to inspect, then name the cause.</div></div><div><Button label={solved ? "More cases" : "Try a case"} onClick={() => go("#/cases")} /></div></>
           <><div className="tile"><div className="tile-label">Next key date</div><div className="apply-next" id="home-next-date">{upcoming ? `${upcoming.shown}: ${upcoming.title}` : "No later date"}</div><div className="tile-detail">{upcoming ? `${away(upcoming, boot.today || today)}. The main dated rules in the lessons are on one line.` : "The main dated rules in the lessons are on one line."}</div></div><div><Button label="See all dates" onClick={() => go("#/dates")} /></div></>
         </Grid>
@@ -93,7 +95,7 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{lessonsInStage(st).map(l => <Button key={l.n} label={`${l.n}. ${l.short}`} onClick={() => go(`#/lesson/${l.n}`)} />)}</div>
           </Section>
         ))}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><span style={{ ...t.font.label, color: t.text.secondary }}>Reference:</span><Button label={`${GLOSSARY_N}. ${LESSONS[GLOSSARY_N - 1].short}`} onClick={() => go(`#/lesson/${GLOSSARY_N}`)} /></div>
+        <div><Button label={`${GLOSSARY_N}. ${LESSONS[GLOSSARY_N - 1].short}`} onClick={() => go(`#/lesson/${GLOSSARY_N}`)} /></div>
         <Callout lead="Note" tone="info">Facts were checked on 5 Dec 2026; corrections and new sections were checked on 8 and 9 Dec 2026. Public certificate rules change often, so confirm dates with your CA contacts before relying on them.</Callout>
       </Section>
     </Page>

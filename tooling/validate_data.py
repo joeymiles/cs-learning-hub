@@ -1,7 +1,8 @@
-"""Validate the data files behind the pages added in 1.7.0: app-src/content/dates.json (Key dates), cases.json (Incident
-cases) and certlinks.json (Your certificate). Run from the repository root (tooling/build.sh does).
+"""Validate the data files behind the pages added in 1.7.0 and 1.8.0: app-src/content/dates.json (Key dates),
+cases.json (Incident cases), certlinks.json (Decode a certificate) and toolbox.json (Toolbox). Run from the repository
+root (tooling/build.sh does).
 
-The three files point into the lessons by section id and fold chain. A renamed heading would quietly send the reader to
+The four files point into the lessons by section id and fold chain. A renamed heading would quietly send the reader to
 the top of a lesson, so every link is checked against the lesson sources (tooling/anchors.cjs). The rest of the checks
 are the rules each page relies on: ids are unique, a case has exactly one right cause and its proof checks exist, a
 date is a real date. Exit code 1 on any error."""
@@ -104,10 +105,29 @@ for it in dates["items"]:
 print(f"dates.json: {len(dates['items'])} dates in {len(tracks)} tracks")
 
 # ---- cases.json
-cases = load("cases.json")["cases"]
+case_file = load("cases.json")
+cases = case_file["cases"]
+case_areas = [a.get("id") for a in case_file.get("areas", [])]
+if len(case_areas) != len(set(case_areas)) or len(case_areas) < 2:
+    errs.append("cases.json: areas must hold at least two different ids")
+for a in case_file.get("areas", []):
+    text_ok(f"cases.json area '{a.get('id')}' name", a.get("name"), 4)
+    text_ok(f"cases.json area '{a.get('id')}' ask", a.get("ask"), 8)
+    if not any(c.get("area") == a.get("id") for c in cases):
+        errs.append(f"cases.json area '{a.get('id')}': no case is in it")
+if not case_file.get("sayings"):
+    errs.append("cases.json: sayings is empty")
+for i, line in enumerate(case_file.get("sayings", [])):
+    text_ok(f"cases.json saying {i + 1}", line, 22)
 seen = set()
 for c in cases:
     w = f"cases.json '{c.get('id')}'"
+    text_ok(f"{w} short", c.get("short"), 6)
+    if len(c.get("short") or "") > 32:
+        errs.append(f"{w}: short is over 32 characters and would not fit its pill on the map")
+    if c.get("area") not in case_areas:
+        errs.append(f"{w}: area '{c.get('area')}' is not in areas")
+    text_ok(f"{w} said", c.get("said"), 26)
     if not ID.match(str(c.get("id", ""))) or c["id"] in seen:
         errs.append(f"{w}: id missing, badly formed or used twice")
     seen.add(c.get("id"))
@@ -175,6 +195,147 @@ for key in sorted(used - set(links)):
 for key in sorted(set(links) - used):
     errs.append(f"certlinks.json '{key}' is not used by certpage.tsx")
 print(f"certlinks.json: {len(links)} links")
+
+# ---- toolbox.json (1.8.0): commands, simulated runs and the rules that explain each output line
+box = load("toolbox.json")
+OSES = {"linux", "windows", "any"}
+KINDS = {"healthy", "broken", "compare"}
+# Hosts in a simulated output are made up (.example and the documentation address ranges). The names below belong to
+# the tools and sites themselves and are the only real ones allowed in an output or a command.
+REAL_HOSTS = {"curl.se", "crt.sh", "openssh.com", "rdap.org", "cloudflare-dns.com", "dns.google", "icann.org", "lookup.icann.org",
+              "www.icann.org", "www.iana.org", "iana.org", "rdap.iana.org", "www.example.com", "example.com"}
+HOSTLIKE = re.compile(r"\b[a-z0-9][a-z0-9.-]*\.(?:com|org|net|io|sh|se|gov|dev|app|info|uk|de|google)\b")
+IPV4 = re.compile(r"(?<![\w.-])\d{1,3}(?:\.\d{1,3}){3}(?![\w.-])")
+try:
+    datetime.datetime.strptime(box.get("clock", ""), "%Y-%m-%dT%H:%M:%SZ")
+except ValueError:
+    errs.append("toolbox.json: clock is not a time like 2026-12-10T05:00:00Z")
+text_ok("toolbox.json captured", box.get("captured"), prose=True)
+tool_ids = [t.get("id") for t in box.get("tools", [])]
+if len(tool_ids) != len(set(tool_ids)) or not tool_ids:
+    errs.append("toolbox.json: tools is empty or has a repeated id")
+for t in box.get("tools", []):
+    text_ok(f"toolbox.json tool '{t.get('id')}' name", t.get("name"))
+group_ids = [g.get("id") for g in box.get("groups", [])]
+for g in box.get("groups", []):
+    if not ID.match(g.get("id") or ""):
+        errs.append(f"toolbox.json: group id '{g.get('id')}' is not lower-case words with hyphens")
+    text_ok(f"toolbox.json group '{g.get('id')}' name", g.get("name"))
+    text_ok(f"toolbox.json group '{g.get('id')}' blurb", g.get("blurb"), 30)
+    text_ok(f"toolbox.json group '{g.get('id')}' ask", g.get("ask"), 8)
+    if len(g.get("name") or "") > 26 or len(g.get("ask") or "") > 36:
+        errs.append(f"toolbox.json group '{g.get('id')}': name or ask is too long for its place on the map")
+if len(group_ids) != len(set(group_ids)):
+    errs.append("toolbox.json: a group id is repeated")
+tasks = box.get("tasks", [])
+task_ids = [t.get("id") for t in tasks]
+for dup in sorted({i for i in task_ids if task_ids.count(i) > 1}):
+    errs.append(f"toolbox.json: task id '{dup}' is used more than once")
+if "read" in task_ids:
+    errs.append("toolbox.json: 'read' cannot be a task id (it is the address of the paste-back page)")
+
+
+def real_hosts(where, value):
+    for h in HOSTLIKE.findall(value.lower()):
+        if h not in REAL_HOSTS and not h.endswith(".example.com"):
+            errs.append(f"{where}: names the host '{h}'; outputs use made-up .example names only")
+    for ip in IPV4.findall(value):
+        if not ip.startswith(("192.0.2.", "198.51.100.", "203.0.113.")) and not ip.startswith("2.5."):      # 2.5.29.17 and the like are object ids
+            errs.append(f"{where}: holds the address {ip}; outputs use the documentation ranges 192.0.2.x, 198.51.100.x and 203.0.113.x only")
+
+
+for t in tasks:
+    w = f"toolbox.json task '{t.get('id')}'"
+    if not ID.match(t.get("id") or ""):
+        errs.append(f"{w}: id is not lower-case words with hyphens")
+    if t.get("group") not in group_ids:
+        errs.append(f"{w}: group '{t.get('group')}' is not in groups")
+    text_ok(f"{w} question", t.get("question"), 16)
+    text_ok(f"{w} short", t.get("short"), 7)
+    if len(t.get("short") or "") > 32:
+        errs.append(f"{w}: short is over 32 characters and would not fit its pill on the map")
+    if not (t.get("question") or "").rstrip().endswith("?"):
+        errs.append(f"{w}: the question does not end with a question mark")
+    text_ok(f"{w} why", t.get("why"), 45, prose=True)
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,60}", t.get("file") or ""):
+        errs.append(f"{w}: file must be a plain example file name")
+    if "host" in t and t["host"] not in REAL_HOSTS:
+        errs.append(f"{w}: host must be an example name")
+    cmds = t.get("commands", [])
+    oses = {c.get("os") for c in cmds}
+    if not cmds or not oses <= OSES:
+        errs.append(f"{w}: commands is empty or has an os outside {sorted(OSES)}")
+    if len(oses) > 1 and "any" not in oses and not {"linux", "windows"} <= oses:
+        errs.append(f"{w}: commands mix systems but leave one out")
+    for i, c in enumerate(cmds):
+        text_ok(f"{w} command {i + 1} label", c.get("label"))
+        text_ok(f"{w} command {i + 1} cmd", c.get("cmd"))
+        if c.get("note"):
+            text_ok(f"{w} command {i + 1} note", c.get("note"), 45)
+        for ph in re.findall(r"\{[^}]*\}", c.get("cmd", "")):
+            if ph not in ("{host}", "{file}"):
+                errs.append(f"{w} command {i + 1}: unknown placeholder {ph}")
+        real_hosts(f"{w} command {i + 1}", c.get("cmd", ""))
+    runs = t.get("runs", [])
+    run_ids = [r.get("id") for r in runs]
+    if not runs or len(run_ids) != len(set(run_ids)):
+        errs.append(f"{w}: runs is empty or has a repeated id")
+    if sum(1 for r in runs if r.get("kind") == "healthy") > 1:
+        errs.append(f"{w}: more than one healthy run (the compare view needs exactly one to compare with)")
+    for r in runs:
+        rw = f"{w} run '{r.get('id')}'"
+        if not ID.match(r.get("id") or ""):
+            errs.append(f"{rw}: id is not lower-case words with hyphens")
+        if r.get("kind") not in KINDS:
+            errs.append(f"{rw}: kind '{r.get('kind')}' is not one of {sorted(KINDS)}")
+        if r.get("source") not in ("captured", "written"):
+            errs.append(f"{rw}: source must be 'captured' or 'written'")
+        if r.get("tool") not in tool_ids:
+            errs.append(f"{rw}: tool '{r.get('tool')}' is not in tools")
+        text_ok(f"{rw} label", r.get("label"), 8)
+        text_ok(f"{rw} verdict", r.get("verdict"), 70, prose=True)
+        real_hosts(rw + " verdict", r.get("verdict") or "")
+        text_ok(f"{rw} output", r.get("output"))
+        if not re.match(r"^(\$ |PS> |[A-Z]:\\[^>]*> ?|Browser: https://)", r.get("prompt") or ""):
+            errs.append(f"{rw}: the prompt must start with '$ ', 'PS> ', a drive prompt or 'Browser: https://'")
+        out_lines = (r.get("output") or "").split("\n")
+        if len(out_lines) > 80:
+            errs.append(f"{rw}: {len(out_lines)} output lines, the limit is 80")
+        if not r.get("look"):
+            errs.append(f"{rw}: look is empty; name the line that carries the answer")
+        real_hosts(rw + " output", r.get("output") or "")
+        real_hosts(rw + " prompt", r.get("prompt") or "")
+    if not t.get("learn"):
+        errs.append(f"{w}: learn is empty")
+    for i, link in enumerate(t.get("learn", [])):
+        text_ok(f"{w} learn {i + 1} label", link.get("label"))
+        link_ok(f"{w} learn {i + 1}", link)
+for r in box.get("rules", []):
+    rw = f"toolbox.json rule '{r.get('re')}'"
+    if r.get("tool") != "any" and r.get("tool") not in tool_ids:
+        errs.append(f"{rw}: tool '{r.get('tool')}' is not in tools")
+    if r.get("tone") not in ("ok", "bad", "info"):
+        errs.append(f"{rw}: tone must be ok, bad or info")
+    text_ok(f"{rw} mean", r.get("mean"), 45)
+    if "date" in r and r["date"].get("kind") not in ("expiry", "soon", "start", "crl", "sshto"):
+        errs.append(f"{rw}: unknown date kind")
+sites = box.get("sites", [])
+if len({s.get("url") for s in sites}) != len(sites):
+    errs.append("toolbox.json: a site address is repeated")
+for s in sites:
+    sw = f"toolbox.json site '{s.get('name')}'"
+    text_ok(f"{sw} name", s.get("name"))
+    text_ok(f"{sw} what", s.get("what"), 45)
+    text_ok(f"{sw} tells", s.get("tells"), 45)
+    if not re.fullmatch(r"https://[a-z0-9.-]+(/[A-Za-z0-9._~/-]*)?", s.get("url") or ""):
+        errs.append(f"{sw}: the address must be a plain https address with no query")
+js = json.loads(subprocess.check_output(["node", str(ROOT / "tooling" / "toolbox_check.cjs")], cwd=ROOT))
+errs.extend("toolbox.json " + e for e in js["errors"])
+for key, lines in sorted(js["unread"].items()):
+    notes.append(f"toolbox.json {key}: {len(lines)} output line(s) have no explanation, first: {lines[0][:60]}")
+if js["idle"]:
+    notes.append(f"toolbox.json: {len(js['idle'])} rules are used by no simulated run (they serve pasted output only)")
+print(f"toolbox.json: {len(tasks)} tasks, {sum(len(t.get('runs', [])) for t in tasks)} runs, {js['rules']} rules, {len(sites)} sites")
 
 for note in notes:
     print("NOTE: " + note)

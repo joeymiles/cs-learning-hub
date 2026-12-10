@@ -1,5 +1,5 @@
 {
-  "note": "Where each part of a decoded certificate is explained in the lessons. The key is the id the 'Your certificate' page uses for a field or a finding; n = lesson, s = section id, f = fold chain, label = the link text. tooling/validate_data.py checks that every section and fold exists.",
+  "note": "Where each part of a decoded certificate is explained in the lessons. The key is the id the 'Decode a certificate' page uses for a field or a finding; n = lesson, s = section id, f = fold chain, label = the link text. tooling/validate_data.py checks that every section and fold exists.",
   "links": {
     "version": { "n": 4, "s": "interactive-certificate", "f": [], "label": "CS 4 · the fields of a certificate" },
     "serial": { "n": 4, "s": "interactive-certificate", "f": [], "label": "CS 4 · the fields of a certificate" },

@@ -172,7 +172,7 @@ export default function Handshakes() {
       </Section>
       <Section heading="Troubleshooting toolbox">
         <Text>Two commands answer most handshake questions: what chain does the server send, and does my client certificate work?</Text>
-        <LinkCards links={[{ title: "Practise on a failure: Incident cases", href: "#/cases" }]} />
+        <LinkCards links={[{ title: "Run these commands, simulated: the Tool map", href: "#/toolbox" }, { title: "Practise on a failure: Incident cases", href: "#/cases" }]} />
         <Fold title="Commands">
         <Grid columns={2}>
           <Callout lead="See the server chain" tone="info"><span style={{ fontFamily: "monospace" }}>openssl s_client -connect host:443 -servername host -showcerts</span></Callout>

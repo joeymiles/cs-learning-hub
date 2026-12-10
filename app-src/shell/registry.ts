@@ -47,7 +47,7 @@ export const GLOSSARY_N = 20;
 
 /* Study stages: the one place that groups lessons. The mind map, the side menu and the Home study path all read this list.
    Stages are in study order, and so are the lessons inside each stage: every lesson comes after the lessons its text relies on
-   (structure review, 8 Dec 2026). The glossary (GLOSSARY_N) stays pinned on its own.
+   (structure review, 8 Dec 2026). The glossary (GLOSSARY_N) is in no stage; the side menu lists it under Mind map, after the stages.
    Groups always start collapsed when the app opens; open/closed state is never saved between launches. */
 export type Stage = { key: string; n: number; name: string; ask: string; blurb: string; lessons: number[] };
 export const STAGES: Stage[] = [

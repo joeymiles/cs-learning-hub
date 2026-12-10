@@ -622,7 +622,7 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
           <g opacity={ease(g * 2 - 0.9) * others} aria-hidden={others < 0.05 ? true : undefined} style={{ cursor: "pointer", pointerEvents: v.stage === null ? "auto" : "none" }} role="link" tabIndex={v.stage === null ? 0 : -1} aria-label="Open the acronym glossary, CS 20" onClick={() => nav.go(lessonHref(GLOSSARY_N - 1))} onKeyDown={onKey(() => nav.go(lessonHref(GLOSSARY_N - 1)))}>
             <path d={`M${CX},${MAP.CY + 104} V${MAP.CY + 300}`} fill="none" stroke={t.dataviz.other} strokeWidth={4} strokeDasharray="6 14" strokeLinecap="round" />
             <rect x={CX - 220} y={MAP.CY + 300} width={440} height={76} rx={38} fill={t.bg.elevated} stroke={t.border.strong} strokeWidth={3} />
-            <text x={CX} y={MAP.CY + 349} textAnchor="middle" fill={t.text.primary} fontSize={30} fontWeight={600} fontFamily={t.font.family}>CS 20 · Glossary (a tool)</text>
+            <text x={CX} y={MAP.CY + 349} textAnchor="middle" fill={t.text.primary} fontSize={30} fontWeight={600} fontFamily={t.font.family}>CS 20 · Glossary</text>
           </g>
           <g opacity={others} aria-hidden={others < 0.05 ? true : undefined} style={{ pointerEvents: "none" }}>
             <ellipse cx={CX} cy={MAP.CY} rx={200 * (0.6 + 0.4 * ease(g * 3))} ry={104 * (0.6 + 0.4 * ease(g * 3))} fill={t.fill.accent} />
@@ -650,7 +650,7 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
           })}
         </Section>
       ))}
-      <Section heading={`${BRANCHES[GLOSSARY_N - 1].name} · ${BRANCHES[GLOSSARY_N - 1].page}`} caption="A reference tool, reached from anywhere; it is not a stage." collapsible defaultOpen={false}>
+      <Section heading={`${BRANCHES[GLOSSARY_N - 1].name} · ${BRANCHES[GLOSSARY_N - 1].page}`} caption="A reference list under Mind map in the side menu; it is not a stage." collapsible defaultOpen={false}>
         <Rows rows={BRANCHES[GLOSSARY_N - 1].leaves.map(l => ({ title: l.k, detail: l.d }))} />
         <div style={{ marginTop: 8 }}><Button label={`Open ${BRANCHES[GLOSSARY_N - 1].page} lesson →`} variant="quiet" onClick={() => nav.go(lessonHref(GLOSSARY_N - 1))} /></div>
       </Section>

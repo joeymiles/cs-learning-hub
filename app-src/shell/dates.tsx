@@ -13,10 +13,10 @@ import type { Boot } from "./main";
 import DATA from "../content/dates.json";
 
 type Firm = "done" | "rule" | "plan";
-export type DateItem = { id: string; date: string; from?: string; until?: string; shown: string; track: string; firm: Firm; title: string; what: string; who: string; n: number; s: string; f: string[] };
+type DateItem = { id: string; date: string; from?: string; until?: string; shown: string; track: string; firm: Firm; title: string; what: string; who: string; n: number; s: string; f: string[] };
 type Track = { key: string; name: string };
 
-export const TRACKS = (DATA as unknown as { tracks: Track[] }).tracks;
+const TRACKS = (DATA as unknown as { tracks: Track[] }).tracks;
 export const DATE_ITEMS = ((DATA as unknown as { items: DateItem[] }).items).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 const FIRM: Record<Firm, { name: string; blurb: string }> = {
   done: { name: "In force", blurb: "Already in force, or already happened." },
@@ -27,11 +27,11 @@ const FIRM: Record<Firm, { name: string; blurb: string }> = {
 const dayNo = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86400000;
 const exact = (shown: string) => /^\d{1,2} [A-Z][a-z]{2} \d{4}$/.test(shown);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const showDay = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const showDay = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 const hrefOf = (it: DateItem) => `#/lesson/${it.n}?s=${it.s}` + (it.f.length ? `&f=${it.f.join(",")}` : "");
 
 /** Has this entry passed? An entry that names a period has passed only after the period's last day. */
-export function isPast(it: DateItem, today: string): boolean { return (it.until || it.date) < today; }
+function isPast(it: DateItem, today: string): boolean { return (it.until || it.date) < today; }
 /** Is today inside the period the entry names (only entries without an exact day have one)? */
 const isNow = (it: DateItem, today: string) => !exact(it.shown) && !!it.until && (it.from || it.date) <= today && today <= it.until;
 
@@ -172,7 +172,7 @@ export function DatesPage({ boot, pick = "", nonce = 0 }: { boot: Boot; pick?: s
   const behind = shown.filter(it => isPast(it, today)).reverse();
   const count = (key: string) => DATE_ITEMS.filter(it => key === "all" || it.track === key).length;
   return (
-    <Page title="Key dates: one calendar for the whole field" width="wide" summary="The main dated rules in the lessons on one line, with today marked. The lessons give each date where it belongs; this page puts them side by side so you can see what is already in force and what comes next.">
+    <Page title="Key dates" width="wide" summary="One calendar for the whole field: the main dated rules in the lessons on one line, with today marked. The lessons give each date where it belongs; this page puts them side by side so you can see what is already in force and what comes next.">
       <Section>
         {next && <Callout tone="info" lead={`Next: ${next.shown}, ${away(next, today)}`}>{`${next.title}. ${next.what}`}</Callout>}
         <div className="dates-controls">

@@ -1,4 +1,4 @@
-/* Your certificate, explained. The reader pastes a real certificate (or opens a file); the page decodes it in this
+/* Decode a certificate. The reader pastes a real certificate (or opens a file); the page decodes it in this
    window, says in plain words what each field means, points out what stands out, and links every part to the lesson
    that explains it. Lesson 4 teaches the anatomy from a made-up example; this page applies it to the reader's own.
    Nothing is sent anywhere and nothing is saved: decoding is shell/x509.ts, which has no network or storage code.
@@ -11,6 +11,7 @@ import { parseText, parseBytes, linkChain, fingerprint, hex } from "./x509";
 import type { Cert, Parsed, Link, Ext } from "./x509";
 import LINKS from "../content/certlinks.json";
 import { SAMPLE_CHAIN } from "../content/samplecert";
+import { takeCert } from "./certhand";
 
 type LessonLink = { n: number; s: string; f: string[]; label: string };
 const LINK_TABLE = (LINKS as unknown as { links: Record<string, LessonLink> }).links;
@@ -281,7 +282,7 @@ function FindingList({ items }: { items: Finding[] }) {
   );
 }
 
-export function CertPage() {
+export function CertPage({ start }: { start?: string }) {
   const [text, setText] = useState("");
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [links, setLinks] = useState<Link[] | null>(null);
@@ -327,7 +328,13 @@ export function CertPage() {
     reader.onerror = () => { show({ certs: [], skipped: [], problem: { kind: "damaged", message: "The file could not be read." } }, "", false, false); };
     reader.readAsArrayBuffer(f);
   };
-  useEffect(() => () => { run.current++; }, []);
+  // Opened from the Toolbox: with certificate text it handed over (kept in memory only), or asking for the sample.
+  useEffect(() => {
+    const handed = takeCert();
+    if (handed) { setText(handed); show(safely(() => parseText(handed)), "the output you pasted in the Toolbox", false, true); }
+    else if (start === "sample") useSample();
+    return () => { run.current++; };
+  }, []);
 
   const certs = parsed ? parsed.certs : [];
   const order = chainOrder(certs, links);
@@ -345,13 +352,13 @@ export function CertPage() {
   const problemLead = problemKind === "private-key" ? "That was a private key" : problemKind === "pkcs12" ? "That was a PKCS#12 file" : "Could not read a certificate";
 
   return (
-    <Page title="Your certificate, explained" width="wide" summary="Paste a real certificate and see every field decoded in plain words, with the lesson that explains it. Lesson 4 teaches the anatomy from a made-up example; this page applies it to yours.">
+    <Page title="Decode a certificate" width="wide" summary="Paste a real certificate and see every field decoded in plain words, with the lesson that explains it. Lesson 4 teaches the anatomy from a made-up example; this page applies it to yours.">
       <Section>
-        <Callout tone="info" lead="It stays in this window">The certificate is decoded here, on this computer. It is not sent anywhere and it is not saved. A certificate is public, so it is safe to paste. A private key is not: never paste one, here or anywhere else.</Callout>
+        <Callout tone="info" lead="It stays on this page">The certificate is decoded here, on this computer. It is not sent anywhere and it is not saved. A certificate is public, so it is safe to paste. A private key is not: never paste one, here or anywhere else.</Callout>
         <label className="cert-label" htmlFor="cert-input">Certificate text (the block that starts with BEGIN CERTIFICATE). A whole chain is fine.</label>
         <textarea id="cert-input" className="kit-field cert-input" spellCheck={false} autoComplete="off" rows={7} value={text} placeholder="Paste a certificate here" onChange={e => setText(e.target.value)} />
         <div className="cert-actions">
-          <Button label="Explain it" variant="primary" disabled={!text.trim()} onClick={explain} />
+          <Button label="Decode it" variant="primary" disabled={!text.trim()} onClick={explain} />
           <button type="button" className="kit-btn kit-btn-quiet" id="btn-cert-file" onClick={() => file.current && file.current.click()}>Open a certificate file…</button>
           <button type="button" className="kit-btn kit-btn-quiet" id="btn-cert-sample" onClick={useSample}>Use the sample chain</button>
           {(text || parsed) && <button type="button" className="kit-btn kit-btn-quiet" id="btn-cert-clear" onClick={clear}>Clear</button>}
@@ -373,7 +380,7 @@ export function CertPage() {
 
       {c && (
         <>
-          {sample && <Callout tone="info" lead="This is the sample">A chain made for this app: a leaf for an invented shop, the CA that issued it and that CA's root. No real CA signed it. Its dates are fixed, so after 7 Jun 2027 the page will show the leaf as expired; that is expected. Paste your own certificate to replace it.</Callout>}
+          {sample && <Callout tone="info" lead="This is the sample">A chain made for this app: a leaf for a made-up shop, the CA that issued it and that CA's root. No real CA signed it. Its dates are fixed, so after 7 Jun 2027 the page will show the leaf as expired; that is expected. Paste your own certificate to replace it.</Callout>}
           {certs.length > 1 && (
             <Section heading={`The chain in ${source}: ${certs.length} certificates`} id="cert-chain-section">
               <ol className="cert-chain" id="cert-chain">
@@ -394,7 +401,7 @@ export function CertPage() {
                 })}
               </ol>
               {chainNotes.length > 0 && <FindingList items={chainNotes} />}
-              <Text>The app checks each signature with the public key of the certificate that issued it, here in this window. It does not check your trust store, revocation or the host name: a browser does those.</Text>
+              <Text>The app checks each signature with the public key of the certificate that issued it, here on this page. It does not check your trust store, revocation or the host name: a browser does those.</Text>
             </Section>
           )}
 

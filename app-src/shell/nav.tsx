@@ -21,6 +21,14 @@ export function go(href: string) {
   if (location.hash === h) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h;
 }
 
+/** Change the address without adding a step to Back: for a switch inside one page that the address should still show. */
+export function swapTo(href: string) {
+  const h = href.startsWith("#") ? href : "#" + href;
+  if (location.hash === h) return;
+  history.replaceState(null, "", h);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
 export function LessonView({ n, s = "", f = [], map = false, nonce, scroller = ".main", inDrawer = false }: { n: number; s?: string; f?: string[]; map?: boolean; nonce: number; scroller?: string; inDrawer?: boolean }) {
   const t = useGrokTheme();
   const lesson = LESSONS.find(l => l.n === n);

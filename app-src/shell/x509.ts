@@ -1,4 +1,4 @@
-/* X.509 decoding in the page, for the "Your certificate" tool.
+/* X.509 decoding in the page, for the "Decode a certificate" page.
    Everything here runs in the window: the text a reader pastes is parsed in memory and nowhere else. Nothing in this
    file talks to the server, writes to storage or logs the input.
    It reads DER (the binary form) by hand, so the app needs no extra library. It covers what RFC 5280 certificates carry

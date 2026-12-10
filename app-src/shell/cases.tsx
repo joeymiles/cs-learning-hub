@@ -4,9 +4,12 @@
    checks that file, including that every lesson link exists.
    A case must not give its cause away before it is solved: its address is a neutral id, the causes are shuffled on
    every run, a wrong answer says only that it is wrong (the reasons are shown once the case is solved), and the lesson
-   names appear only afterwards. */
+   names appear only afterwards. The same holds for the Practice map (practice.tsx), the one map of the cases: its
+   case branches say where a failure shows, never why. A case's dry closing line is shown only once it is solved.
+   This page is the list of the cases; it has no map of its own. */
 import { useMemo, useState } from "react";
-import { Page, Section, Text, Callout, BulletList, NumberedList, LinkCards, Button, useGrokTheme } from "../kit";
+import type { KeyboardEvent } from "react";
+import { Page, Section, Text, Callout, BulletList, NumberedList, LinkCards, Button, Fold } from "../kit";
 import { LESSONS, LEVEL_INFO } from "./registry";
 import type { LevelKey } from "./registry";
 import { go } from "./nav";
@@ -17,19 +20,24 @@ import type { Boot } from "./main";
 import DATA from "../content/cases.json";
 
 export type CaseLink = { n: number; s: string; f?: string[]; label: string };
-export type CaseCheck = { id: string; label: string; how: string; finding: string; reading: string; weight: "proof" | "clue" | "normal" };
-export type CaseCause = { id: string; label: string; right: boolean; why: string };
-export type Case = {
-  id: string; title: string; level: LevelKey; lessons: number[]; time: string; scene: string;
+type CaseCheck = { id: string; label: string; how: string; finding: string; reading: string; weight: "proof" | "clue" | "normal" };
+type CaseCause = { id: string; label: string; right: boolean; why: string };
+type Case = {
+  id: string; short: string; area: string; said: string; title: string; level: LevelKey; lessons: number[]; time: string; scene: string;
   symptom: { source: string; text: string }; facts: string[]; checks: CaseCheck[]; causes: CaseCause[];
   proof: string[]; fix: string[]; prevent: string[]; learn: CaseLink[];
 };
+type Area = { id: string; name: string; ask: string };
 /** What is remembered for a solved case. proven: every proof check was open when the cause was named. */
 type Mark = { solved: boolean; checks: number; tries: number; proven?: boolean };
 
-export const CASES = (DATA as { cases: Case[] }).cases;
+const BANK = DATA as unknown as { areas: Area[]; sayings: string[]; cases: Case[] };
+export const CASES = BANK.cases;
+const AREAS = BANK.areas;
+export const SAYINGS = BANK.sayings;
 const LEVEL_RANK: Record<string, number> = { entry: 0, beginner: 1, intermediate: 2, advanced: 3 };
-const ORDERED = CASES.map((c, i) => ({ c, i })).sort((a, b) => (LEVEL_RANK[a.c.level] - LEVEL_RANK[b.c.level]) || a.i - b.i).map(x => x.c);
+const byLevel = (list: Case[]) => list.map((c, i) => ({ c, i })).sort((a, b) => (LEVEL_RANK[a.c.level] - LEVEL_RANK[b.c.level]) || a.i - b.i).map(x => x.c);
+const ORDERED = byLevel(CASES);
 const WEIGHT: Record<CaseCheck["weight"], { name: string; note: string }> = {
   proof: { name: "Proof", note: "this shows the cause" },
   clue: { name: "Clue", note: "this points toward the cause" },
@@ -40,7 +48,17 @@ export function linkHref(l: { n: number; s: string; f?: string[] }): string {
   return `#/lesson/${l.n}?s=${l.s}` + (l.f && l.f.length ? `&f=${l.f.join(",")}` : "");
 }
 const marksOf = (boot: Boot): Record<string, Mark> => (boot.settings.cases && typeof boot.settings.cases === "object" ? boot.settings.cases : {});
+export function isSolved(boot: Boot, id: string): boolean { const m = marksOf(boot)[id]; return !!(m && m.solved); }
 export function solvedCount(boot: Boot): number { const m = marksOf(boot); return CASES.filter(c => m[c.id] && m[c.id].solved).length; }
+/** The cases grouped by area (where the failure shows): areas in the order of the data, cases easiest level first.
+    The Practice map and the side menu both read this list, so the two always agree. */
+export type CaseArea = { id: string; name: string; ask: string; solved: number; cases: { id: string; short: string; level: LevelKey; solved: boolean }[] };
+export function casesByArea(boot: Boot): CaseArea[] {
+  return AREAS.map(a => {
+    const cases = byLevel(CASES.filter(c => c.area === a.id)).map(c => ({ id: c.id, short: c.short, level: c.level, solved: isSolved(boot, c.id) }));
+    return { id: a.id, name: a.name, ask: a.ask, solved: cases.filter(c => c.solved).length, cases };
+  });
+}
 const lessonNames = (ns: number[]) => ns.map(n => `CS ${n}`).join(", ");
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const markText = (m: Mark) => `Solved with ${plural(m.checks, "check")}, on try ${Math.max(1, m.tries)}` + (m.proven === false ? ", without the proof" : "");
@@ -51,34 +69,40 @@ function noWorse(a: Mark, b: Mark): boolean {
   if (a.tries !== b.tries) return a.tries < b.tries;
   return a.checks <= b.checks;
 }
+const onKey = (act: () => void) => (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } };
 
 export function CasesHome({ boot, refresh }: { boot: Boot; refresh: () => void }) {
   const { confirm } = useModal();
   const marks = marksOf(boot);
   const done = solvedCount(boot);
+  // one dry line a day; "Another" moves on
+  const [turn, setTurn] = useState(() => Math.floor((Date.parse(boot.today || "") || Date.now()) / 86_400_000));
   const reset = async () => {
     const ok = await confirm({ title: "Start all cases again?", confirmLabel: "Start again", body: <span>{`This clears the solved mark on ${plural(done, "case")}. Quiz history is not affected.`}</span> });
     if (ok) apiPost("/api/settings", { cases: {} }).then(refresh).catch(() => {});
   };
   return (
-    <Page title="Incident cases" width="wide" summary="Something is broken and you have what the client sees. Choose what to inspect, read the evidence, then name the cause. The lessons explain how each part works; a case asks which part failed.">
+    <Page title="Incident cases" width="wide" summary="Something is broken. Choose what to inspect, then name the cause.">
       <Section>
-        <Text>Each case opens with an error as it appears in a browser, a log or a terminal. Every check you open shows what you would find there. Some checks show nothing wrong, as they do in a real incident, so open only what you need.</Text>
-        <Text>The companies, hosts and outputs are made up for practice. Where a case names a real CA (DigiCert, Let's Encrypt, the X9 Financial PKI), it uses only that CA's public names and addresses. The outputs are shortened and follow one version of each tool (for example OpenSSL 3.0, and curl built with OpenSSL), so your own tools may word a line a little differently.</Text>
-        <div className="case-count" id="case-count"><span>{`${done} of ${CASES.length} solved`}</span>{done > 0 && <button type="button" className="linkish" id="btn-cases-reset" onClick={reset}>Start all again</button>}</div>
+        <p className="case-quip" id="case-quip"><span>{`"${SAYINGS[turn % SAYINGS.length]}"`}</span><button type="button" className="linkish" onClick={() => setTurn(turn + 1)}>Another</button><a className="linkish" href="#/puns">All PKI puns</a>{done > 0 && <button type="button" className="linkish" id="btn-cases-reset" onClick={reset}>Start all again</button>}</p>
+        <Fold title="How the cases work" hint="and what is made up">
+          <Text>Each case opens with an error as it appears in a browser, a log or a terminal. Every check you open shows what you would find there. Some checks show nothing wrong, as they do in a real incident, so open only what you need. The list below goes from the easiest level to the hardest. The Practice map groups the same cases by where the failure shows, never by its cause.</Text>
+          <Text>The companies, hosts and outputs are made up for practice. Where a case names a real CA (DigiCert, Let's Encrypt, the X9 Financial PKI), it uses only that CA's public names and addresses. The outputs are shortened and follow one version of each tool (for example OpenSSL 3.0, and curl built with OpenSSL), so your own tools may word a line differently.</Text>
+        </Fold>
+        <div><Button label="Practice map" onClick={() => go("#/practice")} /></div>
+      </Section>
+      <Section heading={`All cases · ${done} of ${CASES.length} solved`} id="all-cases">
         <ul className="case-list">
           {ORDERED.map(c => {
             const m = marks[c.id];
+            const solved = !!(m && m.solved);
             return (
               <li key={c.id}>
-                <a className="case-card" href={`#/cases/${c.id}`} data-case={c.id} data-solved={m && m.solved ? "yes" : "no"}>
-                  <span className="case-time">{c.time}</span>
-                  <span className="case-title">{c.title}</span>
-                  <span className="case-symptom-line">{c.symptom.text.split("\n")[0]}</span>
+                <a className="case-card" href={`#/cases/${c.id}`} data-case={c.id} data-solved={solved ? "yes" : "no"} title={m && m.solved ? markText(m) : undefined}>
+                  <span className="case-title">{c.short}</span>
                   <span className="case-meta">
                     <span className="lv-chip" data-level={c.level}>{LEVEL_INFO[c.level].name}</span>
-                    <span>{`Draws on ${lessonNames(c.lessons)}`}</span>
-                    <span className={"case-state" + (m && m.solved ? " done" : "")}>{m && m.solved ? markText(m) : "Not solved yet"}</span>
+                    <span className={"case-state" + (solved ? " done" : "")}>{solved ? "Solved" : "Not solved yet"}</span>
                   </span>
                 </a>
               </li>
@@ -92,9 +116,9 @@ export function CasesHome({ boot, refresh }: { boot: Boot; refresh: () => void }
 
 /** One case. The shell gives it key={id}, so a move to another case starts from clean state. */
 export function CaseRun({ id, boot, refresh }: { id: string; boot: Boot; refresh: () => void }) {
-  const t = useGrokTheme();
   const c = CASES.find(x => x.id === id);
-  const [opened, setOpened] = useState<string[]>([]);
+  const [opened, setOpened] = useState<string[]>([]);       // checks that count: opened before the case was solved
+  const [shown, setShown] = useState<string[]>([]);         // checks unfolded on screen right now
   const [pick, setPick] = useState("");
   const [answered, setAnswered] = useState("");     // the cause last submitted
   const [tries, setTries] = useState(0);
@@ -105,7 +129,12 @@ export function CaseRun({ id, boot, refresh }: { id: string; boot: Boot; refresh
   const chosen = c.causes.find(x => x.id === answered);
   const solved = !!chosen && chosen.right;
   const before = marksOf(boot)[c.id];
-  const open = (cid: string) => { if (!solved) setOpened(o => (o.includes(cid) ? o : [...o, cid])); };
+  // A check folds open and shut like every other fold in the app. Opening one for the first time counts, until the
+  // case is solved; folding it shut again never takes the count back.
+  const toggle = (cid: string) => {
+    if (!solved) setOpened(o => (o.includes(cid) ? o : [...o, cid]));
+    setShown(s => (s.includes(cid) ? s.filter(x => x !== cid) : [...s, cid]));
+  };
   const hasProof = c.proof.every(p => opened.includes(p));
   const submit = () => {
     const cause = c.causes.find(x => x.id === pick);
@@ -121,13 +150,13 @@ export function CaseRun({ id, boot, refresh }: { id: string; boot: Boot; refresh
       apiPost("/api/settings", { cases: marks }).then(refresh).catch(() => {});
     }
   };
-  const again = () => { setOpened([]); setPick(""); setAnswered(""); setTries(0); setRound(r => r + 1); document.querySelector(".main")?.scrollTo({ top: 0 }); };
+  const again = () => { setOpened([]); setShown([]); setPick(""); setAnswered(""); setTries(0); setRound(r => r + 1); document.querySelector(".main")?.scrollTo({ top: 0 }); };
   const label = (cid: string) => { const k = c.checks.find(x => x.id === cid); return k ? k.label : cid; };
   const missing = c.proof.filter(p => !opened.includes(p)).map(label);
   const at = ORDERED.findIndex(x => x.id === c.id);
   const next = ORDERED[at + 1];
   const verdict = !hasProof
-    ? `You named the cause before opening all of the proof. Not opened: ${missing.join("; ")}. Every finding is shown above now.`
+    ? `You named the cause before opening all of the proof. Not opened: ${missing.join("; ")}. Every check can be opened above now.`
     : tries === 1 && opened.length === c.proof.length ? "That is as few checks as it takes."
     : `It can be proven with ${plural(c.proof.length, "check")}: ${c.proof.map(label).join("; ")}.`;
   return (
@@ -149,15 +178,17 @@ export function CaseRun({ id, boot, refresh }: { id: string; boot: Boot; refresh
         <Text>{solved ? "These are all the checks, with what each one was worth." : "Open a check to see what you would find. Open only what you need: in a real incident each one costs minutes."}</Text>
         <div className="case-checks" id="case-checks" data-opened={opened.length}>
           {c.checks.map(k => {
-            const isOpen = opened.includes(k.id) || solved;
+            const isOpen = shown.includes(k.id);
+            const counted = opened.includes(k.id);
             return (
-              <div key={k.id} className={"case-check" + (isOpen ? " open" : "")} data-check={k.id}>
-                <button type="button" className="case-check-head" aria-expanded={isOpen} disabled={isOpen} onClick={() => open(k.id)}>
+              <div key={k.id} className={"kit-fold case-check" + (isOpen ? " open" : "")} data-open={isOpen ? "true" : "false"} data-check={k.id}>
+                <div role="button" tabIndex={0} className="case-check-head" aria-expanded={isOpen} onClick={() => toggle(k.id)} onKeyDown={onKey(() => toggle(k.id))}>
+                  <span className={"chev" + (isOpen ? " open" : "")} aria-hidden="true" />
                   <span className="case-check-label">{k.label}</span>
-                  {solved ? <span className={"case-weight " + k.weight}>{`${WEIGHT[k.weight].name}: ${WEIGHT[k.weight].note}`}</span> : !isOpen && <span className="case-check-open">Open</span>}
-                </button>
+                  {solved ? <span className={"case-weight " + k.weight}>{`${WEIGHT[k.weight].name}: ${WEIGHT[k.weight].note}`}</span> : counted && <span className="case-check-open">opened</span>}
+                </div>
                 {isOpen && (
-                  <div className="case-check-body">
+                  <div className="kit-fold-body case-check-body">
                     {k.how && <div className="case-how"><span>How you would check:</span><code>{k.how}</code></div>}
                     <pre className="case-out">{k.finding}</pre>
                     <p className="case-reading"><b>What it tells you. </b>{k.reading}</p>
@@ -184,13 +215,17 @@ export function CaseRun({ id, boot, refresh }: { id: string; boot: Boot; refresh
           {solved && chosen && (
             <div id="case-solved" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <Callout tone="success" lead="That is the cause">{chosen.why}</Callout>
+              <p className="case-quip" id="case-said"><span>{`"${c.said}"`}</span><span className="case-quip-by">said at the review afterwards</span></p>
               <Text>{`You opened ${plural(opened.length, "check")} and named the cause on try ${tries}. ${verdict}`}</Text>
-              <div><div style={{ ...t.font.heading3, fontWeight: 620, marginBottom: 8 }}>Why the others are ruled out</div><BulletList items={c.causes.filter(x => !x.right).map(x => `${x.label}: ${x.why}`)} /></div>
-              <div><div style={{ ...t.font.heading3, fontWeight: 620, marginBottom: 8 }}>Fix it now</div><NumberedList items={c.fix} /></div>
-              <div><div style={{ ...t.font.heading3, fontWeight: 620, marginBottom: 8 }}>Stop it happening again</div><BulletList items={c.prevent} /></div>
-              <div><div style={{ ...t.font.heading3, fontWeight: 620, marginBottom: 8 }}>Where the lessons explain this</div><LinkCards links={c.learn.map(l => ({ title: l.label, href: linkHref(l) }))} /></div>
+              <div>
+                <Fold title="Fix it now"><NumberedList items={c.fix} /></Fold>
+                <Fold title="Stop it happening again"><BulletList items={c.prevent} /></Fold>
+                <Fold title="Why the others are ruled out"><BulletList items={c.causes.filter(x => !x.right).map(x => `${x.label}: ${x.why}`)} /></Fold>
+              </div>
+              <Text>Where the lessons explain this</Text>
+              <LinkCards links={c.learn.map(l => ({ title: l.label, href: linkHref(l) }))} />
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {next && <Button label={`Next case: ${next.title}`} variant="primary" onClick={() => go(`#/cases/${next.id}`)} />}
+                {next && <Button label={`Next case: ${next.short}`} variant="primary" onClick={() => go(`#/cases/${next.id}`)} />}
                 <Button label="Try this case again" onClick={again} />
                 <Button label="All cases" onClick={() => go("#/cases")} />
               </div>

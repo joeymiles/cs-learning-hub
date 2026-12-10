@@ -1,8 +1,36 @@
 {
- "note": "Incident cases. Each case: the symptom as a client sees it, the checks a learner can open (weight: proof, clue or normal), the possible causes (exactly one is right), the fewest checks that prove the cause, the fix, the prevention and the lesson parts that explain it (n = lesson, s = section id, f = fold chain). Hosts and outputs are invented. tooling/validate_data.py checks this file.",
+ "note": "Incident cases. Each case: the symptom as a client sees it, the checks a learner can open (weight: proof, clue or normal), the possible causes (exactly one is right), the fewest checks that prove the cause, the fix, the prevention and the lesson parts that explain it (n = lesson, s = section id, f = fold chain). short = the title on the map and the list; area = where the failure shows (never the cause), for the map's branches; said = a dry closing line shown only once the case is solved. sayings = general dry lines for the list page, none of which gives a case away. Hosts and outputs are invented. tooling/validate_data.py checks this file.",
+ "areas": [{"id": "web", "name": "Websites", "ask": "What a browser shows"}, {"id": "api", "name": "APIs and services", "ask": "One system calling another"}, {"id": "auto", "name": "Jobs and automation", "ask": "Work that runs with nobody watching"}, {"id": "logon", "name": "Logons", "ask": "People who cannot get in"}],
+ "sayings": [
+  "It is always DNS. Except when it is the certificate. Sometimes it is both.",
+  "Nothing in PKI is urgent until 00:00:00 UTC.",
+  "Somewhere, a certificate is expiring on a Friday afternoon. It always is.",
+  "A chain is only as long as the part the server remembered to send.",
+  "Revocation: everyone agrees it matters. Clients differ on whether to ask.",
+  "Works on my machine. My machine has the intermediate cached.",
+  "There are two kinds of certificates: those in the inventory, and those that cause incidents.",
+  "A wildcard covers every host you have, and several you forgot.",
+  "The certificate was renewed. The certificate that is installed was not.",
+  "The key ceremony is the one meeting where not bringing a laptop is the security control.",
+  "PKI: three letters, two keys, and one spreadsheet nobody admits to owning.",
+  "The intermediate is the certificate everybody has, until the day somebody needs it.",
+  "Self-signed: trusted by exactly one party, and that party wrote it.",
+  "Every certificate has a notAfter. Every renewal plan has a \"later\".",
+  "The CRL was published on time. The firewall rule was not.",
+  "Certificate pinning: the outage you schedule in advance.",
+  "Forty-seven days is not a lifetime. It is a reminder.",
+  "SHA-1 was retired years ago. It still has badge access in places.",
+  "A CSR is a polite way of asking a stranger to vouch for your key.",
+  "Mutual TLS: because one side being unsure was not enough.",
+  "The password was changeit. It is on the list of things to change.",
+  "An HSM keeps the key where nobody can copy it. Ask about the backup before you need it."
+ ],
  "cases": [
   {
    "id": "payments-api-fails",
+   "short": "Payments API fails at 09:40",
+   "area": "api",
+   "said": "The certificate did exactly what it promised on the day it was issued. It was the calendar reminder that failed.",
    "title": "Every call to the payments API fails from 09:40",
    "level": "beginner",
    "lessons": [
@@ -149,6 +177,9 @@
   },
   {
    "id": "shop-new-address-warning",
+   "short": "Warning on the new address",
+   "area": "web",
+   "said": "The certificate was valid. It was simply valid for somewhere else.",
    "title": "Browser warning on the shop's new address",
    "level": "beginner",
    "lessons": [
@@ -294,6 +325,9 @@
   },
   {
    "id": "website-refuses-connections",
+   "short": "Website refuses connections",
+   "area": "web",
+   "said": "Two files that had never met, introduced to each other at 02:00.",
    "title": "The website refuses every connection since 02:00",
    "level": "beginner",
    "lessons": [
@@ -451,6 +485,9 @@
   },
   {
    "id": "java-job-and-curl-fail",
+   "short": "Java job and curl fail",
+   "area": "auto",
+   "said": "\"It works in my browser\" is a statement about the browser.",
    "title": "Nightly Java job and curl probe fail while browsers work",
    "level": "beginner",
    "lessons": [
@@ -601,6 +638,9 @@
   },
   {
    "id": "invoicing-cannot-call-ledger",
+   "short": "Invoicing cannot reach ledger",
+   "area": "api",
+   "said": "Java keeps its own list of whom to trust. The password to that list was changeit. Nobody had.",
    "title": "Invoicing service cannot call the ledger API since the weekend",
    "level": "intermediate",
    "lessons": [
@@ -759,6 +799,9 @@
   },
   {
    "id": "partner-api-http-400",
+   "short": "Partner API answers 400",
+   "area": "api",
+   "said": "Renewed means new dates. Nobody promised the same certificate.",
    "title": "Partner API answers every mutual TLS call with HTTP 400",
    "level": "intermediate",
    "lessons": [
@@ -916,6 +959,9 @@
   },
   {
    "id": "renewal-stopped",
+   "short": "Renewal has stopped",
+   "area": "auto",
+   "said": "It is not always DNS. This time it was.",
    "title": "A certificate that renews by itself has stopped renewing",
    "level": "intermediate",
    "lessons": [
@@ -1072,6 +1118,9 @@
   },
   {
    "id": "two-partners-get-errors",
+   "short": "Two partners see expired",
+   "area": "api",
+   "said": "Deployed everywhere in production, except the part of production nobody remembers.",
    "title": "Two partners get an expired certificate, everyone else is fine",
    "level": "intermediate",
    "lessons": [
@@ -1232,6 +1281,9 @@
   },
   {
    "id": "monday-logon-failures",
+   "short": "Monday logons fail",
+   "area": "logon",
+   "said": "The offline root stayed offline, as designed. So did the plan to publish its next CRL.",
    "title": "Smart card logon, VPN and internal sites fail on Monday morning",
    "level": "intermediate",
    "lessons": [
@@ -1390,6 +1442,9 @@
   },
   {
    "id": "ssh-login-refused",
+   "short": "SSH login refused",
+   "area": "logon",
+   "said": "Short-lived certificates are a feature. The feature arrived on time.",
    "title": "SSH login that worked this morning is now refused",
    "level": "beginner",
    "lessons": [
@@ -1547,6 +1602,9 @@
   },
   {
    "id": "east-office-reset",
+   "short": "One office gets resets",
+   "area": "web",
+   "said": "The future arrived in the ClientHello. One box in the east office was not expecting company.",
    "title": "One office cannot open some websites: the connection is reset",
    "level": "advanced",
    "lessons": [
@@ -1707,6 +1765,9 @@
   },
   {
    "id": "go-live-clearing-refused",
+   "short": "Go-live calls refused",
+   "area": "api",
+   "said": "Everything had been tested. That was the problem.",
    "title": "Go-live morning: the clearing house refuses every payment call",
    "level": "intermediate",
    "lessons": [

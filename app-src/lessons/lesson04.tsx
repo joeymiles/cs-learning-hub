@@ -126,7 +126,7 @@ export default function Anatomy() {
         <CertExplorer />
         <Text>Now see how a client uses those fields. Change the hostname, dates or purpose and watch which check fails first.</Text>
         <ClientChecks />
-        <LinkCards links={[{ title: "Do this with a real certificate: Your certificate, explained", href: "#/cert" }]} />
+        <LinkCards links={[{ title: "Do this with a real certificate: Decode a certificate", href: "#/cert" }]} />
         <Fold title="Technical detail: encoding" hint="ASN.1, OIDs, TBS">
           <BulletList items={["The certificate's fields are written down in ASN.1 (Abstract Syntax Notation One), a notation for describing data structures, and encoded in DER (binary).", "Three top-level parts: tbsCertificate (the 'to be signed' fields), signatureAlgorithm, signatureValue.", "Every algorithm, extension and policy is named by an OID (Object Identifier), e.g. 2.5.29.17 = SAN.", "Extensions can be marked critical: a client that doesn't understand a critical extension must reject the cert."]} />
           <Fold title="Edge case: post-quantum certificates" level={2} hint="→ CS 21">

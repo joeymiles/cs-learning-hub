@@ -1,5 +1,5 @@
-/* Sidebar topic search: lessons, section headings, glossary entries, mind map keywords, and (since 1.7.0) the three
-   "apply it" pages with their incident cases and key dates.
+/* Sidebar topic search: lessons, section headings, glossary entries, mind map keywords, and the pages beyond the
+   lessons with what they hold: incident cases, key dates and the Toolbox questions.
    Everything is matched in the browser from data the bundle already holds; nothing is sent anywhere. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -10,8 +10,9 @@ import { BRANCHES, leafHref } from "../lessons/mindmap";
 import { go } from "./nav";
 import { CASES } from "./cases";
 import { DATE_ITEMS } from "./dates";
+import { TOOL_TASKS, toolsOf } from "./toolbox";
 
-export type Kind = "Lessons" | "Sections" | "Glossary" | "Mind map" | "Pages" | "Incident cases" | "Key dates";
+export type Kind = "Lessons" | "Sections" | "Glossary" | "Mind map" | "Pages" | "Incident cases" | "Toolbox" | "Key dates";
 export type Item = { kind: Kind; title: string; detail: string; href: string; more: string };
 type Indexed = Item & { pt: string[]; pc: string; st: string[] };
 
@@ -90,9 +91,17 @@ function buildIndex(): Indexed[] {
     if (!n) continue;
     for (const leaf of b.leaves) items.push({ kind: "Mind map", title: leaf.k, detail: `CS ${n} · ${leaf.d}`, href: leafHref(n - 1, leaf), more: `${leaf.d} ${b.name}` });
   }
-  items.push({ kind: "Pages", title: "Your certificate, explained", detail: "Paste a real certificate and read every field", href: "#/cert", more: "decode decoder paste own certificate X.509 PEM fields chain" });
+  items.push({ kind: "Pages", title: "Decode a certificate", detail: "Paste a real certificate and read every field", href: "#/cert", more: "decode decoder explain explained paste your own certificate X.509 PEM fields chain" });
   items.push({ kind: "Pages", title: "Incident cases", detail: "Diagnose a failure from what the client sees", href: "#/cases", more: "troubleshooting diagnose outage practice broken" });
   items.push({ kind: "Pages", title: "Key dates", detail: "The main dated rules in the lessons on one line", href: "#/dates", more: "calendar timeline deadlines dates schedule" });
+  items.push({ kind: "Pages", title: "PKI puns", detail: "Dry lines from the field, to flip through", href: "#/puns", more: "puns jokes humour humor funny sayings quotes" });
+  items.push({ kind: "Pages", title: "Practice map", detail: "Quiz, missed questions and incident cases on one map", href: "#/practice", more: "practice quiz missed cases map overview" });
+  items.push({ kind: "Pages", title: "Tool map", detail: "The Toolbox: commands with simulated runs, and public sites", href: "#/toolbox", more: "toolbox commands tools openssl curl dig nslookup keytool certutil ssh-keygen whois rdap crt.sh terminal lookup" });
+  items.push({ kind: "Pages", title: "Read your own output", detail: "Paste what a command printed and read it line by line", href: "#/toolbox/read", more: "paste output explain openssl curl dig keytool certutil error" });
+  items.push({ kind: "Pages", title: "Quiz", detail: "Pick lessons and a difficulty, then answer", href: "#/quiz", more: "questions test practice mixed" });
+  items.push({ kind: "Pages", title: "Missed questions", detail: "The questions you got wrong, on a review schedule", href: "#/missed", more: "missed deck review spaced repetition due" });
+  items.push({ kind: "Pages", title: "Quiz history", detail: "Every attempt, in About and settings", href: "#/history", more: "history attempts past results scores retake" });
+  for (const t of TOOL_TASKS) items.push({ kind: "Toolbox", title: t.question, detail: toolsOf(t), href: `#/toolbox/${t.id}`, more: `${t.why} ${t.commands.map(c => c.cmd).join(" ")} ${t.runs.map(r => r.label).join(" ")}` });
   // A case is found by its headline and its error text only, so the search never gives the cause away.
   for (const c of CASES) items.push({ kind: "Incident cases", title: c.title, detail: c.symptom.text.split("\n")[0].slice(0, 90), href: `#/cases/${c.id}`, more: c.symptom.text });
   for (const d of DATE_ITEMS) items.push({ kind: "Key dates", title: d.title, detail: `${d.shown} · ${d.who}`, href: `#/dates?d=${d.id}`, more: `${d.what} ${d.shown}` });

@@ -17,7 +17,6 @@ a { color:var(--accent); }
 .side-name { font-weight:650; font-size:15px; }
 .side-sub { font-size:12px; color:var(--ink3); }
 .side-nav { flex:1; overflow-y:auto; padding:4px 8px 12px; display:flex; flex-direction:column; gap:1px; }
-.side-head { font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); padding:14px 10px 4px; }
 .side-item { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; color:var(--ink); text-decoration:none; font-size:14px; }
 .side-item:hover { background:var(--fill); }
 .side-item.on { background:var(--accentSub); color:var(--accent); font-weight:600; }
@@ -31,7 +30,6 @@ a { color:var(--accent); }
 .topbar-text { all:unset; box-sizing:border-box; cursor:pointer; font-size:13.5px; color:var(--ink2); padding:6px 8px; border-radius:8px; white-space:nowrap; }
 .topbar-text:hover { color:var(--ink); background:var(--fill); } .topbar-text:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .topbar-spacer { flex:1; }
-.topbar-link { text-decoration:none; display:inline-block; }
 .main { flex:1; min-height:0; overflow-y:auto; overflow-anchor:none; scroll-behavior:auto; }
 .lesson-bar { position:sticky; top:0; z-index:5; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 28px; background:var(--bg); border-bottom:1px solid var(--line2); }
 .lesson-nav { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; max-width:1280px; margin:0 auto; padding:0 28px 48px; }
@@ -159,18 +157,27 @@ select.kit-field option { background:var(--bg); color:var(--ink); }
 .practice-note { font-size:13px; color:var(--ink2); background:var(--fill); border-radius:10px; padding:6px 10px; align-self:flex-start; }
 .fb-practice { font-weight:500; color:var(--ink2); font-size:13px; }
 /* 1.2.0: collapsible Lessons section and level groups in the sidebar (in-session only, start collapsed) */
-.side-toggle { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:6px; width:100%; cursor:pointer; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); padding:14px 10px 4px; }
-.side-toggle:hover { color:var(--ink); }
+/* 1.8.0: the three maps head the menu. A head is one row: a chevron button that folds what the map holds, then the link to the map. */
+.side-map { display:flex; align-items:stretch; margin-top:3px; }
+.side-map .side-item { flex:1 1 auto; min-width:0; padding-left:6px; font-weight:600; }
+.side-map .side-item.has-cur { color:var(--accent); }
+.side-map-toggle { all:unset; box-sizing:border-box; display:grid; place-items:center; flex:0 0 24px; width:24px; border-radius:8px; cursor:pointer; color:var(--ink); }
+.side-map-toggle:hover { background:var(--fill); }
+.side-map-toggle .chev { margin:0 2px 0 0; }
+.side-map-toggle .chev.open { margin:0 0 3px 0; }
+/* entries with no chevron start where a map's name starts */
+.side-nav > .side-item, .side-foot > .side-item { padding-left:30px; }
 .side-level-toggle { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:6px; width:100%; cursor:pointer; padding:6px 10px; border-radius:8px; font-size:13.5px; font-weight:600; color:var(--ink); }
 .side-level-toggle:hover { background:var(--fill); }
-.side-level-toggle:focus-visible, .side-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.side-level-toggle:focus-visible, .side-map-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .side-level-toggle.has-cur { color:var(--accent); }
-.side-range { margin-left:auto; font-weight:400; font-size:12px; color:var(--ink3); }
 /* 1.5.0: study stages in the sidebar, and one level per lesson. Never colour alone: the level word goes with it, or its first letter in the narrow sidebar (.lv-dot). */
 :root { --lv-entry:#3D7A1F; --lv-beginner:#0B7A75; --lv-intermediate:#1A62B8; --lv-advanced:#6540B5; --lv-on:#FFFFFF; }
 html[data-theme="dark"] { --lv-entry:#8FD16A; --lv-beginner:#4FC4BD; --lv-intermediate:#7DB2F5; --lv-advanced:#B79CF0; --lv-on:#0D0D0D; }
 [data-level="entry"] { --lv:var(--lv-entry); } [data-level="beginner"] { --lv:var(--lv-beginner); }
 [data-level="intermediate"] { --lv:var(--lv-intermediate); } [data-level="advanced"] { --lv:var(--lv-advanced); }
+/* no single level (a quiz draws on every lesson): the four level colours side by side, as on the Practice map's quiz pills */
+[data-level="all"] { --lv:linear-gradient(90deg, var(--lv-entry), var(--lv-beginner), var(--lv-intermediate), var(--lv-advanced)); }
 /* 1.6.0: the lesson map panel (shell/lessonmap.tsx). The lesson sits in the middle and each section is a card. The
    connectors and number badges take the lesson's level colour (--lv), like the level chip in the top bar. */
 .lmap-wrap { max-width:1280px; margin:0 auto; padding:18px 28px 0; }
@@ -267,25 +274,46 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .case-list { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap:14px; }
 .case-card { display:flex; flex-direction:column; gap:6px; height:100%; box-sizing:border-box; padding:16px; border:1px solid var(--line); border-radius:16px; text-decoration:none; color:var(--ink); }
 .case-card:hover { border-color:var(--accent); } .case-card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.case-time { font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--ink3); }
+.case-over { font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--ink3); }
 .case-title { font-size:17px; line-height:23px; font-weight:640; }
-.case-symptom-line { font-family:"Cascadia Mono",Consolas,monospace; font-size:12.5px; line-height:18px; color:var(--ink2); overflow-wrap:anywhere; }
 .case-meta { display:flex; gap:6px 12px; flex-wrap:wrap; align-items:center; margin-top:auto; padding-top:6px; font-size:12.5px; color:var(--ink2); }
 .case-state.done { color:var(--ok); font-weight:600; }
 .case-symptom { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
 .case-src { padding:8px 14px; font-size:12.5px; color:var(--ink2); background:var(--fill); }
 .case-symptom pre, .case-out { margin:0; padding:12px 14px; font-family:"Cascadia Mono",Consolas,monospace; font-size:13px; line-height:19px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); }
 .case-out { background:var(--fill); border-radius:10px; }
-.case-checks { display:flex; flex-direction:column; gap:8px; }
-.case-check { border:1px solid var(--line); border-radius:12px; }
-.case-check.open { border-color:var(--ink3); }
-.case-check-head { all:unset; box-sizing:border-box; width:100%; display:flex; gap:12px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; padding:12px 14px; cursor:pointer; font-size:15px; border-radius:12px; }
-.case-check-head:disabled { cursor:default; } .case-check-head:hover:not(:disabled) { background:var(--fill); }
-.case-check-head:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.case-checks { display:flex; flex-direction:column; gap:14px; }
+.case-check { padding-left:14px; }
+.case-check-head { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; cursor:pointer; font-size:16px; font-weight:600; color:var(--ink); user-select:none; }
 .case-check-label { font-weight:600; }
-.case-check-open { font-size:13px; color:var(--accent); font-weight:600; }
+.case-check-open { font-size:13px; font-weight:400; color:var(--ink3); }
 .case-weight { font-size:12.5px; font-weight:600; } .case-weight.proof { color:var(--ok); } .case-weight.clue { color:var(--accent); } .case-weight.normal { color:var(--ink2); }
-.case-check-body { display:flex; flex-direction:column; gap:10px; padding:0 14px 14px; }
+.case-check-body { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.case-quip { margin:0; display:flex; gap:6px 14px; flex-wrap:wrap; align-items:baseline; font-size:15px; line-height:22px; font-style:italic; color:var(--ink2); }
+.case-quip .linkish, .case-quip-by { font-style:normal; font-size:12.5px; } .case-quip-by { color:var(--ink3); }
+/* The maps drawn by shell/buzan.tsx. A medium window scrolls the map sideways; at 760px and below a note and the
+   page's list stand in for it. The focus ring is a shape of its own, so it shows on a pill of any colour. */
+.buzan-wrap { overflow-x:auto; }
+.buzan-map { display:block; min-width:860px; max-width:1180px; margin:0 auto; }
+.buzan-node:focus { outline:none; } .buzan-node:focus-visible .buzan-ring { stroke:var(--accent); }
+.buzan-node:hover .buzan-pill { opacity:.86; }
+.buzan-note, .buzan-links { display:none; margin:0; font-size:13.5px; line-height:19px; color:var(--ink2); }
+@media (max-width: 760px) { .buzan-wrap, #practice-legend { display:none; } .buzan-note { display:block; } .buzan-links { display:flex; gap:6px 16px; flex-wrap:wrap; } }
+/* what a map holds: indented under its head, on a guide line that drops from the head's chevron */
+.side-group { display:flex; flex-direction:column; gap:1px; margin:1px 0 6px 11px; padding-left:5px; border-left:1px solid var(--line); }
+.side-group .side-level-toggle { padding-left:5px; }
+.side-group > .side-item { padding-left:7px; }
+.side-tgroup .side-item, .side-pgroup .side-item { padding-left:9px; }
+/* a solved incident case says so in words under its name */
+.side-done { display:block; font-size:11.5px; line-height:14px; font-weight:600; color:var(--ink2); }
+/* PKI puns: one line at a time, large, and the whole pile in a fold */
+.pun-card { margin:0; padding:26px 28px; border:1px solid var(--line); border-radius:16px; background:var(--bg2); }
+.pun-card blockquote { margin:0; font-size:22px; line-height:31px; font-style:italic; color:var(--ink); }
+.pun-card figcaption { margin-top:10px; font-size:12.5px; color:var(--ink3); }
+.pun-list { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.pun-list li { display:flex; gap:14px; align-items:baseline; justify-content:space-between; padding:10px 16px; border-top:1px solid var(--line2); font-size:15px; line-height:22px; }
+.pun-list li:first-child { border-top:0; }
+.side-foot { display:flex; flex-direction:column; gap:1px; padding:8px; border-top:1px solid var(--line2); }
 .case-how { display:flex; gap:8px; flex-wrap:wrap; align-items:baseline; font-size:12.5px; color:var(--ink2); }
 .case-how code { font-family:"Cascadia Mono",Consolas,monospace; font-size:12.5px; color:var(--ink); background:var(--fill); padding:1px 6px; border-radius:4px; overflow-wrap:anywhere; }
 .case-reading { margin:0; font-size:15px; line-height:22px; }
@@ -312,7 +340,7 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .dates-h { font-size:16px; line-height:22px; font-weight:640; margin:8px 0 0; }
 @media (max-width: 620px) { .dates-row { grid-template-columns:1fr; gap:4px; } }
 
-/* ---- 1.7.0: your certificate ---- */
+/* ---- 1.7.0: decode a certificate ---- */
 .cert-label { font-size:13px; color:var(--ink2); }
 .cert-input { width:100%; font-family:"Cascadia Mono",Consolas,monospace; font-size:12.5px; line-height:18px; resize:vertical; white-space:pre; overflow:auto; }
 .cert-actions { display:flex; gap:8px; flex-wrap:wrap; }
@@ -353,5 +381,47 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .cert-fmean { color:var(--ink); }
 @media (max-width: 900px) { .cert-row { grid-template-columns:1fr; gap:4px; } .cert-head { display:none; } .cert-finding { grid-template-columns:1fr; gap:2px; } .cert-link { grid-template-columns:1fr; } .cert-by { grid-column:1; } .cert-chain li + li, .cert-chain li + li + li, .cert-chain li + li + li + li { margin-left:10px; } }
 
-/* ---- 1.7.0: Home, apply what you know ---- */
+/* ---- 1.7.0: Home, beyond the lessons ---- */
 .apply-next { font-size:19px; line-height:25px; font-weight:640; margin:2px 0 4px; }
+/* Toolbox (1.8.0): a command builder, simulated terminal runs with every line explained, and pasted output read the same way. */
+.tb-form { display:flex; gap:12px 18px; flex-wrap:wrap; align-items:flex-end; }
+.tb-field { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--ink2); min-width:min(260px, 100%); }
+.tb-field .kit-field { font-family:"Cascadia Mono",Consolas,monospace; font-size:13px; }
+.tb-hint { font-size:12.5px; line-height:18px; color:var(--warn); min-height:0; } .tb-hint:empty, #tool-verdict:empty, #tool-read-state:empty { margin-top:-16px; }
+.tb-note { margin:6px 0 0; font-size:12.5px; line-height:18px; color:var(--ink2); }
+.tb-tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.tb-tab { font:inherit; font-size:13.5px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }
+.tb-tab:hover { border-color:var(--accent); } .tb-tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.tb-tab.tb-on { background:var(--accentSub); border-color:var(--accent); color:var(--accent); font-weight:600; }
+.tb-term { border:1px solid var(--line); border-radius:12px; overflow:hidden; min-width:0; background:var(--bg); }
+.tb-term-head { display:flex; gap:6px 14px; flex-wrap:wrap; justify-content:space-between; padding:8px 14px; font-size:12.5px; color:var(--ink2); background:var(--fill); }
+.tb-sim { font-weight:600; color:var(--ink); }
+.tb-prompt { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--line2); }
+.tb-prompt code { font-family:"Cascadia Mono",Consolas,monospace; font-size:13px; line-height:19px; overflow-wrap:anywhere; color:var(--ink); font-weight:600; }
+.tb-lines { list-style:none; margin:0; padding:8px 0; font-family:"Cascadia Mono",Consolas,monospace; font-size:12.5px; line-height:19px; }
+.tb-line { border-left:3px solid transparent; animation:tb-in .18s ease-out both; }
+@keyframes tb-in { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .tb-line { animation:none; } }
+/* a table (the crt.sh result list) keeps its columns: it scrolls sideways instead of wrapping */
+.tb-lines.tb-nowrap { overflow-x:auto; } .tb-nowrap .tb-line { min-width:max-content; } .tb-nowrap .tb-text { white-space:pre; overflow-wrap:normal; }
+.tb-nowrap .tb-mean { max-width:min(640px, 78vw); position:sticky; left:11px; }
+.tb-line.tb-ok { border-left-color:var(--ok); } .tb-line.tb-bad { border-left-color:var(--bad); }
+.tb-line.tb-look .tb-text { font-weight:700; }
+.tb-line.tb-diff { background:var(--accentSub); border-left-color:var(--accent); }
+.tb-line.tb-diff.tb-bad { border-left-color:var(--bad); } .tb-line.tb-diff.tb-ok { border-left-color:var(--ok); }
+.tb-text { all:unset; box-sizing:border-box; display:block; width:100%; padding:0 14px 0 11px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); }
+button.tb-text { cursor:pointer; } button.tb-text:hover { background:var(--fill); }
+button.tb-text:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.tb-mean { margin:2px 14px 8px 11px; padding:6px 10px; border-radius:8px; background:var(--fill); font-family:"Segoe UI",system-ui,sans-serif; font-size:13.5px; line-height:19px; color:var(--ink); white-space:normal; }
+.tb-line.tb-bad .tb-mean b { color:var(--bad); } .tb-line.tb-ok .tb-mean b { color:var(--ok); }
+.tb-controls { display:flex; gap:10px 20px; flex-wrap:wrap; align-items:center; } .tb-controls .tb-note { margin:0; }
+.tb-split { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-items:start; }
+@media (max-width: 900px) { .tb-split { grid-template-columns:minmax(0, 1fr); } }
+.tb-sites { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.tb-sites li { display:grid; grid-template-columns:minmax(150px, 220px) minmax(0, 1fr); gap:2px 16px; padding:12px 16px; border-top:1px solid var(--line2); font-size:14.5px; line-height:21px; }
+.tb-sites li:first-child { border-top:0; } .tb-sites a { font-weight:600; grid-row:span 2; overflow-wrap:anywhere; }
+.tb-tells { font-size:12.5px; line-height:18px; color:var(--ink2); }
+@media (max-width: 640px) { .tb-sites li { grid-template-columns:minmax(0, 1fr); } .tb-sites a { grid-row:auto; } }
+.tb-problems { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+.tb-problems li { display:flex; flex-direction:column; gap:4px; border-left:3px solid var(--bad); padding:2px 0 2px 12px; font-size:14.5px; line-height:21px; }
+.tb-problems code { font-family:"Cascadia Mono",Consolas,monospace; font-size:12.5px; overflow-wrap:anywhere; }
