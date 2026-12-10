@@ -10,7 +10,7 @@
 
 ![CS Learning Hub home screen: study stages in the side menu, the mind map entry and quiz practice tiles](docs/screenshot.png)
 
-Version: see `app/VERSION` (1.8.0).
+Version: see `app/VERSION` (1.8.1).
 
 ## Web version
 

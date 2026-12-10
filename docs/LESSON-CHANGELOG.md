@@ -3,6 +3,18 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 10 Dec 2026 · version 1.8.1: fixes from an outside review of 1.8.0
+
+An outside review of 1.8.0 found two bugs, one date to correct and a few rough edges on small screens. No lesson text changed; still 21 lessons and 202 questions.
+
+- **The Mind map entry of the menu opens the full map again.** After a stage or a lesson had been open on the map, the menu entry brought back that zoomed view. The app took every move to the map for a press of Back, because browsers report a click on a link the same way. It now tells the two apart, and it keeps the open stage and lesson with the visit they belong to: Back and Forward return to the view you left on that visit, the menu opens the full map, and a click on Mind map while the map is on screen takes it back to the full map.
+- **The top bar stays in place.** Opening the quiz history could push the top bar, with Quit, off the top of the window, and it stayed off on every page after that. Labels for screen readers far down a long menu stuck out below the window and made the whole page scrollable. They are clipped now, and the history section scrolls only the page area.
+- **Executive Order 14412 is dated 22 Jun 2026** on Key dates (it was sorted on 15 Jun). Source: the Federal Register, which gives the signing date as 22 June 2026.
+- **A map that scrolls sideways says so.** In a medium window the Tool map and the Practice map keep a readable size and scroll sideways; a line above the map now says that.
+- **Mind map on a phone:** the blank gap under "Zoom to" is gone. Buttons that do not apply take no room in a narrow window, and the drawing is brought back into view when they appear.
+- **`tooling/package.json` names the MIT licence**, as the LICENSE file does.
+- **Looked at and left as it is:** on a phone the dots on the Key dates line are smaller than a finger. They sit 16 units apart, so they cannot grow without covering each other; the list under the line holds every date as a full row. One table in CS 9 is a little wider than a phone screen and scrolls sideways inside its own frame, as every wide table does; the page itself does not.
+
 ## 10 Dec 2026 · version 1.8.0: a Toolbox, three maps in one style, and a side menu that folds the same way everywhere
 
 Version 1.7.0 let the learner decode a certificate and diagnose an incident. This one adds the commands people type while they do that, and tidies the app around four places: Lessons, Toolbox, Practice, and About and settings. There are still 21 lessons and 202 questions. One lesson gained a link (CS 5, to the Tool map); no other lesson text changed.

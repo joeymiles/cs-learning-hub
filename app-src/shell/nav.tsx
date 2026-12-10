@@ -16,6 +16,36 @@ export function useRoute() {
   useEffect(() => { const on = () => { setR(parseHash()); setNonce(n => n + 1); }; window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);
   return { ...r, nonce };
 }
+/* Back and Forward. Today's browsers fire popstate for a click on a link as well, so popstate alone cannot tell a real
+   Back from a menu click. Every entry this app has shown is stamped in history.state: a move through history lands on
+   a stamped entry, a new entry arrives with no stamp. The answer holds until the next new entry, with no clock, so a
+   click made straight after a Back is not taken for one. */
+const STAMP = "cslh";
+let stamps = 0;
+let traversed = false;
+const stamped = (st: unknown) => !!st && typeof (st as Record<string, unknown>)[STAMP] === "number";
+function stampEntry() {
+  if (stamped(history.state)) return;
+  traversed = false;                                   // an entry with no stamp is a new one
+  history.replaceState({ ...(history.state || {}), [STAMP]: ++stamps }, "");
+}
+if (typeof window !== "undefined") {
+  stampEntry();
+  window.addEventListener("popstate", e => { traversed = stamped(e.state); });
+  window.addEventListener("hashchange", stampEntry);
+}
+/** True when the entry on screen was reached with Back or Forward (and not by a link, a button or a typed address). */
+export function cameByHistory(): boolean { return traversed; }
+/** A small value kept with the history entry on screen, so Back and Forward find it again on that entry and on no
+    other. The mind map keeps the stage and lesson that are open this way. */
+export function entryNote(key: string): unknown {
+  const st = history.state as Record<string, unknown> | null;
+  return st ? st[key] : undefined;
+}
+export function noteOnEntry(key: string, value: unknown) {
+  history.replaceState({ ...(history.state || {}), [key]: value }, "");
+}
+
 export function go(href: string) {
   const h = href.startsWith("#") ? href : "#" + href;
   if (location.hash === h) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h;
@@ -25,7 +55,7 @@ export function go(href: string) {
 export function swapTo(href: string) {
   const h = href.startsWith("#") ? href : "#" + href;
   if (location.hash === h) return;
-  history.replaceState(null, "", h);
+  history.replaceState(history.state, "", h);      // keeps the entry's stamp (see above)
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 

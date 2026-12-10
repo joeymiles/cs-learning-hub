@@ -5,7 +5,7 @@ import { go, swapTo, useRoute, LessonView } from "./nav";
 import type { NavApi } from "../kit";
 import { LESSONS, STAGES, lessonsInStage, stageOf, LEVEL_INFO, lessonByPageId, MINDMAP_PAGE_ID, HUB_PAGE_ID, GLOSSARY_N } from "./registry";
 import type { LevelKey } from "./registry";
-import MindMap from "../lessons/mindmap";
+import MindMap, { MAP_HOME } from "../lessons/mindmap";
 import { Home } from "./home";
 import { QuizHome, QuizRun, MissedDeck, HistorySection, HistoryDetail, useQuestions, QuizConfig } from "./quiz";
 import { PracticeMap } from "./practice";
@@ -69,11 +69,12 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
   const toggle = (g: string) => setFolded(f => { const n = { ...f }; if (isOpen(g)) n[g] = cur; else delete n[g]; return n; });
   const lessonsOpen = isOpen("lessons"), toolsOpen = isOpen("toolbox"), practiceOpen = isOpen("practice");
   // One row per map: the chevron folds what the map holds, the name opens the map itself. A folded map that holds the
-  // page on screen keeps its name in the accent colour, as a closed stage or group does.
+  // page on screen keeps its name in the accent colour, as a closed stage or group does. A click on Mind map while the
+  // mind map is on screen takes it back to the full map (the address does not change, so the map is told directly).
   const mapHead = (g: "lessons" | "toolbox" | "practice", href: string, label: string, holdsName: string, open: boolean) => (
     <div className="side-map" data-map={g}>
       <button type="button" id={`side-${g}-toggle`} className="side-map-toggle" aria-expanded={open} aria-controls={`side-${g}`} aria-label={holdsName} title={`${holdsName}: ${open ? "fold" : "unfold"}`} onClick={() => toggle(g)}><span className={"chev" + (open ? " open" : "")} aria-hidden="true" /></button>
-      <a href={"#/" + href} className={"side-item" + (cur === href ? " on" : !open && holds[g] ? " has-cur" : "")} aria-current={cur === href ? "page" : undefined}>{label}</a>
+      <a href={"#/" + href} className={"side-item" + (cur === href ? " on" : !open && holds[g] ? " has-cur" : "")} aria-current={cur === href ? "page" : undefined} onClick={g === "lessons" && cur === href ? () => window.dispatchEvent(new Event(MAP_HOME)) : undefined}>{label}</a>
     </div>
   );
   // Practice: the same groups, numbers and order as the branches of the Practice map (shell/practice.tsx). The quiz

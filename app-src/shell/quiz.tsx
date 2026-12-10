@@ -588,7 +588,12 @@ export function HistorySection({ focus }: { focus?: boolean }) {
   const t = useGrokTheme();
   const [rows, setRows] = useState<any[] | null>(null);
   useEffect(() => { apiGet("/api/attempts").then(r => setRows(r.attempts)).catch(() => setRows([])); }, []);
-  useEffect(() => { if (focus && rows) document.getElementById("quiz-history")?.scrollIntoView(); }, [focus, !!rows]);
+  // Scroll the page area only. A bare scrollIntoView() also moves every scrollable ancestor, and took the top bar with it.
+  useEffect(() => {
+    if (!focus || !rows) return;
+    const el = document.getElementById("quiz-history"), sc = el?.closest<HTMLElement>(".main");
+    if (el && sc) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
+  }, [focus, !!rows]);
   const fmt = (s: string) => new Date(s).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   return (
     <Section heading={rows ? `Quiz history · ${rows.length} attempt${rows.length === 1 ? "" : "s"}` : "Quiz history"} id="quiz-history" collapsible defaultOpen={!!focus}>

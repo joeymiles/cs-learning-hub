@@ -6,6 +6,7 @@
    screen reader follow the numbers. In a medium window the map keeps a readable size and scrolls sideways
    (.buzan-wrap); at 760px and below CSS hides it and shows the note, and each page keeps a list or a line of links
    underneath. */
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useGrokTheme } from "../kit";
 import { go } from "./nav";
@@ -30,6 +31,19 @@ export type BuzanBelow = { id: string; label: string; href: string; aria: string
     below: one more page, under the centre. note: what the narrow window says in place of the map. */
 export function BuzanMap({ id, label, centre, sub, branches, rightN, below, note }: { id: string; label: string; centre: string; sub?: string; branches: BuzanBranch[]; rightN: number; below?: BuzanBelow; note?: string }) {
   const t = useGrokTheme();
+  // In a medium window the map keeps a readable size and scrolls sideways. Nothing on screen shows that, so a line says it.
+  const wrap = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") { window.addEventListener("resize", check); return () => window.removeEventListener("resize", check); }
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const step = 96;
   const blockH = (n: number) => PILL_H + L_GAP + (n - 1) * step + L_H;
   const right = branches.slice(0, rightN).map((_, k) => k);
@@ -46,7 +60,8 @@ export function BuzanMap({ id, label, centre, sub, branches, rightN, below, note
   const onKey = (act: () => void) => (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } };
   return (
     <>
-    <div className="buzan-wrap">
+    {scrolls && <p className="buzan-hint">The map is wider than this window. Scroll it sideways to see the rest.</p>}
+    <div className="buzan-wrap" ref={wrap}>
     <svg className="buzan-map" id={id} viewBox={`0 0 ${W} ${H}`} width="100%" role="group" aria-label={label}>
       <defs>
         <linearGradient id="buzan-every-level" x1="0" y1="0" x2="1" y2="0">

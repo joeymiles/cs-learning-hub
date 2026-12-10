@@ -6,6 +6,7 @@ import { knowledge, gapIds, knowText, KNOW_INFO, KNOW_ORDER } from "../shell/kno
 import type { KnowState } from "../shell/know";
 import { shuffle, runOrder } from "../shell/shuffle";
 import { apiPost } from "../shell/api";
+import { cameByHistory, entryNote, noteOnEntry } from "../shell/nav";
 import type { Boot } from "../shell/main";
 import type { QBank, QuizConfig } from "../shell/quiz";
 
@@ -292,11 +293,18 @@ const ease = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);                    
 const easeIO = (x: number) => { const k = clamp01(x); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };  // ease-in-out: camera moves
 const onKey = (fn: () => void) => (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); fn(); } };
 
-// The view the reader was in when they last used the map, and when the browser last went back or forward. Following a
-// keyword link and pressing Back returns to that view; opening the map from the menu always starts at the full map.
-let LEFT_AT: { stage: number; lesson: number | null } | null = null;
-let poppedAt = 0;
-if (typeof window !== "undefined") window.addEventListener("popstate", () => { poppedAt = Date.now(); });
+// The stage and lesson that are open are kept with the history entry of this visit to the map (noteOnEntry in
+// shell/nav.tsx). Following a keyword link and pressing Back returns to that view, on that entry and on no other;
+// cameByHistory tells a real Back from a click. Opening the map from the menu always starts at the full map, and so
+// does a click on the menu's Mind map entry while the map is on screen (MAP_HOME, sent by the menu).
+type MapView = { stage: number; lesson: number | null };
+function viewOfEntry(): MapView | null {
+  const m = entryNote("map") as { stage?: unknown; lesson?: unknown } | null | undefined;
+  if (!m || typeof m.stage !== "number" || !STAGES[m.stage]) return null;
+  const lesson = typeof m.lesson === "number" && STAGES[m.stage].lessons.includes(m.lesson + 1) ? m.lesson : null;
+  return { stage: m.stage, lesson };
+}
+export const MAP_HOME = "cslh-map-home";
 
 const GAP_QUIZ = 10;   // questions in one "quiz my gaps" run
 // The colouring the reader last chose in this run of the app. The map is built again on every visit, and the saved
@@ -315,7 +323,7 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
   const deckIds: string[] = ((boot && boot.deck && boot.deck.items) || []).map((d: { qid: string }) => d.qid);
   const know = useMemo(() => (questions ? knowledge(BRANCHES, questions.questions, stats, deckIds) : null), [questions, boot]);
   const knowing = mode === "know" && !!know;
-  const back = useRef(LEFT_AT && Date.now() - poppedAt < 1500 ? LEFT_AT : null).current;
+  const back = useRef(cameByHistory() ? viewOfEntry() : null).current;
   const [g, setG] = useState(back ? 1 : 0);  // growth of the full map on first paint
   // Where the camera is. `a` is how far a stage is open and `b` how far a lesson is open, both as plain 0..1 time;
   // each moving part applies its own easing to them when it is drawn.
@@ -408,14 +416,17 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
     const my = ++token.current;
     const v = view.current;
     dest.current = tl !== null ? `l:${tl}` : ts !== null ? `s:${ts}` : "all";
+    noteOnEntry("map", ts !== null ? { stage: ts, lesson: tl } : null);      // where this visit is heading, for Back
     // Keyboard focus: a move started from inside the drawing or from a Back button removes the thing that had focus,
     // so remember where the reader came from and put focus on the matching thing in the new view when the move ends.
     const ae = document.activeElement;
     const keep = !!ae && (!!frame.current?.contains(ae) || (!!top.current?.contains(ae) && ae.tagName === "BUTTON"));
     const cameFrom = { stage: v.stage, lesson: v.lesson };
     const settle = () => {
-      LEFT_AT = v.stage !== null ? { stage: v.stage, lesson: v.lesson } : null;
       repaint(x => x + 1);
+      // In a narrow window the buttons above the drawing come and go with the view, which moves the drawing after the
+      // scroll below was decided. Once the layout is final, bring the drawing back into view if it is not.
+      requestAnimationFrame(() => { if (token.current === my) void glide(my); });
       if (!keep) return;
       requestAnimationFrame(() => {
         if (token.current !== my) return;
@@ -443,6 +454,13 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
     settle();
   };
   const openLesson = (i: number) => { const s = stageIndexOf(i); if (s >= 0) void goTo(s, i); };
+  const goToNow = useRef(goTo);
+  goToNow.current = goTo;
+  useEffect(() => {
+    const home = () => { void goToNow.current(null, null); };
+    window.addEventListener(MAP_HOME, home);
+    return () => window.removeEventListener(MAP_HOME, home);
+  }, []);
 
   const v = view.current;
   const open = v.stage !== null ? MAP.list[v.stage] : null;
@@ -466,8 +484,9 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
       ? `Stage ${STAGES[v.stage].n} · ${STAGES[v.stage].name}. ${STAGES[v.stage].ask} Click a lesson to see each of its keywords explained.`
       : "Start at the centre and follow the stage numbers clockwise from the top right. Click a stage to open it.";
   // The buttons are always there and only hidden when they do not apply, so the row keeps its height and the drawing
-  // below it does not move when a stage or lesson opens.
-  const vis = (on: boolean) => ({ visibility: on ? "visible" : "hidden" } as const);
+  // below it does not move when a stage or lesson opens. In a narrow window they would wrap onto lines of their own and
+  // leave a blank gap, so there a button that does not apply takes no room (.map-ctl.off in app.css).
+  const ctl = (on: boolean) => "map-ctl" + (on ? "" : " off");
   // What I know: totals for the legend, and the questions a "quiz my gaps" run would take from what is on screen.
   const study = STAGES.flatMap(st => st.lessons.map(n => n - 1));
   const tally: Record<KnowState, number> = { known: 0, partly: 0, missed: 0, new: 0, none: 0 };
@@ -491,10 +510,10 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
           <div style={{ minWidth: 280 }}>
             <Select label="Zoom to" options={options} value={dest.current} onChange={pick} />
           </div>
-          <span style={vis(v.stage !== null)}><Button label="Back to full map" variant="quiet" disabled={v.stage === null} onClick={() => goTo(null, null)} /></span>
-          <span style={vis(v.lesson !== null)}><Button label={`Back to stage ${v.stage !== null ? STAGES[v.stage].n : STAGES.length}`} variant="quiet" disabled={v.lesson === null} onClick={() => goTo(view.current.stage, null)} /></span>
-          <span style={vis(v.lesson !== null)}><Button label={`Open ${v.lesson !== null ? BRANCHES[v.lesson].page : "CS 19"} lesson →`} variant="primary" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i)); }} /></span>
-          <span style={vis(v.lesson !== null)}><Button label="Lesson map" variant="quiet" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i) + "?map=1"); }} /></span>
+          <span className={ctl(v.stage !== null)}><Button label="Back to full map" variant="quiet" disabled={v.stage === null} onClick={() => goTo(null, null)} /></span>
+          <span className={ctl(v.lesson !== null)}><Button label={`Back to stage ${v.stage !== null ? STAGES[v.stage].n : STAGES.length}`} variant="quiet" disabled={v.lesson === null} onClick={() => goTo(view.current.stage, null)} /></span>
+          <span className={ctl(v.lesson !== null)}><Button label={`Open ${v.lesson !== null ? BRANCHES[v.lesson].page : "CS 19"} lesson →`} variant="primary" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i)); }} /></span>
+          <span className={ctl(v.lesson !== null)}><Button label="Lesson map" variant="quiet" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i) + "?map=1"); }} /></span>
         </div>
         <div className="map-mode">
           {know && <span className="map-mode-pick" role="group" aria-labelledby="map-mode-label"><span id="map-mode-label">Colour by</span><Segmented options={[{ value: "level", label: "Lesson level" }, { value: "know", label: "What I know" }]} value={mode} onChange={m => setMode(m as "level" | "know")} /></span>}

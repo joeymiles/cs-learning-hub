@@ -152,6 +152,10 @@ select.kit-field option { background:var(--bg); color:var(--ink); }
 .order-row.drop-before::before, .order-row.drop-after::after { content:""; position:absolute; left:6px; right:6px; height:4px; border-radius:2px; background:var(--accent); box-shadow:0 0 0 3px var(--accentSub); }
 .order-row.drop-before::before { top:-6px; } .order-row.drop-after::after { bottom:-6px; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+/* 1.8.1: an .sr-only box is positioned, so a scroller that is not positioned itself does not clip it: the ones far down a
+   long menu or page stuck out below the window and made the whole page scrollable, and a jump inside a page could then
+   push the top bar off screen. Positioned scrollers clip them. */
+.side-nav, .main { position:relative; }
 /* practice retries */
 .qcard.practice { border-style:dashed; border-color:var(--accent); }
 .practice-note { font-size:13px; color:var(--ink2); background:var(--fill); border-radius:10px; padding:6px 10px; align-self:flex-start; }
@@ -298,6 +302,10 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .buzan-node:focus { outline:none; } .buzan-node:focus-visible .buzan-ring { stroke:var(--accent); }
 .buzan-node:hover .buzan-pill { opacity:.86; }
 .buzan-note, .buzan-links { display:none; margin:0; font-size:13.5px; line-height:19px; color:var(--ink2); }
+.buzan-hint { margin:0 0 6px; font-size:13.5px; line-height:19px; color:var(--ink2); }
+/* mind map controls that do not apply right now: they keep their room in a wide window and give it up in a narrow one */
+.map-ctl.off { visibility:hidden; }
+@media (max-width: 760px) { .map-ctl.off { display:none; } }
 @media (max-width: 760px) { .buzan-wrap, #practice-legend { display:none; } .buzan-note { display:block; } .buzan-links { display:flex; gap:6px 16px; flex-wrap:wrap; } }
 /* what a map holds: indented under its head, on a guide line that drops from the head's chevron */
 .side-group { display:flex; flex-direction:column; gap:1px; margin:1px 0 6px 11px; padding-left:5px; border-left:1px solid var(--line); }
