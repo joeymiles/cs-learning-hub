@@ -53,16 +53,7 @@ export function PracticeMap({ boot, questions }: { boot: Boot; questions: QBank 
           <span className="lv-chip" data-level="all" title={EVERY_LEVEL.blurb}>{EVERY_LEVEL.name}</span>
         </div>
         <BuzanMap id="practice-map" label={`Practice map: the quiz, the missed questions and the ${CASES.length} incident cases in ${areas.length} areas`} centre="Practice" sub={`${solved} of ${CASES.length} cases solved`} branches={branches} rightN={3}
-          below={{ id: "cases-page", label: "Incident cases", href: "#/cases", aria: "Incident cases. The list of every case, and how the cases work. Open it." }}
-          note="The map needs a wider window. The links below lead to the same pages." />
-        {/* shown by CSS only where the map is hidden (760px and below) */}
-        <p className="buzan-links" id="practice-links">
-          <a href="#/quiz">Mixed quiz</a>
-          <a href="#/quiz?topic=1">Quiz one lesson</a>
-          <a href="#/quiz?mode=missed">Quiz missed only</a>
-          <a href="#/missed">{`Missed questions · ${due} due now`}</a>
-          <a href="#/cases">{`Incident cases · ${solved} of ${CASES.length} solved`}</a>
-        </p>
+          below={{ id: "cases-page", label: "Incident cases", href: "#/cases", aria: "Incident cases. The list of every case, and how the cases work. Open it." }} />
       </Section>
     </Page>
   );

@@ -295,18 +295,18 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .case-check-body { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
 .case-quip { margin:0; display:flex; gap:6px 14px; flex-wrap:wrap; align-items:baseline; font-size:15px; line-height:22px; font-style:italic; color:var(--ink2); }
 .case-quip .linkish, .case-quip-by { font-style:normal; font-size:12.5px; } .case-quip-by { color:var(--ink3); }
-/* The maps drawn by shell/buzan.tsx. A medium window scrolls the map sideways; at 760px and below a note and the
-   page's list stand in for it. The focus ring is a shape of its own, so it shows on a pill of any colour. */
+/* The maps drawn by shell/buzan.tsx. A medium window scrolls the wide map sideways; where the map gets less than 600px
+   it is drawn as one column (.buzan-tall) that fits the width, down to 288px (a 320px phone), below which it scrolls sideways too. The
+   focus ring is a shape of its own, so it shows on a pill of any colour. */
 .buzan-wrap { overflow-x:auto; }
 .buzan-map { display:block; min-width:860px; max-width:1180px; margin:0 auto; }
+.buzan-map.buzan-tall { min-width:288px; max-width:560px; }
 .buzan-node:focus { outline:none; } .buzan-node:focus-visible .buzan-ring { stroke:var(--accent); }
 .buzan-node:hover .buzan-pill { opacity:.86; }
-.buzan-note, .buzan-links { display:none; margin:0; font-size:13.5px; line-height:19px; color:var(--ink2); }
 .buzan-hint { margin:0 0 6px; font-size:13.5px; line-height:19px; color:var(--ink2); }
 /* mind map controls that do not apply right now: they keep their room in a wide window and give it up in a narrow one */
 .map-ctl.off { visibility:hidden; }
 @media (max-width: 760px) { .map-ctl.off { display:none; } }
-@media (max-width: 760px) { .buzan-wrap, #practice-legend { display:none; } .buzan-note { display:block; } .buzan-links { display:flex; gap:6px 16px; flex-wrap:wrap; } }
 /* what a map holds: indented under its head, on a guide line that drops from the head's chevron */
 .side-group { display:flex; flex-direction:column; gap:1px; margin:1px 0 6px 11px; padding-left:5px; border-left:1px solid var(--line); }
 .side-group .side-level-toggle { padding-left:5px; }

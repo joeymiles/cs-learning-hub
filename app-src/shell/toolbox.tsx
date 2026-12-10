@@ -144,7 +144,7 @@ export function ToolboxHome() {
       </Section>
       <Section heading="All questions by group" id="all-questions">
         {TOOL_GROUPS.map((g, i) => (
-          <Section key={g.id} heading={`${i + 1} · ${g.name}`} id={`tools-${g.id}`} caption={g.blurb} collapsible defaultOpen={window.matchMedia("(max-width: 760px)").matches}>
+          <Section key={g.id} heading={`${i + 1} · ${g.name}`} id={`tools-${g.id}`} caption={g.blurb} collapsible defaultOpen={false}>
             <ul className="case-list">
               {TOOL_TASKS.filter(t => t.group === g.id).map(t => (
                 <li key={t.id}>
@@ -158,7 +158,7 @@ export function ToolboxHome() {
             </ul>
           </Section>
         ))}
-        <Section heading={`${TOOL_GROUPS.length + 1} · Your own material`} id="tools-own" caption="A certificate or an output from your own machine. Neither leaves the app." collapsible defaultOpen={window.matchMedia("(max-width: 760px)").matches}>
+        <Section heading={`${TOOL_GROUPS.length + 1} · Your own material`} id="tools-own" caption="A certificate or an output from your own machine. Neither leaves the app." collapsible defaultOpen={false}>
           <ul className="case-list">
             {OWN.map(o => <li key={o.id}><a className="case-card" href={o.href} data-tool-own={o.id}><span className="case-title">{o.short}</span><span className="case-meta"><span>{o.what}</span></span></a></li>)}
           </ul>
