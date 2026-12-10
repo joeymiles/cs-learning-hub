@@ -376,7 +376,7 @@ export function Toggle({ label, value, onChange, disabled }: { label?: string; v
   );
 }
 
-/* ---------------- links + table of contents ---------------- */
+/* ---------------- links ---------------- */
 export function LinkCards({ links, numbered }: { links: { title: string; site?: string; date?: string; href: string; mark?: string }[]; numbered?: boolean }) {
   const t = useGrokTheme();
   const nav = useNav();
@@ -390,7 +390,7 @@ export function LinkCards({ links, numbered }: { links: { title: string; site?: 
             style={{ display: "flex", gap: 12, alignItems: "baseline", padding: "12px 16px", borderTop: i ? `1px solid ${t.border.subtle}` : "none", textDecoration: "none", color: t.text.primary }}>
             {numbered && <span style={{ ...t.font.label, color: t.text.tertiary }}>{i + 1}</span>}
             <span style={{ flex: 1, ...t.font.body2, fontWeight: 540 }}>{l.title}</span>
-            <span style={{ ...t.font.label, color: t.text.tertiary }}>{internal ? "Open lesson →" : (l.site || hostOf(l.href)) + " ↗"}</span>
+            <span style={{ ...t.font.label, color: t.text.tertiary }}>{internal ? (/^#\/(lesson|page)\//.test(l.href) ? "Open lesson →" : "Open →") : (l.site || hostOf(l.href)) + " ↗"}</span>
           </a>
         );
       })}
@@ -398,22 +398,6 @@ export function LinkCards({ links, numbered }: { links: { title: string; site?: 
   );
 }
 function hostOf(u: string) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } }
-export function TableOfContents({ items, title }: { items: { label: string; id?: string; depth?: number }[]; title?: string }) {
-  const t = useGrokTheme();
-  const jump = (it: { label: string; id?: string }) => {
-    const el = document.getElementById(it.id || slug(it.label));
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  return (
-    <nav className="kit-toc" style={{ border: `1px solid ${t.border.default}`, borderRadius: 16, padding: "12px 8px" }}>
-      <div style={{ ...t.font.label, color: t.text.tertiary, padding: "0 10px 6px" }}>{title || "On this page"}</div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-        {items.map((it, i) => <button key={i} className="kit-toc-item" onClick={() => jump(it)} style={{ paddingLeft: 10 + (it.depth || 0) * 14 }}>{it.label}</button>)}
-      </div>
-    </nav>
-  );
-}
-
 // Caption under an animation. Every possible text is laid out in the same grid cell and only the current one
 // is visible, so the box always has the height of its tallest text and the page below does not move as the
 // animation runs.

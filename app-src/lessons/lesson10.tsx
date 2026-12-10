@@ -1,5 +1,5 @@
 // Lesson 10. Ported from the Grok Page source (pki-java) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -215,11 +215,6 @@ const P = "#/page/";
 export default function JavaCryptoPage() {
   return (
     <Page title="CS 10 · Java and cryptography: JCA, JCE, keystores" width="wide" summary="How Java applications do cryptography and hold certificates: the JCA/JCE framework, providers (including HSM providers), engine classes, PKCS12 and JKS keystores, keytool, and why Java's own truststore (cacerts) causes so many certificate outages. Covers JDK 9 and later. Facts checked 5 Dec 2026 against Oracle's JDK 21 documentation.">
-      <TableOfContents items={[
-        { label: "In plain English" }, { label: "How the framework is organised (animated)" }, { label: "JCA and JCE: where the names come from" },
-        { label: "Keystores and truststores (animated)" }, { label: "Renewing a certificate in a Java keystore (animated)" },
-        { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>Java does not ship one big crypto library. It ships a plug-in framework called the JCA (Java Cryptography Architecture). Your code says "give me AES" or "give me an RSA signer", and the framework finds a provider that can do it.</Text>

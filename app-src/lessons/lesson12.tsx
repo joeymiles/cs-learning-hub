@@ -1,5 +1,5 @@
 // Lesson 12. Ported from the Grok Page source (pki05) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -140,7 +140,6 @@ export default function Revocation() {
   const [m, setM] = useState<"crl" | "ocsp" | "staple">("crl");
   return (
     <Page title="CS 12 · Revocation: CRL vs OCSP vs stapling" width="wide" summary="How a client learns a certificate was revoked before its expiry date, animated three ways, plus where the public web is heading. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Pick a method and watch it" }, { label: "Side by side" }, { label: "Where the public web is heading" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>A cert is trusted until it expires, unless it's revoked: the private key leaked, the server was retired, the info was wrong, or the CA mis-issued. Revoking is done at the CA; the hard part is telling every client.</Text>
       </Section>

@@ -5,6 +5,8 @@ import { go } from "./nav";
 import { apiGet } from "./api";
 import type { Boot } from "./main";
 import type { QBank } from "./quiz";
+import { CASES, solvedCount } from "./cases";
+import { nextDate, away } from "./dates";
 
 function PathCard({ title, detail, views }: { title: string; detail: string; views: string[] }) {
   const t = useGrokTheme();
@@ -43,6 +45,8 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
   const nextDue = !later.length ? "" : dayGap === 1 ? "tomorrow" : noon(later[0]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   const deckDetail = !inDeck ? "Questions you miss land here" : due ? `${due} due today` + (nextDue ? `, more ${nextDue}` : "") : `None due today, next due ${nextDue}`;
   const takenText = taken === null ? "" : `${taken} ${taken === 1 ? "quiz" : "quizzes"} taken · `;
+  const solved = solvedCount(boot);
+  const upcoming = nextDate(boot.today || today);
   return (
     <Page title="CS Learning Hub" width="wide" summary="Cryptographic Services Learning Hub: certificates, PKI, SSH keys and post-quantum crypto in 21 animated lessons, with quizzes and spaced review of the questions you miss.">
       <Section>
@@ -64,6 +68,13 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
           <><div className="tile"><div className="tile-label">Questions in the bank</div><div className="tile-num">{questions ? questions.questions.length : "…"}</div><div className="tile-detail">{takenText}{seen} answered at least once</div></div><div><Button label="Start a quiz" variant="primary" onClick={() => go("#/quiz")} /></div></>
           <><div className="tile"><div className="tile-label">Questions in the missed deck</div><div className="tile-num">{inDeck}</div><div className="tile-detail">{deckDetail}</div></div><div><Button label="Review missed" onClick={() => go("#/missed")} disabled={!inDeck} /></div></>
           <><div className="tile"><div className="tile-label">Questions mastered</div><div className="tile-num">{boot.deck?.graduated || 0}</div><div className="tile-detail">3 correct reviews in a row over 11 days</div></div><div><Button label="History" onClick={() => go("#/history")} /></div></>
+        </Grid>
+      </Section>
+      <Section heading="Beyond the lessons" id="apply">
+        <Grid columns={3}>
+          <><div className="tile"><div className="tile-label">Your certificate, explained</div><div className="apply-next">Paste a real certificate</div><div className="tile-detail">Every field decoded in plain words, with the lesson that explains it. It stays on this computer.</div></div><div><Button label="Open the decoder" onClick={() => go("#/cert")} /></div></>
+          <><div className="tile"><div className="tile-label">Incident cases solved</div><div className="tile-num" id="home-cases">{`${solved} of ${CASES.length}`}</div><div className="tile-detail">Something is broken. Choose what to inspect, then name the cause.</div></div><div><Button label={solved ? "More cases" : "Try a case"} onClick={() => go("#/cases")} /></div></>
+          <><div className="tile"><div className="tile-label">Next key date</div><div className="apply-next" id="home-next-date">{upcoming ? `${upcoming.shown}: ${upcoming.title}` : "No later date"}</div><div className="tile-detail">{upcoming ? `${away(upcoming, boot.today || today)}. The main dated rules in the lessons are on one line.` : "The main dated rules in the lessons are on one line."}</div></div><div><Button label="See all dates" onClick={() => go("#/dates")} /></div></>
         </Grid>
       </Section>
       <Section heading="Study path: eight stages" id="study-path">

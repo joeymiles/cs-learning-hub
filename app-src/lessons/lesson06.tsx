@@ -1,5 +1,5 @@
 // Lesson 6. Ported from the Grok Page source (pki09) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, TableOfContents, CodeBlock, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, CodeBlock, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -173,7 +173,6 @@ export default function Validation() {
   const [m, setM] = useState<"dns" | "http" | "email" | "persist">("dns");
   return (
     <Page title="CS 6 · Validation: DV, OV and EV, domain control and CAA" width="wide" summary="How public CAs like DigiCert and Sectigo check who you are before issuing, with the four domain-control methods animated, and how a CAA record limits which CAs may issue for your domain. Facts checked 8 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Three levels" }, { label: "Domain control validation (animated)" }, { label: "CAA records: who may issue for your domain" }, { label: "Organization validation in practice" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Before a public CA issues a certificate, it checks that you really control the domain — and for higher levels, that your organization really exists. DV (Domain Validated) checks only the domain; OV (Organization Validated) adds the company; EV (Extended Validation) adds stricter legal checks. The encryption is identical; only the identity checking differs.</Text>
       </Section>

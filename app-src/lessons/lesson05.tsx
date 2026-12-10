@@ -1,5 +1,5 @@
 // Lesson 5. Ported from the Grok Page source (pki04) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -111,7 +111,6 @@ export default function Handshakes() {
   const steps = mode !== "mtls" ? [...base, ...mid, ...end] : [...base, req, ...mid, ...client, ...end];
   return (
     <Page title="CS 5 · TLS and mTLS handshakes" width="wide" summary="Watch a TLS 1.3 handshake message by message, then switch on mutual TLS or post-quantum hybrid key exchange. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Animated handshake" }, { label: "TLS vs mTLS" }, { label: "TLS 1.2 vs TLS 1.3" }, { label: "Troubleshooting toolbox" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>TLS (Transport Layer Security) is what puts the padlock on HTTPS. In a few messages, the client and server agree on a fresh secret key and the server proves its identity with its certificate. In mutual TLS (mTLS) the client also shows a certificate, so both sides know who they're talking to.</Text>
       </Section>
@@ -173,6 +172,7 @@ export default function Handshakes() {
       </Section>
       <Section heading="Troubleshooting toolbox">
         <Text>Two commands answer most handshake questions: what chain does the server send, and does my client certificate work?</Text>
+        <LinkCards links={[{ title: "Practise on a failure: Incident cases", href: "#/cases" }]} />
         <Fold title="Commands">
         <Grid columns={2}>
           <Callout lead="See the server chain" tone="info"><span style={{ fontFamily: "monospace" }}>openssl s_client -connect host:443 -servername host -showcerts</span></Callout>

@@ -1,5 +1,5 @@
 // Lesson 7. Ported from the Grok Page source (pki11) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -114,7 +114,6 @@ function Routing() {
 export default function CAs() {
   return (
     <Page title="CS 7 · Public CAs: how public trust works, DigiCert and Sectigo" width="wide" summary="How a public certificate is issued and logged, who sets the rules for public CAs, and two of the largest, DigiCert and Sectigo: their management platforms, a neutral comparison, platforms such as Cloudflare that obtain certificates for you, what managed private PKI covers, and which issuer fits which job. Facts checked 4 and 8 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "From request to padlock (animated, with Certificate Transparency)" }, { label: "How public trust is governed" }, { label: "DigiCert" }, { label: "Sectigo" }, { label: "Neutral side-by-side" }, { label: "Platforms that get certificates for you (Cloudflare)" }, { label: "Managed PKI (“MPKI”)" }, { label: "Which issuer for which job (animated)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>A public CA is a company whose root certificates ship in the main browsers and operating systems, so certificates it issues are trusted almost everywhere. DigiCert and Sectigo are two of the largest. All public CAs follow the same industry rulebook; what differs is their portals, automation tools and extra services like private or industry PKIs. This lesson first shows how public trust works (how a certificate is issued and logged, and who writes the rules), then the vendors, then which issuer fits which job.</Text>
       </Section>

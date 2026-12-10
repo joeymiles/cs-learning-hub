@@ -163,3 +163,26 @@ export const LESSON_MAP: Record<number, MapSection[]> = {
     {"h": "Stateful hash-based signatures: LMS and XMSS", "s": "stateful-hash-based-signatures-lms-and-xmss", "lead": "One more post-quantum signature family, used for firmware and code signing and not for web certificates.", "folds": [{"t": "How it works", "f": "how-it-works"}]},
   ],
 };
+/* The closing sections each lesson has after its teaching sections (recap, key terms, related pages). */
+export const LESSON_TAIL: Record<number, { h: string; s: string }[]> = {
+  1: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}, {"h": "More in this series", "s": "more-in-this-series"}],
+  2: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}, {"h": "More in this series", "s": "more-in-this-series"}],
+  3: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  4: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  5: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  6: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  7: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  8: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  9: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  10: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  11: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  12: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  13: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  14: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  15: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  16: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  17: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  18: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}, {"h": "More in this series", "s": "more-in-this-series"}],
+  19: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}],
+  21: [{"h": "Say it in plain words", "s": "say-it-in-plain-words"}, {"h": "Key terms", "s": "key-terms"}, {"h": "Related pages and sources", "s": "related-pages-and-sources"}, {"h": "More in this series", "s": "more-in-this-series"}],
+};

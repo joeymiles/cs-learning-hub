@@ -1,5 +1,5 @@
 // Lesson 16. Ported from the Grok Page source (pki07) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -93,7 +93,6 @@ export default function SSH() {
   const [m, setM] = useState<"key" | "cert" | "host">("key");
   return (
     <Page title="CS 16 · SSH keys and SSH certificates" width="wide" summary="How SSH key login works, why keys sprawl, and how SSH certificate authorities with short-lived certs fix it. For lifecycle, rotation, KRLs and post-quantum SSH, go deeper on CS 17.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Animated login" }, { label: "Files to know" }, { label: "Key sprawl: why it matters" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>SSH (Secure Shell) is how admins and scripts log in to servers remotely. Instead of a password, you hold a private key and the server keeps a list of public keys it accepts. It's simple and strong — but those keys never expire, so they pile up. SSH certificates fix that by letting a central signing key issue logins that expire in hours.</Text>
       </Section>

@@ -1,6 +1,6 @@
 // Lesson 21. Split from lesson 18 on 2026-12-09 (version 1.6.0): the sections on certificate size, Merkle Tree Certificates,
 // turducken certificates and LMS / XMSS, moved word for word. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, TableOfContents, Bars, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, Bars, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 
 
 type Actor = { id: string; label: string; sub?: string };
@@ -257,10 +257,6 @@ export default function PQCertificates() {
   const [mtc, setMtc] = useState<"standalone" | "landmark">("landmark");
   return (
     <Page title="CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures" width="wide" summary="What post-quantum signatures do to certificates: the certificate-size problem, how Merkle Tree Certificates fix it, how “turducken” certificates let old servers carry a post-quantum issuer, and the stateful hash-based signatures (LMS, XMSS) used for firmware. Facts checked 4, 5 and 9 Dec 2026.">
-      <TableOfContents items={[
-        { label: "In plain English" }, { label: "The certificate size problem" }, { label: "Merkle Tree Certificates (MTC)" }, { label: "Embedded Alternate Issuer Certificates (“turducken”)" },
-        { label: "Stateful hash-based signatures: LMS and XMSS" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>CS 18 covered the first half of the move to post-quantum cryptography: key exchange. This lesson covers the harder half: signatures and certificates. Post-quantum signatures are big, and a certificate chain carries several of them, so swapping ECDSA for ML-DSA (the main post-quantum signature standard, CS 18) grows the cryptographic bytes in a TLS handshake from hundreds to about 15 KB.</Text>

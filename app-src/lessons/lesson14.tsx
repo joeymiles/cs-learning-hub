@@ -1,5 +1,5 @@
 // Lesson 14. Ported from the Grok Page source (pki-ejbca) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -246,12 +246,6 @@ export default function EjbcaPage() {
   const [door, setDoor] = useState("acme");
   return (
     <Page title="CS 14 · EJBCA: an open-source CA platform" width="wide" summary="What EJBCA is, how its CA, RA and VA roles and profiles work, which edition is meant for what, how it enrols certificates over ACME, EST, SCEP and CMP, how it uses HSMs, its signing sibling SignServer, and how it compares with Microsoft ADCS. Concepts only. Facts checked 5 Dec 2026 against Keyfactor's documentation.">
-      <TableOfContents items={[
-        { label: "In plain English" }, { label: "The pieces: CA, RA and VA (animated)" }, { label: "Editions: Community and Enterprise (animated)" },
-        { label: "Enrolment protocols (animated)" }, { label: "Keys and HSMs" }, { label: "SignServer: the signing sibling" },
-        { label: "EJBCA and Microsoft ADCS (animated)" }, { label: "Post-quantum readiness" },
-        { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>EJBCA is free, open-source software for running your own certificate authority. It is written in Java and runs on Linux, Windows or in containers.</Text>

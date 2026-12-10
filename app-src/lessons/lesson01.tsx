@@ -1,5 +1,5 @@
 // Lesson 1. Ported from the Grok Page source (pki12) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -248,11 +248,6 @@ export default function CryptoBasics() {
   const [m, setM] = useState<"sym" | "asym" | "hyb">("hyb");
   return (
     <Page title="CS 1 · Crypto basics: symmetric, asymmetric, hashes and key exchange" width="wide" summary="The building blocks under every certificate: two kinds of keys, hashes, MACs, signatures, key exchange, forward secrecy and randomness. Each section opens in plain English; click the ▸ lines to go deeper. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[
-        { label: "In plain English" }, { label: "Symmetric vs asymmetric" }, { label: "Hashes: fingerprints for data" }, { label: "MACs and HMAC" },
-        { label: "Signatures vs encryption" }, { label: "Key exchange: Diffie-Hellman and ECDHE" }, { label: "Forward secrecy" }, { label: "Randomness and entropy" },
-        { label: "AES-256 vs SHA-256 vs RSA-2048" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>Cryptography does four jobs: keep data secret (confidentiality), detect changes (integrity), prove who sent it (authentication), and make the sender unable to deny it later (non-repudiation). Three tools do almost all of it: symmetric encryption, public-key (asymmetric) cryptography, and hash functions.</Text>

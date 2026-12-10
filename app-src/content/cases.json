@@ -1,0 +1,1862 @@
+{
+ "note": "Incident cases. Each case: the symptom as a client sees it, the checks a learner can open (weight: proof, clue or normal), the possible causes (exactly one is right), the fewest checks that prove the cause, the fix, the prevention and the lesson parts that explain it (n = lesson, s = section id, f = fold chain). Hosts and outputs are invented. tooling/validate_data.py checks this file.",
+ "cases": [
+  {
+   "id": "payments-api-fails",
+   "title": "Every call to the payments API fails from 09:40",
+   "level": "beginner",
+   "lessons": [
+    11,
+    4
+   ],
+   "time": "Tuesday 09:40",
+   "scene": "The payments team reports that every call to the payments API at pay.example.com is failing. Partner systems and the company's own checkout service are all affected. The API runs behind nginx on one server, pay-web-01. You are on call. All times are UTC.",
+   "symptom": {
+    "source": "What the checkout service logs (a Java client)",
+    "text": "09:40:14 ERROR ChargeClient - POST https://pay.example.com/v2/charges failed\njavax.net.ssl.SSLHandshakeException: PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed"
+   },
+   "facts": [
+    "Today is Tuesday 12 January 2027. The first failure was logged at 09:40:14. Requests had succeeded all night until then.",
+    "A new version of the payments API was released on Monday at 22:00.",
+    "The engineer who built pay.example.com left the company in September 2026."
+   ],
+   "checks": [
+    {
+     "id": "release",
+     "label": "Monday's release and the API's health on the server",
+     "how": "The change record for Monday's release. Then on pay-web-01: the last entry in the API's request log, and curl -s http://127.0.0.1:8080/v2/health",
+     "finding": "Change record, Monday 11 January 2027, 22:00\npayments-api 3.18.2 -> 3.18.3 (fix to refund rounding)\nFiles changed: application code only\nNot changed: nginx settings, certificate files, firewall rules\nPost-release tests: passed at 22:14\nAPI request log, last entry: 2027-01-12 09:40:11 POST /v2/charges 201\n$ curl -s http://127.0.0.1:8080/v2/health\n{\"status\":\"UP\"}",
+     "reading": "The release changed application code only, its tests passed, and requests kept succeeding for more than eleven hours. The API still answers on the server itself. Whatever stops clients happens before a request reaches the application.",
+     "weight": "normal"
+    },
+    {
+     "id": "curl",
+     "label": "A call to the API from another machine",
+     "how": "From another Linux machine: curl -sS https://pay.example.com/v2/health",
+     "finding": "curl: (60) SSL certificate problem: certificate has expired\nMore details here: https://curl.se/docs/sslcerts.html\n\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the web page mentioned above.",
+     "reading": "A second, unrelated client reaches the server and is handed a certificate, so the network path is open. curl says a certificate is past its end date. It does not say which one in the chain, or whether this machine's clock is right.",
+     "weight": "clue"
+    },
+    {
+     "id": "clock",
+     "label": "The clock on a machine with a failing client",
+     "how": "On the checkout service host: timedatectl",
+     "finding": "               Local time: Tue 2027-01-12 09:52:31 UTC\n           Universal time: Tue 2027-01-12 09:52:31 UTC\n                 RTC time: Tue 2027-01-12 09:52:31\n                Time zone: Etc/UTC (UTC, +0000)\nSystem clock synchronized: yes\n              NTP service: active\n          RTC in local TZ: no",
+     "reading": "The client's clock is correct and kept in step by a time service. A wrong clock can make a good certificate look out of date, but that is not happening here.",
+     "weight": "normal"
+    },
+    {
+     "id": "leaf",
+     "label": "The certificate the server presents",
+     "how": "openssl s_client -connect pay.example.com:443 </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -serial -dates",
+     "finding": "subject=CN = pay.example.com\nissuer=C = US, O = Example Trust Services, CN = Example Issuing CA\nserial=04A91C7E55D20B38F1C06A2E9D4471B3\nnotBefore=Jun 27 09:40:13 2026 GMT\nnotAfter=Jan 12 09:40:12 2027 GMT",
+     "reading": "This is the API's own certificate. Its Not After time is 09:40:12 today, two seconds before the first logged failure. From that moment every client that checks dates must refuse it.",
+     "weight": "proof"
+    },
+    {
+     "id": "issuer",
+     "label": "The next certificate up in the chain",
+     "how": "Run openssl s_client -connect pay.example.com:443 -showcerts </dev/null, save the second certificate block as issuing.pem, then: openssl x509 -in issuing.pem -noout -subject -issuer -dates",
+     "finding": "subject=C = US, O = Example Trust Services, CN = Example Issuing CA\nissuer=C = US, O = Example Trust Services, CN = Example Root CA\nnotBefore=Mar  4 00:00:00 2024 GMT\nnotAfter=Mar  3 23:59:59 2031 GMT",
+     "reading": "The server does send its intermediate certificate, and that one is valid until March 2031. Nothing above the API's own certificate in the chain has run out.",
+     "weight": "normal"
+    },
+    {
+     "id": "inventory",
+     "label": "The inventory row for this certificate",
+     "how": "The team's certificate inventory sheet, row pay.example.com",
+     "finding": "Common name / SANs: pay.example.com\nIssuer: Example Issuing CA\nExpiry date: (empty)\nLocations installed: pay-web-01\nOwner: platform engineer (left September 2026)\nAutomation status: manual\nRow last edited: 27 June 2026",
+     "reading": "The row has no expiry date, its owner has left, and renewal is by hand. Nobody was set to be warned or to act. This does not show what broke today, but it shows how an end date could pass unnoticed.",
+     "weight": "clue"
+    }
+   ],
+   "causes": [
+    {
+     "id": "release",
+     "label": "Monday night's release broke the API",
+     "right": false,
+     "why": "The check of Monday's release shows application code only, passed tests and a served request at 09:40:11, more than eleven hours later. The API's health page still answers on the server."
+    },
+    {
+     "id": "network",
+     "label": "A firewall or network change blocks the clients",
+     "right": false,
+     "why": "The call to the API from another machine connects to the server and receives a certificate. A blocked path would give a timeout or a refused connection, not a certificate error."
+    },
+    {
+     "id": "leaf",
+     "label": "The API's own certificate passed its Not After time",
+     "right": true,
+     "why": "The check of the certificate the server presents shows Not After 12 January 2027 09:40:12, two seconds before the first failure. The clock check on the failing client confirms the time is right, and the intermediate is valid until 2031. Only the API's own certificate has run out."
+    },
+    {
+     "id": "clock",
+     "label": "The clients' clocks are wrong",
+     "right": false,
+     "why": "The clock check on the failing client shows its time is correct and synchronized. The call to the API from another machine fails the same way, which one wrong clock would not explain."
+    },
+    {
+     "id": "chain",
+     "label": "An intermediate certificate in the chain expired",
+     "right": false,
+     "why": "The check of the next certificate up in the chain shows the intermediate is sent by the server and is valid until 3 March 2031. The date that has passed belongs to the API's own certificate."
+    }
+   ],
+   "proof": [
+    "leaf"
+   ],
+   "fix": [
+    "On pay-web-01, create a new private key and a CSR for pay.example.com. The key stays on the server.",
+    "Send the CSR to Example Issuing CA and collect the new certificate. The CA may ask you to prove control of the domain again.",
+    "Install the certificate and its chain on pay-web-01, run sudo nginx -t, then reload nginx.",
+    "Verify with a client: the s_client command from the check of the certificate the server presents must show a Not After date in the future, and a test call from the checkout service must succeed."
+   ],
+   "prevent": [
+    "Complete the inventory row: expiry date, an owning team instead of one person, and every place the certificate is installed.",
+    "Alert at 30, 15 and 7 days before expiry, and send the alerts to the owning team.",
+    "Automate renewal and deployment with ACME or a CLM platform. Public certificates last at most 200 days now and 100 days from 15 March 2027, so renewals by hand will be missed."
+   ],
+   "learn": [
+    {
+     "n": 11,
+     "s": "why-expiry-outages-happen",
+     "f": [
+      "common-causes-and-a-famous-example"
+     ],
+     "label": "CS 11 · Why expiry outages happen: no owner, no inventory"
+    },
+    {
+     "n": 4,
+     "s": "interactive-certificate",
+     "f": [],
+     "label": "CS 4 · The Validity field and the client's dates check"
+    },
+    {
+     "n": 11,
+     "s": "the-loop-click-any-stage",
+     "f": [],
+     "label": "CS 11 · The lifecycle loop: deploy, monitor, renew"
+    },
+    {
+     "n": 11,
+     "s": "what-a-good-inventory-records",
+     "f": [
+      "inventory-fields"
+     ],
+     "label": "CS 11 · What a good inventory records"
+    }
+   ]
+  },
+  {
+   "id": "shop-new-address-warning",
+   "title": "Browser warning on the shop's new address",
+   "level": "beginner",
+   "lessons": [
+    4,
+    6
+   ],
+   "time": "Thursday 07:15",
+   "scene": "The support desk reports that customers who open the online shop at store.example.com see a full-page browser warning instead of the shop. It happens in every browser and on every network. The shop runs behind one load balancer, shop-lb-01. You are on call. All times are UTC.",
+   "symptom": {
+    "source": "What customers see in Chrome",
+    "text": "Your connection is not private\nAttackers might be trying to steal your information from store.example.com (for example, passwords, messages, or credit cards).\nNET::ERR_CERT_COMMON_NAME_INVALID"
+   },
+   "facts": [
+    "Today is Thursday 4 February 2027. The shop moved from shop.example.com to store.example.com last night at 23:00. The old address now redirects to the new one.",
+    "The move plan had three steps: DNS record, redirect rule, new links in the marketing emails. All three are ticked as done.",
+    "The shop's certificate was renewed in October 2026 without problems."
+   ],
+   "checks": [
+    {
+     "id": "dns",
+     "label": "Where the new and old names point",
+     "how": "dig +short store.example.com, then dig +short shop.example.com",
+     "finding": "$ dig +short store.example.com\n203.0.113.45\n$ dig +short shop.example.com\n203.0.113.45",
+     "reading": "Both names lead to the load balancer's address. The DNS step of the move worked, and customers reach the right server.",
+     "weight": "normal"
+    },
+    {
+     "id": "old",
+     "label": "The shop opened by its old name",
+     "how": "On a Linux machine: curl -sSI https://shop.example.com/",
+     "finding": "HTTP/2 301 \nserver: nginx\ndate: Thu, 04 Feb 2027 07:21:08 GMT\ncontent-type: text/html\ncontent-length: 162\nlocation: https://store.example.com/",
+     "reading": "Under the old name the server is accepted with no certificate complaint, then it redirects. So the certificate it presents is in date and trusted. The fault shows only when the new name is used.",
+     "weight": "clue"
+    },
+    {
+     "id": "curl",
+     "label": "A second client against the new name",
+     "how": "On the same Linux machine: curl -sSI https://store.example.com/",
+     "finding": "curl: (60) SSL: no alternative certificate subject name matches target host name 'store.example.com'\nMore details here: https://curl.se/docs/sslcerts.html\n\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the web page mentioned above.",
+     "reading": "curl refuses too, so this is not a fault in one browser. Its complaint is about names: nothing in the certificate fits store.example.com. It does not show which names the certificate does hold.",
+     "weight": "clue"
+    },
+    {
+     "id": "trust",
+     "label": "Dates, issuer and chain of the presented certificate",
+     "how": "openssl s_client -connect store.example.com:443 </dev/null 2>/dev/null | openssl x509 -noout -issuer -serial -dates, then the same s_client command piped to grep Verification",
+     "finding": "$ openssl s_client -connect store.example.com:443 </dev/null 2>/dev/null | openssl x509 -noout -issuer -serial -dates\nissuer=C = US, O = Example Trust Services, CN = Example Issuing CA\nserial=0E5B2A9C61F0D3477A18C2E4B5906D1F\nnotBefore=Oct 14 00:00:00 2026 GMT\nnotAfter=Apr 30 23:59:59 2027 GMT\n$ openssl s_client -connect store.example.com:443 </dev/null 2>/dev/null | grep Verification\nVerification: OK",
+     "reading": "The certificate is in date until 30 April 2027 and chains to a trusted root. Note that s_client does not compare the hostname unless asked, so OK here says nothing about names.",
+     "weight": "normal"
+    },
+    {
+     "id": "san",
+     "label": "The names listed inside the presented certificate",
+     "how": "openssl s_client -connect store.example.com:443 </dev/null 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName",
+     "finding": "subject=CN = shop.example.com\nX509v3 Subject Alternative Name: \n    DNS:shop.example.com, DNS:www.shop.example.com",
+     "reading": "The SAN list holds only the two old names. store.example.com is missing, so every client refuses the certificate for that name. The CN names the old host as well, and clients would not rely on the CN anyway.",
+     "weight": "proof"
+    },
+    {
+     "id": "orders",
+     "label": "The order history in the CA account",
+     "how": "The company's account at Example Issuing CA: order history and validated domains",
+     "finding": "Order 7741093  issued 14 Oct 2026  valid to 30 Apr 2027\n  Names: shop.example.com, www.shop.example.com\n  Serial: 0E5B2A9C61F0D3477A18C2E4B5906D1F\nDomains validated: shop.example.com (DNS TXT, 14 Oct 2026)\nNo order found for: store.example.com\nNo domain validation found for: store.example.com",
+     "reading": "One certificate exists for the shop, and nobody asked the CA for one that names store.example.com. The CA has never checked control of that name either. So the load balancer has no better certificate to present.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "expired",
+     "label": "The shop's certificate has expired",
+     "right": false,
+     "why": "The check of dates, issuer and chain shows Not After 30 April 2027, almost three months away. The old name is still accepted, and the order history shows the shop has only this one certificate."
+    },
+    {
+     "id": "untrusted",
+     "label": "Browsers do not trust the CA, or the chain is incomplete",
+     "right": false,
+     "why": "The check of dates, issuer and chain ends in Verification: OK, and the server is accepted under the old name. Trust in the CA is not the problem."
+    },
+    {
+     "id": "san",
+     "label": "The shop's only certificate does not list the new hostname",
+     "right": true,
+     "why": "The check of the names listed inside the certificate shows the SAN list holds only shop.example.com and www.shop.example.com. The order history shows no other certificate exists. Clients match the hostname against the SAN list, so the new name fails while the old one works."
+    },
+    {
+     "id": "dns",
+     "label": "The new name points at the wrong server",
+     "right": false,
+     "why": "The check of where the new and old names point shows both names on 203.0.113.45, and the check of the names listed inside the certificate shows that server presenting the shop's own certificate. Customers reach the right machine."
+    },
+    {
+     "id": "binding",
+     "label": "The load balancer has a certificate for the new name but presents the wrong one",
+     "right": false,
+     "why": "The order history shows a single certificate, for the old names. No certificate naming store.example.com was ever ordered, so there is no right one to select."
+    }
+   ],
+   "proof": [
+    "san",
+    "orders"
+   ],
+   "fix": [
+    "Pause the redirect from shop.example.com, so customers who use the old address stay on a name the present certificate covers.",
+    "Create a new key and CSR on shop-lb-01 and order a certificate with store.example.com, shop.example.com and www.shop.example.com in the SAN.",
+    "Prove control of store.example.com to the CA with a DNS TXT record. Check CAA too: the CA looks for a record at store.example.com, then at example.com. If it finds one, that record must list this CA.",
+    "Install the certificate and chain on shop-lb-01 and reload. `curl -sSI https://store.example.com/` must answer without a certificate error. Then turn the redirect back on."
+   ],
+   "prevent": [
+    "Add a certificate step to every move or rename plan: each hostname customers will use must be in the SAN before the switch. The CN does not count.",
+    "Validate the new name with the CA days ahead. A completed domain validation can be reused (200 days now, 100 days from March 2027), so the order itself then takes minutes.",
+    "Before announcing a new name, test it with a client that checks names, such as curl or a browser."
+   ],
+   "learn": [
+    {
+     "n": 4,
+     "s": "common-mistakes",
+     "f": [
+      "details"
+     ],
+     "label": "CS 4 · Common mistakes: name mismatch"
+    },
+    {
+     "n": 4,
+     "s": "interactive-certificate",
+     "f": [],
+     "label": "CS 4 · The SAN field and the client's name check"
+    },
+    {
+     "n": 6,
+     "s": "domain-control-validation-animated",
+     "f": [],
+     "label": "CS 6 · Domain control validation: proving a new name to the CA"
+    },
+    {
+     "n": 6,
+     "s": "caa-records-who-may-issue-for-your-domain",
+     "f": [],
+     "label": "CS 6 · CAA records: which CA may issue for the name"
+    }
+   ]
+  },
+  {
+   "id": "website-refuses-connections",
+   "title": "The website refuses every connection since 02:00",
+   "level": "beginner",
+   "lessons": [
+    4,
+    11
+   ],
+   "time": "Wednesday 06:30",
+   "scene": "The support desk reports that the public website www.example.org does not load for anyone. Monitoring marks it down since 02:00. The site runs on nginx on one server, web-01. You are on call. All times are UTC.",
+   "symptom": {
+    "source": "What visitors see in Chrome",
+    "text": "This site can’t be reached\nwww.example.org refused to connect.\nERR_CONNECTION_REFUSED"
+   },
+   "facts": [
+    "Today is Wednesday 3 March 2027. The site worked all of Tuesday.",
+    "web-01 runs a maintenance job every Wednesday at 02:00.",
+    "The certificate for www.example.org was renewed on Tuesday afternoon. The ticket is closed with the note: the weekly restart will load the new file."
+   ],
+   "checks": [
+    {
+     "id": "service",
+     "label": "The state of the web server service",
+     "how": "On web-01: sudo systemctl status nginx --no-pager -l",
+     "finding": "× nginx.service - A high performance web server and a reverse proxy server\n     Loaded: loaded (/lib/systemd/system/nginx.service; enabled; vendor preset: enabled)\n     Active: failed (Result: exit-code) since Wed 2027-03-03 02:00:41 UTC; 4h 34min ago\n    Process: 48213 ExecStartPre=/usr/sbin/nginx -t -q -g daemon on; master_process on; (code=exited, status=1/FAILURE)\n\nMar 03 02:00:41 web-01 nginx[48213]: nginx: [emerg] SSL_CTX_use_PrivateKey(\"/etc/nginx/ssl/www.example.org.key\") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)\nMar 03 02:00:41 web-01 nginx[48213]: nginx: configuration file /etc/nginx/nginx.conf test failed\nMar 03 02:00:41 web-01 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE\nMar 03 02:00:41 web-01 systemd[1]: nginx.service: Failed with result 'exit-code'.\nMar 03 02:00:41 web-01 systemd[1]: Failed to start A high performance web server and a reverse proxy server.",
+     "reading": "nginx is not running. At the 02:00 restart it tested its settings and stopped. OpenSSL reports that the key file and the certificate do not belong together. It does not say which of the two is wrong, or why.",
+     "weight": "clue"
+    },
+    {
+     "id": "maint",
+     "label": "What the 02:00 maintenance job did",
+     "how": "On web-01: the last run in /var/log/weekly-maintenance.log",
+     "finding": "2027-03-03 02:00:02 weekly maintenance: start\n2027-03-03 02:00:19 package updates installed: 0\n2027-03-03 02:00:24 old log files compressed\n2027-03-03 02:00:40 restarting nginx\n2027-03-03 02:00:41 ERROR: nginx did not start\n2027-03-03 02:00:41 weekly maintenance: end",
+     "reading": "The job installed nothing and changed no settings. It restarted nginx, as it does every week. A restart makes nginx read its certificate and key files again, so it exposed a fault that was already on disk.",
+     "weight": "normal"
+    },
+    {
+     "id": "cert",
+     "label": "The contents of the installed certificate file",
+     "how": "sudo openssl x509 -in /etc/nginx/ssl/www.example.org.crt -noout -subject -issuer -dates -ext subjectAltName",
+     "finding": "subject=CN = www.example.org\nissuer=C = US, O = Example Trust Services, CN = Example Issuing CA\nnotBefore=Mar  2 00:00:00 2027 GMT\nnotAfter=Sep 16 23:59:59 2027 GMT\nX509v3 Subject Alternative Name: \n    DNS:www.example.org, DNS:example.org",
+     "reading": "The certificate reads cleanly. The names are right, the issuer is the usual CA, and the dates run from 2 March to 16 September 2027. Nothing is wrong with the certificate itself.",
+     "weight": "normal"
+    },
+    {
+     "id": "chainfile",
+     "label": "The order of certificates in that file",
+     "how": "openssl crl2pkcs7 -nocrl -certfile /etc/nginx/ssl/www.example.org.crt | openssl pkcs7 -print_certs -noout",
+     "finding": "subject=CN = www.example.org\nissuer=C = US, O = Example Trust Services, CN = Example Issuing CA\n\nsubject=C = US, O = Example Trust Services, CN = Example Issuing CA\nissuer=C = US, O = Example Trust Services, CN = Example Root CA",
+     "reading": "The site's own certificate is first and the CA's intermediate follows. nginx compares the key with the first certificate in the file, so a wrong order would give the same error. The order is right.",
+     "weight": "normal"
+    },
+    {
+     "id": "files",
+     "label": "The files in the nginx certificate folder",
+     "how": "sudo ls -l /etc/nginx/ssl/",
+     "finding": "total 16\n-rw-r--r-- 1 root root  505 Mar  1 10:47 www.example.org-2027.csr\n-rw------- 1 root root  241 Mar  1 10:47 www.example.org-2027.key\n-rw-r--r-- 1 root root 3478 Mar  2 15:12 www.example.org.crt\n-rw------- 1 root root  241 Aug 25  2026 www.example.org.key",
+     "reading": "The certificate file was replaced on Tuesday 2 March. The key file nginx is told to use dates from August 2026, the previous renewal. A newer key and its CSR, made on 1 March, sit beside it.",
+     "weight": "clue"
+    },
+    {
+     "id": "compare",
+     "label": "Public key of the certificate against the configured key",
+     "how": "sudo openssl x509 -in /etc/nginx/ssl/www.example.org.crt -noout -pubkey | openssl sha256, then sudo openssl pkey -in /etc/nginx/ssl/www.example.org.key -pubout | openssl sha256",
+     "finding": "$ sudo openssl x509 -in /etc/nginx/ssl/www.example.org.crt -noout -pubkey | openssl sha256\nSHA2-256(stdin)= 9b1f6c0e52a7d43f8e1b0c96a5d27f4c3e8b19a06d5f72c4b0e3a918d6c57f2a\n$ sudo openssl pkey -in /etc/nginx/ssl/www.example.org.key -pubout | openssl sha256\nSHA2-256(stdin)= 4e07d1a2b96c35f807a4e2d1c3b85f691d0e7a4c82f6b3d5e9a1047c6b2f8d30",
+     "reading": "Both files read without error, but the hashes differ. The public key inside the certificate is not the partner of the private key nginx is told to use. This pair can never work together.",
+     "weight": "proof"
+    },
+    {
+     "id": "newkey",
+     "label": "Public key of every key file in the folder",
+     "how": "for f in /etc/nginx/ssl/*.key; do echo \"$f\"; sudo openssl pkey -in \"$f\" -pubout | openssl sha256; done",
+     "finding": "/etc/nginx/ssl/www.example.org-2027.key\nSHA2-256(stdin)= 9b1f6c0e52a7d43f8e1b0c96a5d27f4c3e8b19a06d5f72c4b0e3a918d6c57f2a\n/etc/nginx/ssl/www.example.org.key\nSHA2-256(stdin)= 4e07d1a2b96c35f807a4e2d1c3b85f691d0e7a4c82f6b3d5e9a1047c6b2f8d30",
+     "reading": "www.example.org-2027.key gives the certificate's hash, so the certificate was issued for that key. That key was never put in place. nginx still pairs the new certificate with the older www.example.org.key.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "badcert",
+     "label": "The new certificate is faulty: wrong names, wrong dates or a damaged file",
+     "right": false,
+     "why": "The check of the certificate file's contents reads the file cleanly: right names, usual issuer, dates from 2 March to 16 September 2027. Its public key also has a matching private key on disk."
+    },
+    {
+     "id": "maint",
+     "label": "The maintenance job changed nginx or its settings",
+     "right": false,
+     "why": "The 02:00 maintenance job's log shows no packages installed and no settings changed. The job only restarted nginx, which then read files that were already wrong."
+    },
+    {
+     "id": "order",
+     "label": "The certificate file has the CA's intermediate first",
+     "right": false,
+     "why": "The check of the order of certificates in the file shows the site's own certificate first and the intermediate second, which is the order nginx needs."
+    },
+    {
+     "id": "mismatch",
+     "label": "The new certificate is paired with the private key of an earlier request",
+     "right": true,
+     "why": "The check against the configured key shows different public key hashes for the certificate and the configured key. The check of every key file in the folder shows www.example.org-2027.key gives the certificate's hash. The configured key dates from the August 2026 request."
+    },
+    {
+     "id": "keyfile",
+     "label": "The key file is damaged, password-protected or unreadable",
+     "right": false,
+     "why": "The check against the configured key shows OpenSSL reading the key file and printing its public key. The nginx error is a mismatch, not a failure to read or unlock the file."
+    }
+   ],
+   "proof": [
+    "compare",
+    "newkey"
+   ],
+   "fix": [
+    "Confirm the pair: the public key hash of www.example.org-2027.key must equal the hash from the certificate.",
+    "In the nginx settings, point ssl_certificate_key at /etc/nginx/ssl/www.example.org-2027.key. Keep the file readable by root only.",
+    "Run sudo nginx -t. When it reports that the test is successful, run sudo systemctl start nginx.",
+    "Verify with a client: openssl s_client -connect www.example.org:443 </dev/null 2>/dev/null | openssl x509 -noout -dates must show the dates of the new certificate, and the site must load."
+   ],
+   "prevent": [
+    "Keep the key, CSR and certificate of one renewal together under one name, and compare their public key hashes before installing.",
+    "Do not leave a renewal for a later restart. Test the settings, reload, and check from a client that the new certificate is served before closing the ticket.",
+    "Automate renewal and deployment, so each new key and its certificate are always installed as a pair."
+   ],
+   "learn": [
+    {
+     "n": 4,
+     "s": "common-mistakes",
+     "f": [
+      "details"
+     ],
+     "label": "CS 4 · Common mistakes: key mismatch"
+    },
+    {
+     "n": 4,
+     "s": "file-formats-and-encodings",
+     "f": [
+      "format-table"
+     ],
+     "label": "CS 4 · Key files, CSRs and the daily commands"
+    },
+    {
+     "n": 11,
+     "s": "the-loop-click-any-stage",
+     "f": [
+      "technical-detail-key-rules-per-stage"
+     ],
+     "label": "CS 11 · Key rules per stage: a new key at each renewal"
+    },
+    {
+     "n": 11,
+     "s": "say-it-in-plain-words",
+     "f": [],
+     "label": "CS 11 · When a renewal is finished"
+    }
+   ]
+  },
+  {
+   "id": "java-job-and-curl-fail",
+   "title": "Nightly Java job and curl probe fail while browsers work",
+   "level": "beginner",
+   "lessons": [
+    3,
+    5,
+    10
+   ],
+   "time": "Tuesday 07:15",
+   "scene": "The operations lead reports that the nightly export job, a Java program, could not download from reports.example.com at 02:00. The monitoring probe, which uses curl, has been red since Monday evening. Staff who open the same site in Chrome and Edge see the page load with no warning.",
+   "symptom": {
+    "source": "What the Java job logs, and what the curl probe prints",
+    "text": "javax.net.ssl.SSLHandshakeException: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target\ncurl: (60) SSL certificate problem: unable to get local issuer certificate"
+   },
+   "facts": [
+    "The certificate for reports.example.com was renewed on Monday 11 January 2027 at about 18:00. The old one still had 20 days left.",
+    "The site runs on a single NGINX web server. Nothing was changed on the batch server or the monitoring server this month.",
+    "The same Java job downloads from two other HTTPS sites each night, and those downloads still work."
+   ],
+   "checks": [
+    {
+     "id": "dates",
+     "label": "Names and dates on the certificate now served",
+     "how": "echo | openssl s_client -connect reports.example.com:443 -servername reports.example.com 2>/dev/null | openssl x509 -noout -subject -dates -ext subjectAltName",
+     "finding": "subject=CN = reports.example.com\nnotBefore=Jan 11 00:00:00 2027 GMT\nnotAfter=Jul 28 23:59:59 2027 GMT\nX509v3 Subject Alternative Name: \n    DNS:reports.example.com",
+     "reading": "The live certificate is the renewed one. Its dates cover today and its SAN holds the name the clients ask for. This is not an expired certificate and not a name mismatch.",
+     "weight": "normal"
+    },
+    {
+     "id": "browser",
+     "label": "What a browser shows for the site",
+     "how": "On a staff laptop open https://reports.example.com in Chrome. Select the icon left of the address, then Connection is secure, then Certificate is valid, then the Details tab.",
+     "finding": "Certificate hierarchy:\n  Example Public Root CA\n    Example Public Issuing CA\n      reports.example.com\nNo warning is shown.",
+     "reading": "The browser found a full path from the leaf to a root it trusts. This shows what the browser could build. It does not show which certificates the server sent, because a browser can fill a gap from its cache or by download.",
+     "weight": "normal"
+    },
+    {
+     "id": "truststore",
+     "label": "Root certificates in the batch server's Java truststore",
+     "how": "\"$JAVA_HOME/bin/keytool\" -list -cacerts -storepass changeit | grep -i -A1 \"examplepublicroot\"   (JAVA_HOME as set in the job's start script)",
+     "finding": "examplepublicrootca [jdk], Mar 14, 2019, trustedCertEntry,\nCertificate fingerprint (SHA-256): 7A:3F:19:C4:E2:5B:90:6D:11:A8:4C:F3:27:D5:8E:02:B6:49:FA:30:95:6C:D1:1B:E7:83:2A:5F:C0:74:9D:38",
+     "reading": "Java's own truststore holds the root of the CA that issued the certificate, so Java trusts this CA. The two other sites the job still reaches also show the truststore works. Whatever is missing sits below the root.",
+     "weight": "normal"
+    },
+    {
+     "id": "curl",
+     "label": "The same request from a different machine",
+     "how": "On an administrator's Linux workstation: curl -sS -v -o /dev/null https://reports.example.com/health   (output trimmed)",
+     "finding": "*  CAfile: /etc/ssl/certs/ca-certificates.crt\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n* TLSv1.3 (OUT), TLS alert, unknown CA (560):\n* SSL certificate problem: unable to get local issuer certificate\ncurl: (60) SSL certificate problem: unable to get local issuer certificate",
+     "reading": "A second machine with its own CA bundle also fails. The fault follows the server, not one client. curl says it cannot find the issuer of a certificate it was given.",
+     "weight": "clue"
+    },
+    {
+     "id": "aia",
+     "label": "Issuer details inside the served certificate",
+     "how": "echo | openssl s_client -connect reports.example.com:443 -servername reports.example.com 2>/dev/null | openssl x509 -noout -issuer -ext authorityInfoAccess",
+     "finding": "issuer=C = US, O = Example Trust Services, CN = Example Public Issuing CA\nAuthority Information Access: \n    OCSP - URI:http://ocsp.example.net\n    CA Issuers - URI:http://cacerts.example.net/ExamplePublicIssuingCA.crt",
+     "reading": "The leaf was signed by an intermediate CA, not by the root. Its AIA field gives an address where that intermediate can be downloaded. Browsers can use that address. Java and curl do not, so they depend on what the server sends.",
+     "weight": "clue"
+    },
+    {
+     "id": "chain",
+     "label": "Certificates the server sends in the handshake",
+     "how": "On the batch server: openssl s_client -connect reports.example.com:443 -servername reports.example.com -showcerts </dev/null   (output trimmed)",
+     "finding": "depth=0 CN = reports.example.com\nverify error:num=20:unable to get local issuer certificate\nverify error:num=21:unable to verify the first certificate\n---\nCertificate chain\n 0 s:CN = reports.example.com\n   i:C = US, O = Example Trust Services, CN = Example Public Issuing CA\n-----BEGIN CERTIFICATE-----\nMIIG... (one certificate only)\n-----END CERTIFICATE-----\n---\nVerify return code: 21 (unable to verify the first certificate)",
+     "reading": "The server sends one certificate, the leaf, numbered 0. There is no entry 1 for Example Public Issuing CA. A client that does not fetch the intermediate itself cannot link the leaf to the root, so validation stops.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "leaf-only",
+     "label": "The web server sends only the leaf certificate, without the intermediate",
+     "right": true,
+     "why": "The check of the certificates the server sends lists a single certificate, entry 0, and no intermediate. curl on a second machine also fails, while browsers work because they cache the intermediate or fetch it through AIA."
+    },
+    {
+     "id": "java-root",
+     "label": "The batch server's Java truststore lacks the CA's root",
+     "right": false,
+     "why": "The check of the Java truststore finds the root in cacerts. curl on another machine, which uses a different trust store, also fails, so one client's trust store is not the cause."
+    },
+    {
+     "id": "name",
+     "label": "The renewed certificate does not cover reports.example.com",
+     "right": false,
+     "why": "The names and dates check shows DNS:reports.example.com in the SAN. A name mismatch would also stop browsers, and curl and Java would report a name error instead."
+    },
+    {
+     "id": "old-cert",
+     "label": "An old or expired certificate is still being served",
+     "right": false,
+     "why": "The names and dates check shows the certificate now served runs from 11 January 2027 to 28 July 2027. The old one also had 20 days left, so expiry is ruled out."
+    },
+    {
+     "id": "proxy",
+     "label": "A proxy on the server network swaps in its own certificate",
+     "right": false,
+     "why": "The check of the certificates the server sends, run on the batch server, shows the real leaf issued by Example Public Issuing CA. The workstation, a different machine, fails in the same way."
+    }
+   ],
+   "proof": [
+    "chain"
+   ],
+   "fix": [
+    "On the web server, build one file with the leaf first and the intermediate after it, without the root: cat reports.example.com.crt ExamplePublicIssuingCA.crt > reports.example.com.fullchain.pem. Take the intermediate from the CA's chain download.",
+    "Point the NGINX ssl_certificate setting at that file, test the configuration with nginx -t, then reload with nginx -s reload.",
+    "Check from a client, not from the file on disk: openssl s_client -connect reports.example.com:443 -servername reports.example.com -showcerts must list entries 0 and 1 and end with Verify return code: 0 (ok).",
+    "Re-run the curl probe and the export job and confirm both succeed."
+   ],
+   "prevent": [
+    "Deploy the full chain at every renewal: leaf plus intermediate(s), not the root. Make the renewal runbook or automation install the CA's full-chain file, not the single certificate file.",
+    "After each renewal, check the live chain from a client that does not fill gaps, such as openssl s_client or curl. A browser check alone can hide a missing intermediate.",
+    "Treat a red non-browser probe straight after a certificate change as a failed change and act on it at once."
+   ],
+   "learn": [
+    {
+     "n": 3,
+     "s": "the-chain-of-trust-animated-validation",
+     "f": [
+      "how-it-works",
+      "edge-case-the-missing-intermediate"
+     ],
+     "label": "CS 3 · The missing intermediate"
+    },
+    {
+     "n": 10,
+     "s": "renewing-a-certificate-in-a-java-keystore-animated",
+     "f": [
+      "four-failure-patterns"
+     ],
+     "label": "CS 10 · Clients fail but browsers work"
+    },
+    {
+     "n": 5,
+     "s": "troubleshooting-toolbox",
+     "f": [
+      "commands"
+     ],
+     "label": "CS 5 · See the chain a server sends"
+    },
+    {
+     "n": 3,
+     "s": "key-terms",
+     "f": [],
+     "label": "CS 3 · AIA fetching and other key terms"
+    }
+   ]
+  },
+  {
+   "id": "invoicing-cannot-call-ledger",
+   "title": "Invoicing service cannot call the ledger API since the weekend",
+   "level": "intermediate",
+   "lessons": [
+    10,
+    3,
+    8
+   ],
+   "time": "Monday 08:20",
+   "scene": "The finance systems lead reports that the invoicing service, a Java application on a Linux server, has failed every call to the internal ledger API at ledger-api.example.com since Saturday morning. Invoices are queuing. Staff can open the API's status page in Edge on their company laptops without any warning.",
+   "symptom": {
+    "source": "What the invoicing service logs for each call",
+    "text": "javax.net.ssl.SSLHandshakeException: PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target"
+   },
+   "facts": [
+    "On Saturday 12 December 2026 the ledger API got a new certificate in a planned change. The new one comes from the company's private CA; the old one came from a public CA.",
+    "The invoicing service was not changed or restarted in the last two weeks.",
+    "The ledger API's own dashboard shows normal traffic from its other callers."
+   ],
+   "checks": [
+    {
+     "id": "livecert",
+     "label": "Names and dates on the certificate now served",
+     "how": "echo | openssl s_client -connect ledger-api.example.com:443 -servername ledger-api.example.com 2>/dev/null | openssl x509 -noout -subject -dates -ext subjectAltName",
+     "finding": "subject=CN = ledger-api.example.com\nnotBefore=Dec 12 09:14:27 2026 GMT\nnotAfter=Dec 12 09:14:27 2027 GMT\nX509v3 Subject Alternative Name: \n    DNS:ledger-api.example.com",
+     "reading": "The new certificate is in place. Its dates cover today and its SAN holds the name the service calls. This is not an expired certificate and not a name mismatch.",
+     "weight": "normal"
+    },
+    {
+     "id": "laptop",
+     "label": "What a browser on a company laptop shows",
+     "how": "On a domain-joined Windows laptop open https://ledger-api.example.com/status in Edge. Select the icon left of the address, then Connection is secure, then the certificate icon, then the Details tab.",
+     "finding": "Certificate hierarchy:\n  Example Private Root\n    Example Issuing CA\n      ledger-api.example.com\nNo warning is shown.",
+     "reading": "Domain laptops receive the private root from Active Directory, so their browsers trust the new certificate. This shows the certificate is fine where the root is installed. It says nothing about a Java service on a Linux server.",
+     "weight": "normal"
+    },
+    {
+     "id": "curl",
+     "label": "The same address with curl on the invoicing server",
+     "how": "On the invoicing server: curl -sS -v -o /dev/null https://ledger-api.example.com/status 2>&1 | grep -E \"CAfile|issuer:|verify ok|< HTTP\"",
+     "finding": "*  CAfile: /etc/ssl/certs/ca-certificates.crt\n*  issuer: CN=Example Issuing CA\n*  SSL certificate verify ok.\n< HTTP/1.1 200 OK",
+     "reading": "curl on the same server trusts the new certificate. curl uses the operating system's CA bundle, so the private root is in that bundle and the chain is acceptable. Java does not read that bundle. It keeps its own truststore.",
+     "weight": "clue"
+    },
+    {
+     "id": "crl",
+     "label": "The CA's revocation list address",
+     "how": "Read the address from the served certificate with openssl x509 -noout -ext crlDistributionPoints, then request it: curl -sI http://pki.example.com/crl/ExampleIssuingCA.crl   (output trimmed)",
+     "finding": "X509v3 CRL Distribution Points: \n    Full Name:\n      URI:http://pki.example.com/crl/ExampleIssuingCA.crl\nHTTP/1.1 200 OK\nContent-Type: application/pkix-crl\nLast-Modified: Sun, 13 Dec 2026 02:00:07 GMT",
+     "reading": "The CDP address in the certificate answers and the list was published on Sunday. Revocation data is reachable and fresh. The Java error is about building the path, not about revocation.",
+     "weight": "normal"
+    },
+    {
+     "id": "process",
+     "label": "Which Java runtime and truststore the service uses",
+     "how": "On the invoicing server: ps -o pid,args -C java ; ls /opt/java/jdk-21.0.5/lib/security ; ls /usr/lib/jvm",
+     "finding": "    PID COMMAND\n   2714 /opt/java/jdk-21.0.5/bin/java -Xms512m -Xmx2g -jar /opt/invoicing/invoicing.jar\nblocked.certs  cacerts  default.policy  public_suffix_list.dat\njava-17-openjdk-amd64",
+     "reading": "The service runs on the JDK in /opt/java, not the system Java 17. No javax.net.ssl.trustStore is set and there is no jssecacerts file, so Java uses that JDK's own cacerts. That is the file to inspect.",
+     "weight": "proof"
+    },
+    {
+     "id": "chain",
+     "label": "Certificates the ledger API sends in the handshake",
+     "how": "On the invoicing server: openssl s_client -connect ledger-api.example.com:443 -servername ledger-api.example.com -showcerts </dev/null   (output trimmed)",
+     "finding": "depth=2 CN = Example Private Root\ndepth=1 CN = Example Issuing CA\ndepth=0 CN = ledger-api.example.com\n---\nCertificate chain\n 0 s:CN = ledger-api.example.com\n   i:CN = Example Issuing CA\n 1 s:CN = Example Issuing CA\n   i:CN = Example Private Root\n---\nVerify return code: 0 (ok)",
+     "reading": "The server sends the leaf and the intermediate, Example Issuing CA. Only the root is left out, which is correct. With the operating system's bundle the path verifies. Nothing is missing on the server side, so look at what the Java client trusts.",
+     "weight": "clue"
+    },
+    {
+     "id": "truststore",
+     "label": "Roots in the truststore the Java service uses",
+     "how": "On the invoicing server: openssl x509 -in /usr/local/share/ca-certificates/example-private-root.crt -noout -subject -fingerprint -sha256 ; then /opt/java/jdk-21.0.5/bin/keytool -list -cacerts -storepass changeit | grep -c \"<that fingerprint>\"",
+     "finding": "subject=CN = Example Private Root\nsha256 Fingerprint=9D:42:6B:E1:07:C5:3A:F8:24:9E:B0:5D:71:CA:16:83:4F:D2:68:0B:A9:3C:E7:55:12:8D:F4:60:BE:39:C1:7A\n0",
+     "reading": "The private root file exists on the server, but a search of the JDK's cacerts for its fingerprint finds 0 entries. The truststore this Java service uses does not hold the root, so Java cannot finish the path.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "java-truststore",
+     "label": "The truststore the Java service uses does not hold the private root",
+     "right": true,
+     "why": "The Java runtime check shows the service runs on the JDK in /opt/java and uses that JDK's cacerts. The check of roots in the truststore finds 0 matches for the private root in that file. curl and the check of the certificates the ledger API sends show the server sends a complete chain."
+    },
+    {
+     "id": "no-intermediate",
+     "label": "The ledger API does not send its intermediate certificate",
+     "right": false,
+     "why": "The check of the certificates the ledger API sends lists entry 0, the leaf, and entry 1, Example Issuing CA. curl on the same server verifies the path. The server sends a complete chain."
+    },
+    {
+     "id": "os-store",
+     "label": "The Linux server's operating system does not trust the private root",
+     "right": false,
+     "why": "curl on the invoicing server uses the operating system's CA bundle and reports SSL certificate verify ok with HTTP 200. The operating system trusts the root. Java does not read that bundle."
+    },
+    {
+     "id": "name",
+     "label": "The new certificate does not cover ledger-api.example.com",
+     "right": false,
+     "why": "The names and dates check shows DNS:ledger-api.example.com in the SAN and dates that cover today. A wrong name would give a name error, not a path building error."
+    },
+    {
+     "id": "crl",
+     "label": "The private CA's revocation list cannot be fetched",
+     "right": false,
+     "why": "The revocation list check shows the CDP address answers with HTTP 200 and a list published on Sunday. The error text is about path building, not revocation."
+    }
+   ],
+   "proof": [
+    "process",
+    "truststore"
+   ],
+   "fix": [
+    "Check the root file before importing it: compare its SHA-256 fingerprint with the value the PKI team publishes for Example Private Root.",
+    "Import the root into the truststore the service really uses: /opt/java/jdk-21.0.5/bin/keytool -importcert -cacerts -alias example-private-root -file /usr/local/share/ca-certificates/example-private-root.crt. Import the root only; the server already sends the intermediate. This is the quick repair; the prevention steps give the root a lasting home.",
+    "Restart the invoicing service so it loads the truststore again.",
+    "Confirm that /opt/java/jdk-21.0.5/bin/keytool -list -cacerts -alias example-private-root shows a trustedCertEntry and that the service log shows ledger calls succeeding. Use the keytool of the same JDK, not the system Java 17. Then release the queued invoices."
+   ],
+   "prevent": [
+    "Before a service moves to a private CA certificate, list every client and the trust store each one uses (operating system, each Java runtime, load balancers) and install the private root in all of them. Fixing trust in the operating system does not fix it in Java.",
+    "Keep private roots in an application truststore, or add them when the server or container image is built, not by hand in cacerts. A new JDK brings a fresh cacerts file and a hand-added root disappears.",
+    "Test the change with each kind of real client first, including the Java services, not only a browser and curl."
+   ],
+   "learn": [
+    {
+     "n": 10,
+     "s": "keystores-and-truststores-animated",
+     "f": [],
+     "label": "CS 10 · Keystores, truststores and the missing private root"
+    },
+    {
+     "n": 10,
+     "s": "keystores-and-truststores-animated",
+     "f": [
+      "keytool-the-swiss-army-utility",
+      "technical-detail-cacerts",
+      "edge-case-jdk-upgrades-and-it-worked-yesterday"
+     ],
+     "label": "CS 10 · cacerts, which truststore Java uses, and JDK upgrades"
+    },
+    {
+     "n": 3,
+     "s": "trust-stores",
+     "f": [
+      "where-trust-stores-live"
+     ],
+     "label": "CS 3 · Where trust stores live"
+    },
+    {
+     "n": 8,
+     "s": "in-plain-english",
+     "f": [],
+     "label": "CS 8 · A private CA is trusted only where its root is installed"
+    }
+   ]
+  },
+  {
+   "id": "partner-api-http-400",
+   "title": "Partner API answers every mutual TLS call with HTTP 400",
+   "level": "intermediate",
+   "lessons": [
+    5,
+    4,
+    15
+   ],
+   "time": "Thursday 08:10",
+   "scene": "The payments integration lead reports that every order sent to the partner API at b2b.example.net has been refused since 22:00 on Wednesday. The link uses mutual TLS: our scheduled job calls the partner with curl and presents a client certificate. The partner says nothing changed on their side.",
+   "symptom": {
+    "source": "What the scheduled job logs for each call (the partner's reply)",
+    "text": "HTTP/1.1 400 Bad Request\n<head><title>400 The SSL certificate error</title></head>\n<center><h1>400 Bad Request</h1></center>\n<center>The SSL certificate error</center>"
+   },
+   "facts": [
+    "Our client certificate for this link was renewed at the public CA and installed in the job at 22:00 on Wednesday 10 February 2027. The old one was due to expire on 12 March 2027.",
+    "The old certificate and its key are still on the job server as backup files: client-2026.pem and client-2026.key.",
+    "Other customers of the partner are not affected."
+   ],
+   "checks": [
+    {
+     "id": "dates",
+     "label": "Subject, issuer and dates of the new and old certificates",
+     "how": "openssl x509 -in client-2027.pem -noout -subject -issuer -serial -dates ; openssl x509 -in client-2026.pem -noout -subject -enddate",
+     "finding": "subject=C = US, O = Example Corp, CN = payments-client.example.com\nissuer=C = US, O = Example Trust Services, CN = Example Public Issuing CA\nserial=0B7E4A91C2D35F6608A1E4D27C3B9F15\nnotBefore=Feb  9 00:00:00 2027 GMT\nnotAfter=Aug 26 23:59:59 2027 GMT\nsubject=C = US, O = Example Corp, CN = payments-client.example.com\nnotAfter=Mar 12 23:59:59 2027 GMT",
+     "reading": "The renewed certificate is already valid and runs for 199 days, a normal length for a public TLS certificate now. Its subject is the same as on the old certificate, which runs until 12 March 2027. The dates are not the problem.",
+     "weight": "normal"
+    },
+    {
+     "id": "verbose",
+     "label": "One call by hand with full TLS detail",
+     "how": "curl -v --cert client-2027.pem --key client-2027.key -H \"Content-Type: application/json\" -d @order.json https://b2b.example.net/v1/orders   (output trimmed)",
+     "finding": "* TLSv1.3 (IN), TLS handshake, Request CERT (13):\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n* TLSv1.3 (IN), TLS handshake, CERT verify (15):\n* TLSv1.3 (IN), TLS handshake, Finished (20):\n* TLSv1.3 (OUT), TLS handshake, Certificate (11):\n* TLSv1.3 (OUT), TLS handshake, CERT verify (15):\n* TLSv1.3 (OUT), TLS handshake, Finished (20):\n*  subject: CN=b2b.example.net\n*  SSL certificate verify ok.\n> POST /v1/orders HTTP/1.1\n< HTTP/1.1 400 Bad Request",
+     "reading": "The partner's own certificate verifies. The server asks for a client certificate, and curl sends ours and proves it holds the key. Only then does the server answer 400. The partner is refusing the certificate we present.",
+     "weight": "clue"
+    },
+    {
+     "id": "keymatch",
+     "label": "Whether certificate and private key belong together",
+     "how": "openssl x509 -in client-2027.pem -noout -modulus | openssl sha256 ; openssl rsa -in client-2027.key -noout -modulus | openssl sha256",
+     "finding": "SHA2-256(stdin)= 5f0c9a1e7b3d42c88e16a4d0f97b2c35d1e8a6047c9b3f52e0d4a81b6c7f2e93\nSHA2-256(stdin)= 5f0c9a1e7b3d42c88e16a4d0f97b2c35d1e8a6047c9b3f52e0d4a81b6c7f2e93",
+     "reading": "Both hashes are the same, so the certificate and the key are a pair. A key mismatch is ruled out.",
+     "weight": "normal"
+    },
+    {
+     "id": "accepted",
+     "label": "CA names the partner's server asks for",
+     "how": "openssl s_client -connect b2b.example.net:443 -servername b2b.example.net </dev/null   (read the part headed Acceptable client certificate CA names)",
+     "finding": "---\nAcceptable client certificate CA names\nC = US, O = Example Trust Services, CN = Example Public Issuing CA\nC = US, O = Example Trust Services, CN = Example Public Root CA\nCN = Example Partner Client CA",
+     "reading": "In its CertificateRequest the partner lists the CAs it accepts for client certificates. The CA that issued ours, Example Public Issuing CA, is on the list. The partner's trust store is not missing our CA.",
+     "weight": "normal"
+    },
+    {
+     "id": "guide",
+     "label": "The partner's written rules for client certificates",
+     "how": "Open the partner's integration guide, section 4.2, Client certificates.",
+     "finding": "4.2 Client certificates\n- Issued by a CA on our accepted list: the public CAs in appendix B, or our own partner CA.\n- Valid for TLS client authentication.\n- Matched on the subject CN registered for your account. A renewal with the same CN needs no new registration.",
+     "reading": "The partner matches on subject CN, which did not change, so no new registration was needed. The guide also sets a condition on what the certificate may be used for. That condition is worth checking on the new certificate.",
+     "weight": "clue"
+    },
+    {
+     "id": "usage",
+     "label": "Usage fields of the old and the new certificate",
+     "how": "openssl x509 -in client-2027.pem -noout -ext keyUsage,extendedKeyUsage   (then the same for client-2026.pem)",
+     "finding": "client-2027.pem\nX509v3 Key Usage: critical\n    Digital Signature, Key Encipherment\nX509v3 Extended Key Usage: \n    TLS Web Server Authentication\nclient-2026.pem\nX509v3 Key Usage: critical\n    Digital Signature, Key Encipherment\nX509v3 Extended Key Usage: \n    TLS Web Server Authentication, TLS Web Client Authentication",
+     "reading": "The old certificate allowed server and client authentication. The renewed one allows server authentication only. In mTLS the client certificate needs the clientAuth EKU, so a server that checks purpose has to refuse it.",
+     "weight": "proof"
+    },
+    {
+     "id": "partnerlog",
+     "label": "The partner's server log for one refused call",
+     "how": "Ask the partner's operations desk for the NGINX error log line for our call at 08:02:14.",
+     "finding": "2027/02/11 08:02:14 [info] 2211#2211: *90817 client SSL certificate verify error: (26:unsuitable certificate purpose) while reading client request headers, client: 198.51.100.24, server: b2b.example.net, request: \"POST /v1/orders HTTP/1.1\", host: \"b2b.example.net\"",
+     "reading": "The partner's server found our issuer and read the certificate. It refused it with verify error 26: the certificate is not allowed for the purpose it was used for, here TLS client authentication.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "eku",
+     "label": "The renewed certificate allows server authentication only, not client authentication",
+     "right": true,
+     "why": "The check of the usage fields shows the renewed certificate carries Server Authentication only, where the old one also had Client Authentication. The partner's server log refuses it with error 26, a purpose error. Public CAs are removing clientAuth from public TLS certificates."
+    },
+    {
+     "id": "trust",
+     "label": "The partner's trust store lacks the CA that issued the renewed certificate",
+     "right": false,
+     "why": "The accepted CA names from the partner's server include Example Public Issuing CA, the issuer shown on our certificate. The partner's server log shows error 26, a purpose error, not a missing issuer."
+    },
+    {
+     "id": "key",
+     "label": "The new certificate was installed with the wrong private key",
+     "right": false,
+     "why": "The check of whether certificate and private key belong together gives the same hash for certificate and key. The call by hand also shows curl sending its CERT verify message, which needs the matching key."
+    },
+    {
+     "id": "registration",
+     "label": "The partner only allows the old certificate until the new one is registered",
+     "right": false,
+     "why": "The partner's written rules say a renewal with the same CN needs no new registration, and the check of subject, issuer and dates shows the subject is unchanged. The partner's server log shows a certificate verification error, not an unknown account."
+    },
+    {
+     "id": "dates",
+     "label": "The renewed certificate is not valid yet, or the clocks disagree",
+     "right": false,
+     "why": "The check of subject, issuer and dates shows validity from 9 February 2027 to 26 August 2027, and the calls were made on 10 and 11 February. The partner's server log reports a purpose error, not a date error."
+    }
+   ],
+   "proof": [
+    "usage",
+    "partnerlog"
+   ],
+   "fix": [
+    "Put the old certificate and key back in the job: client-2026.pem and client-2026.key. That certificate carries clientAuth and is valid until 12 March 2027. Do not revoke it.",
+    "Send one call by hand with curl --cert client-2026.pem --key client-2026.key and confirm the partner no longer answers 400. Then re-send the refused orders.",
+    "Before 12 March 2027, agree a replacement with the partner: a client certificate with the clientAuth EKU from a private or dedicated PKI, such as the partner's own partner CA, which is already on its accepted list. Test it against the partner before the switch."
+   ],
+   "prevent": [
+    "Do not use public TLS certificates as mTLS client certificates. Chrome's root program requires public TLS leaf certificates issued on or after 15 March 2027 to be serverAuth only. DigiCert stopped including clientAuth by default on 1 Oct 2025 and removes it fully on 1 Mar 2027, Google Trust Services has rejected clientAuth requests since April 2026, and Let's Encrypt stopped on 8 July 2026. Issue client certificates from a private or dedicated PKI, such as X9 for financial links.",
+    "Record each certificate's role in the inventory. After every renewal, check that the EKU matches the role (client, server or both) before the certificate is deployed.",
+    "Test a renewed client certificate against the partner with curl --cert and --key before it replaces the working one, and keep the old one in place until the test passes."
+   ],
+   "learn": [
+    {
+     "n": 5,
+     "s": "tls-vs-mtls",
+     "f": [
+      "comparison-table-and-the-clientauth-change"
+     ],
+     "label": "CS 5 · TLS vs mTLS and the clientAuth change"
+    },
+    {
+     "n": 4,
+     "s": "common-mistakes",
+     "f": [
+      "details"
+     ],
+     "label": "CS 4 · Wrong EKU and other common mistakes"
+    },
+    {
+     "n": 15,
+     "s": "issuing-and-renewing-through-digicert-animated",
+     "f": [],
+     "label": "CS 15 · What a partner checks on your client certificate"
+    },
+    {
+     "n": 5,
+     "s": "troubleshooting-toolbox",
+     "f": [
+      "commands"
+     ],
+     "label": "CS 5 · Testing mTLS with curl"
+    }
+   ]
+  },
+  {
+   "id": "renewal-stopped",
+   "title": "A certificate that renews by itself has stopped renewing",
+   "level": "intermediate",
+   "lessons": [
+    6,
+    13,
+    11
+   ],
+   "time": "Tuesday 08:40",
+   "scene": "Monitoring warns that the certificate for portal.example.com has 15 days left. It is meant to renew by itself on the web server web01, and it should have done so two weeks ago. The on-call platform engineer looks at the renewal job and finds that its last run ended in failure.",
+   "symptom": {
+    "source": "What the renewal job (certbot) wrote to the system journal on web01 at its last run",
+    "text": "Failed to renew certificate portal.example.com with error: Some challenges have failed.\nAll renewals failed. The following certificates could not be renewed:\n  /etc/letsencrypt/live/portal.example.com/fullchain.pem (failure)\n1 renew failure(s), 0 parse failure(s)"
+   },
+   "facts": [
+    "Visitors have not noticed anything. The site still serves a valid certificate.",
+    "On 14 December the team moved this server's ACME client to a different public CA. The certificate in use was issued before the move.",
+    "A firewall change for the web servers went live on 16 December."
+   ],
+   "checks": [
+    {
+     "id": "served",
+     "label": "The certificate the site serves now",
+     "how": "openssl s_client -connect portal.example.com:443 -servername portal.example.com </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates",
+     "finding": "subject=C = US, ST = Ohio, O = Example Corp, CN = portal.example.com\nissuer=C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1\nnotBefore=Jul  6 00:00:00 2026 GMT\nnotAfter=Jan 20 23:59:59 2027 GMT",
+     "reading": "The site still serves the certificate issued in July by the previous CA. It is valid until the end of 20 January. Nothing is wrong with what clients get today. The problem is getting the next certificate.",
+     "weight": "normal"
+    },
+    {
+     "id": "history",
+     "label": "When the renewal job started to fail",
+     "how": "sudo journalctl -u certbot.service --since 2026-12-01 | grep \"Failed to renew\"",
+     "finding": "Dec 22 04:27:13 web01 certbot[18233]: Failed to renew certificate portal.example.com with error: Some challenges have failed.\nDec 22 17:02:48 web01 certbot[19811]: Failed to renew certificate portal.example.com with error: Some challenges have failed.\nDec 23 01:44:09 web01 certbot[20467]: Failed to renew certificate portal.example.com with error: Some challenges have failed.\n(25 more lines, two a day)\nJan 05 03:51:26 web01 certbot[41290]: Failed to renew certificate portal.example.com with error: Some challenges have failed.",
+     "reading": "Every run has failed since 22 December. Certbot 2.9, the version on this server, starts to renew 30 days before the end date. So that was the first renewal attempt since the move to the new CA. It has never worked there.",
+     "weight": "clue"
+    },
+    {
+     "id": "probe",
+     "label": "Whether the challenge folder can be reached from outside",
+     "how": "Put a test file probe.txt in /var/www/portal/.well-known/acme-challenge/ on web01. Then, from a machine outside the company network: curl -i http://portal.example.com/.well-known/acme-challenge/probe.txt",
+     "finding": "HTTP/1.1 200 OK\nServer: nginx/1.24.0 (Ubuntu)\nDate: Tue, 05 Jan 2027 08:52:10 GMT\nContent-Type: text/plain\nContent-Length: 6\nLast-Modified: Tue, 05 Jan 2027 08:51:44 GMT\nConnection: keep-alive\nETag: \"6b3caf20-6\"\nAccept-Ranges: bytes\n\nprobe",
+     "reading": "Port 80 is open from the internet and the web server hands out files from the challenge folder. The firewall change did not break the path a CA uses for an http-01 check.",
+     "weight": "normal"
+    },
+    {
+     "id": "settings",
+     "label": "The ACME client's settings for this certificate",
+     "how": "sudo grep -E \"^(version|account|authenticator|server|webroot_path)\" /etc/letsencrypt/renewal/portal.example.com.conf; sudo ls /etc/letsencrypt/accounts/acme-v02.api.letsencrypt.org/directory/",
+     "finding": "version = 2.9.0\naccount = 3f9c2b7a41d05e88a6b1c0d47e52f913\nauthenticator = webroot\nwebroot_path = /var/www/portal,\nserver = https://acme-v02.api.letsencrypt.org/directory\n3f9c2b7a41d05e88a6b1c0d47e52f913",
+     "reading": "The client is certbot 2.9.0. It now orders from Let's Encrypt, with an account registered there, and proves control by placing a file on the web server. So every check that this CA makes before it issues now applies to the name.",
+     "weight": "clue"
+    },
+    {
+     "id": "dns",
+     "label": "Where the host name points in DNS",
+     "how": "dig +short portal.example.com A   and, on web01:   ip -4 -brief address show eth0",
+     "finding": "$ dig +short portal.example.com A\n203.0.113.20\n$ ip -4 -brief address show eth0\neth0             UP             203.0.113.20/24",
+     "reading": "The name points at web01, the server that runs the ACME client and holds the challenge folder. The CA is being sent to the right machine.",
+     "weight": "normal"
+    },
+    {
+     "id": "log",
+     "label": "The ACME client's own log of the last run",
+     "how": "sudo less /var/log/letsencrypt/letsencrypt.log, then search backwards for \"error\" (the CA's answer about the challenge for portal.example.com)",
+     "finding": "    {\n      \"type\": \"http-01\",\n      \"url\": \"https://acme-v02.api.letsencrypt.org/acme/chall/1873204417/455120338877/Qx7TgA\",\n      \"status\": \"invalid\",\n      \"validated\": \"2027-01-05T03:51:23Z\",\n      \"error\": {\n        \"type\": \"urn:ietf:params:acme:error:caa\",\n        \"detail\": \"CAA record for example.com prevents issuance\",\n        \"status\": 403\n      },",
+     "reading": "The CA accepted the order and worked on the challenge, then refused with the ACME error type caa. It names the record set at example.com. This is not a connection, account or rate limit error.",
+     "weight": "proof"
+    },
+    {
+     "id": "caa",
+     "label": "DNS records that say which CAs may issue",
+     "how": "dig +noall +answer CAA portal.example.com; dig +noall +answer CAA example.com",
+     "finding": "$ dig +noall +answer CAA portal.example.com\n$ dig +noall +answer CAA example.com\nexample.com.        3600    IN      CAA     0 issue \"digicert.com\"\nexample.com.        3600    IN      CAA     0 iodef \"mailto:security@example.com\"",
+     "reading": "portal.example.com has no CAA record, so the CA climbs to example.com. That record set lists only digicert.com, the previous CA. letsencrypt.org is not listed, so Let's Encrypt must refuse.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "port80",
+     "label": "The firewall change blocks the CA from reaching the challenge file",
+     "right": false,
+     "why": "The outside test returns 200 OK for a file in the challenge folder. The ACME client's log shows error type caa, not a connection error."
+    },
+    {
+     "id": "account",
+     "label": "The ACME account at the new CA is missing or not accepted",
+     "right": false,
+     "why": "The ACME client's settings show an account registered at the new CA. The ACME client's log shows the CA accepted the order and worked on the challenge, which it would not do for an unknown account."
+    },
+    {
+     "id": "ratelimit",
+     "label": "The new CA's rate limit was hit by repeated failed attempts",
+     "right": false,
+     "why": "The check of when the renewal job started to fail shows failure from the very first attempt on 22 December. The ACME client's log shows error type caa, not a rate limit error."
+    },
+    {
+     "id": "wrongserver",
+     "label": "DNS sends the CA to a different server than web01",
+     "right": false,
+     "why": "The check of where the host name points in DNS shows the name points at 203.0.113.20, which is web01. The outside test of the challenge folder also fetched the test file from that server."
+    },
+    {
+     "id": "caa",
+     "label": "The CAA record for example.com lists only the previous CA",
+     "right": true,
+     "why": "The ACME client's log shows the CA refusing with error type caa at example.com. The check of the DNS records that say which CAs may issue shows only digicert.com is listed, so Let's Encrypt has to refuse."
+    }
+   ],
+   "proof": [
+    "log",
+    "caa"
+   ],
+   "fix": [
+    "Add a CAA line for the new CA next to the old one: example.com. CAA 0 issue \"letsencrypt.org\". Keep the digicert.com line while any certificate still comes from that CA.",
+    "Check from an outside resolver with dig +noall +answer CAA example.com. The record has a TTL of 3600 seconds, so allow up to an hour for the old answer to age out.",
+    "Start a new order: sudo certbot renew --cert-name portal.example.com --deploy-hook \"systemctl reload nginx\". The failed orders cannot be revived.",
+    "Confirm the new issuer and dates from a client: openssl s_client -connect portal.example.com:443 -servername portal.example.com </dev/null 2>/dev/null | openssl x509 -noout -issuer -dates."
+   ],
+   "prevent": [
+    "Make CAA part of every CA change: list the new CA before the first order, and list both CAs while both are in use.",
+    "Run one real renewal straight after a CA change and check the result with a client, instead of waiting for the next scheduled renewal.",
+    "Alert when a renewal run fails, not only when few days are left. Keep the 30, 15 and 7 day expiry alerts as a backstop."
+   ],
+   "learn": [
+    {
+     "n": 6,
+     "s": "caa-records-who-may-issue-for-your-domain",
+     "f": [],
+     "label": "CS 6 · CAA records: who may issue, and how the CA looks them up"
+    },
+    {
+     "n": 6,
+     "s": "caa-records-who-may-issue-for-your-domain",
+     "f": [
+      "details-that-catch-people-out"
+     ],
+     "label": "CS 6 · CAA details that catch people out: when it is checked and timing"
+    },
+    {
+     "n": 6,
+     "s": "organization-validation-in-practice",
+     "f": [
+      "how-reuse-works-and-caa-records"
+     ],
+     "label": "CS 6 · CAA with two CAs"
+    },
+    {
+     "n": 13,
+     "s": "acme-automatic-issuance-animated",
+     "f": [],
+     "label": "CS 13 · ACME order and authorization states when a check fails"
+    }
+   ]
+  },
+  {
+   "id": "two-partners-get-errors",
+   "title": "Two partners get an expired certificate, everyone else is fine",
+   "level": "intermediate",
+   "lessons": [
+    13,
+    11,
+    5
+   ],
+   "time": "Wednesday 07:30",
+   "scene": "Two partner companies report that their order systems cannot connect to the orders API since midnight. Every other partner works as usual, and so does the API when the platform team tries it. The API sits behind a load balancer pair that the platform team runs.",
+   "symptom": {
+    "source": "What a failing partner's order system logs when it calls the API",
+    "text": "curl: (60) SSL certificate problem: certificate has expired\nMore details here: https://curl.se/docs/sslcerts.html"
+   },
+   "facts": [
+    "The API certificate was renewed on Thursday 7 January and installed on the load balancer the same day. The change was checked and closed.",
+    "The load balancer is a pair, one active unit and one standby. A planned failover test ran on Monday 11 January and the pair was switched back.",
+    "The two failing partners are the oldest users of the API."
+   ],
+   "checks": [
+    {
+     "id": "main",
+     "label": "The certificate that api.example.com serves now",
+     "how": "openssl s_client -connect api.example.com:443 -servername api.example.com </dev/null 2>/dev/null | openssl x509 -noout -serial -dates -ext subjectAltName",
+     "finding": "serial=6D02F8A1C47B93E5510A2CD86F3E7B40\nnotBefore=Jan  7 00:00:00 2027 GMT\nnotAfter=Jul 24 23:59:59 2027 GMT\nX509v3 Subject Alternative Name: \n    DNS:api.example.com, DNS:api-v1.example.com",
+     "reading": "This is the renewed certificate, valid until 24 July. The renewal and the import worked for this name. Note that the certificate covers two host names. The failing callers must be getting something else.",
+     "weight": "normal"
+    },
+    {
+     "id": "chain",
+     "label": "Whether the renewed certificate verifies for a client",
+     "how": "openssl s_client -connect api.example.com:443 -servername api.example.com </dev/null 2>/dev/null | grep -i \"verif\"",
+     "finding": "Verification: OK\nVerify return code: 0 (ok)",
+     "reading": "The chain is complete and trusted. A missing intermediate would show a different error, about the issuer, not about expiry. Nothing is wrong here.",
+     "weight": "normal"
+    },
+    {
+     "id": "sync",
+     "label": "Whether both load balancer units hold the same configuration",
+     "how": "Load balancer admin console: High availability, Sync status",
+     "finding": "lb-a   active    configuration 2291   changed 07 Jan 2027 10:42 UTC\nlb-b   standby   configuration 2291   synced  07 Jan 2027 10:43 UTC\nSync status: In sync",
+     "reading": "Both units hold the same configuration, saved on 7 January. The standby is not behind, so the failover test cannot have brought back an older setup. Whatever is wrong is on both units.",
+     "weight": "normal"
+    },
+    {
+     "id": "callers",
+     "label": "Exactly how the failing partners call the API",
+     "how": "Ask each partner for the URL in their client settings. Then compare where the names point: dig +short api-v1.example.com; dig +short api.example.com",
+     "finding": "Failing partners:  https://api-v1.example.com/orders\nWorking partners:  https://api.example.com/v2/orders\n$ dig +short api-v1.example.com\n203.0.113.20\n$ dig +short api.example.com\n203.0.113.20",
+     "reading": "The failing partners use an older host name. It points at the same load balancer address as the main name. Same address, different name: the name a client asks for (SNI) can select different TLS settings.",
+     "weight": "clue"
+    },
+    {
+     "id": "objects",
+     "label": "The certificate objects stored on the load balancer",
+     "how": "Load balancer admin console: Certificates",
+     "finding": "Name              Serial ends   Not after                  Used by\ncert_api_2026-06  ...A4F219     12 Jan 2027 23:59:59 GMT   1 profile\ncert_api_2027-01  ...3E7B40     24 Jul 2027 23:59:59 GMT   1 profile",
+     "reading": "The new certificate was imported as a new object beside the old one. It did not replace it. The old object has expired, yet one profile still uses it.",
+     "weight": "clue"
+    },
+    {
+     "id": "oldname",
+     "label": "The certificate served at the URL the failing partners use",
+     "how": "openssl s_client -connect api-v1.example.com:443 -servername api-v1.example.com </dev/null 2>/dev/null | openssl x509 -noout -serial -dates",
+     "finding": "serial=3B7E1C05A94D22F86E10B7C3D5A4F219\nnotBefore=Jun 28 00:00:00 2026 GMT\nnotAfter=Jan 12 23:59:59 2027 GMT",
+     "reading": "Asked for this name, the same address presents the old certificate, which ran out at the end of 12 January. The test was run from the team's own machine, so the fault is on the load balancer, not at the partners.",
+     "weight": "proof"
+    },
+    {
+     "id": "profiles",
+     "label": "Which TLS profiles the virtual server uses",
+     "how": "Load balancer admin console: Virtual servers, vs_api_443, Front-end TLS profiles",
+     "finding": "Virtual server vs_api_443   203.0.113.20:443\nFront-end TLS profiles, chosen by SNI:\n  fe_api      api.example.com      certificate cert_api_2027-01\n  fe_api_v1   api-v1.example.com   certificate cert_api_2026-06\nDefault profile: fe_api",
+     "reading": "The listener has two front-end profiles. Only fe_api was pointed at the new certificate object on 7 January. fe_api_v1 still points at the old object, so callers of api-v1.example.com get the expired certificate.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "standby",
+     "label": "The standby unit never received the new certificate and served traffic after the failover test",
+     "right": false,
+     "why": "The check of the two load balancer units shows both units on the same configuration, saved on 7 January and in sync. The active unit itself presents the old certificate for one name."
+    },
+    {
+     "id": "client",
+     "label": "The failing partners have wrong clocks or a fault on their side",
+     "right": false,
+     "why": "The team's own machine gets the expired certificate when it asks for api-v1.example.com. The fault can be reproduced without any partner system."
+    },
+    {
+     "id": "chain",
+     "label": "The renewed certificate was installed without its intermediate",
+     "right": false,
+     "why": "The check of whether the renewed certificate verifies returns code 0 for the main name. The partners' error is about expiry, and a missing intermediate gives an issuer error instead."
+    },
+    {
+     "id": "san",
+     "label": "The renewed certificate does not cover the host name the partners use",
+     "right": false,
+     "why": "The renewed certificate lists both api.example.com and api-v1.example.com. A missing name would give a name mismatch error, not an expiry error."
+    },
+    {
+     "id": "profile",
+     "label": "A second front-end TLS profile still points at the old certificate object",
+     "right": true,
+     "why": "The check of which TLS profiles the virtual server uses shows fe_api_v1 still using cert_api_2026-06. The test of api-v1.example.com, the URL the failing partners use, gets that old certificate, which ran out at the end of 12 January."
+    }
+   ],
+   "proof": [
+    "oldname",
+    "profiles"
+   ],
+   "fix": [
+    "On the active unit, point profile fe_api_v1 at certificate object cert_api_2027-01 and its chain, then apply the change.",
+    "Sync the configuration to the standby unit and confirm the status reads In sync.",
+    "Test both host names from outside with openssl s_client and -servername. Each must show the serial ending 3E7B40 and the July end date.",
+    "Ask the two partners to retry. When no profile uses cert_api_2026-06 any more, remove it."
+   ],
+   "prevent": [
+    "List every place a certificate is installed in the inventory: each virtual server and each profile, not only the device.",
+    "Close a renewal only when a client check passes for every host name on the certificate.",
+    "Replace the certificate object in place, or let a CLM connector update every profile that uses it and sync the peer."
+   ],
+   "learn": [
+    {
+     "n": 13,
+     "s": "load-balancers-and-certificates-animated",
+     "f": [
+      "load-balancer-objects-and-the-renewal-gotcha"
+     ],
+     "label": "CS 13 · Load balancer objects and the renewal gotcha"
+    },
+    {
+     "n": 11,
+     "s": "why-expiry-outages-happen",
+     "f": [
+      "common-causes-and-a-famous-example"
+     ],
+     "label": "CS 11 · Partial deploy and the other causes of expiry outages"
+    },
+    {
+     "n": 11,
+     "s": "the-loop-click-any-stage",
+     "f": [
+      "technical-detail-key-rules-per-stage"
+     ],
+     "label": "CS 11 · Deploy means every place the certificate lives"
+    },
+    {
+     "n": 11,
+     "s": "what-a-good-inventory-records",
+     "f": [
+      "inventory-fields"
+     ],
+     "label": "CS 11 · Inventory field: locations installed"
+    }
+   ]
+  },
+  {
+   "id": "monday-logon-failures",
+   "title": "Smart card logon, VPN and internal sites fail on Monday morning",
+   "level": "intermediate",
+   "lessons": [
+    8,
+    12
+   ],
+   "time": "Monday 07:45",
+   "scene": "The service desk is flooded at the start of the working day. Staff cannot log on with their smart cards, the VPN turns remote workers away, and internal sites that ask for a staff certificate refuse them. The few accounts that may still use a password can log on.",
+   "symptom": {
+    "source": "What staff see at smart card logon (first line) and in the Windows VPN client (second line)",
+    "text": "The revocation status of the smartcard certificate used for authentication could not be determined. Please contact your system administrator.\nError 0x80092013: The revocation function was unable to check revocation because the revocation server was offline."
+   },
+   "facts": [
+    "Nothing was changed on the PKI, the domain controllers or the network over the weekend.",
+    "The company runs its own Microsoft ADCS hierarchy: an offline root CA and one issuing CA, ca01.corp.example.com. Both CRLs are published on the web server pki.example.com. Servers keep UTC time.",
+    "A night-shift operator reported a failed smart card logon early on Saturday. It was logged as a faulty card."
+   ],
+   "checks": [
+    {
+     "id": "dates",
+     "label": "Validity dates of an internal certificate and its chain",
+     "how": "Export the server certificate of intranet.corp.example.com as intranet.cer. It comes from the same issuing CA as the staff certificates. Open it. On the Certification Path tab select each certificate in turn, choose View Certificate and read Valid from and to.",
+     "finding": "intranet.corp.example.com   18 Nov 2026 to 18 Nov 2027\nExample Issuing CA 1        12 May 2022 to 12 May 2032\nExample Root CA             10 May 2022 to 10 May 2042",
+     "reading": "All three certificates are inside their validity dates. No certificate has expired, so the dates check passes. The failure comes later, at the revocation check.",
+     "weight": "normal"
+    },
+    {
+     "id": "dc",
+     "label": "What a domain controller logged for failed logons",
+     "how": "On a domain controller, in PowerShell: Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-Kerberos-Key-Distribution-Center'; Id=21; StartTime='2027-02-01'} -Oldest -MaxEvents 1 | Format-List TimeCreated, Message",
+     "finding": "TimeCreated : 2/6/2027 2:41:17 AM\nMessage     : The client certificate for the user CORP\\operator07 is not\n              valid, and resulted in a failed smartcard logon. Please\n              contact the user for more information about the certificate\n              they're attempting to use for smartcard logon. The chain\n              status was : The revocation function was unable to check\n              revocation because the revocation server was offline.",
+     "reading": "The domain controller could not check revocation for the user's chain. The first event is at 02:41 on Saturday, long before Monday. The card and the user are not the problem. Something the check depends on changed at about that time.",
+     "weight": "clue"
+    },
+    {
+     "id": "ca",
+     "label": "Whether the issuing CA service answers",
+     "how": "certutil -config \"ca01.corp.example.com\\Example Issuing CA 1\" -ping",
+     "finding": "Connecting to ca01.corp.example.com\\Example Issuing CA 1 ...\nServer \"Example Issuing CA 1\" ICertRequest2 interface is alive (31ms)\nCertUtil: -ping command completed successfully.",
+     "reading": "The issuing CA is running and answers requests. The CA service is not down.",
+     "weight": "normal"
+    },
+    {
+     "id": "web",
+     "label": "Whether the CRL web server answers",
+     "how": "For each CRL file, from a workstation: curl.exe -sI \"<URL>\" | findstr /b /i \"HTTP Last-Modified\"",
+     "finding": "> curl.exe -sI \"http://pki.example.com/pki/Example%20Issuing%20CA%201.crl\" | findstr /b /i \"HTTP Last-Modified\"\nHTTP/1.1 200 OK\nLast-Modified: Thu, 04 Feb 2027 06:10:14 GMT\n> curl.exe -sI \"http://pki.example.com/pki/Example%20Root%20CA.crl\" | findstr /b /i \"HTTP Last-Modified\"\nHTTP/1.1 200 OK\nLast-Modified: Fri, 06 Feb 2026 14:31:08 GMT",
+     "reading": "The web server is up and hands out both files, so this is not a network or web server outage. Look at Last-Modified: the root CA's file has not changed since 6 February 2026.",
+     "weight": "clue"
+    },
+    {
+     "id": "issuingcrl",
+     "label": "The issuing CA's CRL as published",
+     "how": "curl.exe -s -o issuing.crl \"http://pki.example.com/pki/Example%20Issuing%20CA%201.crl\"   then   certutil -dump issuing.crl   (main lines shown)",
+     "finding": "X509 Certificate Revocation List:\nVersion: 2\nIssuer:\n    CN=Example Issuing CA 1\n    DC=corp\n    DC=example\n    DC=com\n ThisUpdate: 2/4/2027 6:00 AM\n NextUpdate: 2/11/2027 6:20 PM\nCRL Entries: 14\n    CRL Number\n        CRL Number=01a7",
+     "reading": "The issuing CA published this CRL on Thursday and it is good until 11 February. Weekly publishing works. The issuing CA's CRL is not the one that fails.",
+     "weight": "normal"
+    },
+    {
+     "id": "urlfetch",
+     "label": "Every CRL address named in an internal certificate's chain",
+     "how": "certutil -verify -urlfetch intranet.cer   (the lines for each certificate in the chain and its CRL download)",
+     "finding": "CertContext[0][0]: dwInfoStatus=102 dwErrorStatus=0\n  Subject: CN=intranet.corp.example.com\n  Verified \"Base CRL (01a7)\" Time: 0\n    [0.0] http://pki.example.com/pki/Example%20Issuing%20CA%201.crl\nCertContext[0][1]: dwInfoStatus=102 dwErrorStatus=1000040\n  Subject: CN=Example Issuing CA 1, DC=corp, DC=example, DC=com\n  Element.dwErrorStatus = CERT_TRUST_REVOCATION_STATUS_UNKNOWN (0x40)\n  Element.dwErrorStatus = CERT_TRUST_IS_OFFLINE_REVOCATION (0x1000000)\n  Expired \"Base CRL (05)\" Time: 0\n    [0.0] http://pki.example.com/pki/Example%20Root%20CA.crl",
+     "reading": "The issuing CA's CRL downloads and verifies. The CRL named in the issuing CA's own certificate, the root CA's CRL, downloads but is marked Expired. So revocation cannot be checked for the issuing CA certificate, and every chain under it fails.",
+     "weight": "proof"
+    },
+    {
+     "id": "rootcrl",
+     "label": "The root CA's CRL as published",
+     "how": "curl.exe -s -o root.crl \"http://pki.example.com/pki/Example%20Root%20CA.crl\"   then   certutil -dump root.crl   (main lines shown)",
+     "finding": "X509 Certificate Revocation List:\nVersion: 2\nIssuer:\n    CN=Example Root CA\n ThisUpdate: 2/6/2026 2:10 PM\n NextUpdate: 2/6/2027 2:30 AM\nCRL Entries: 0\n    CRL Number\n        CRL Number=05\n    Next CRL Publish\n         Friday, February 5, 2027 2:20:00 PM",
+     "reading": "The root CA's CRL was signed on 6 February 2026. Its Next Update passed at 02:30 on Saturday 6 February 2027. It is still CRL number 05, so no newer one was signed and published.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "webdown",
+     "label": "The web server that hosts the CRLs is down or unreachable",
+     "right": false,
+     "why": "The CRL web server check returns 200 OK for both CRL files. The check of every CRL address in the chain shows both files download; one is marked Expired, not failed."
+    },
+    {
+     "id": "issuingcrl",
+     "label": "The issuing CA stopped publishing its CRL",
+     "right": false,
+     "why": "The issuing CA answers the ping. Its published CRL is dated Thursday 4 February with Next Update on 11 February, and the check of every CRL address in the chain marks it Verified."
+    },
+    {
+     "id": "expired",
+     "label": "A CA certificate or the staff certificates expired at the weekend",
+     "right": false,
+     "why": "The validity dates check shows the leaf, the issuing CA and the root CA certificates are all inside their validity dates."
+    },
+    {
+     "id": "revoked",
+     "label": "The staff certificates were revoked by mistake",
+     "right": false,
+     "why": "The errors say the revocation status could not be determined, not that a certificate is revoked. The check of every CRL address in the chain shows no error on the leaf certificate against the issuing CA's CRL."
+    },
+    {
+     "id": "rootcrl",
+     "label": "The offline root CA's CRL passed its Next Update and no new one was published",
+     "right": true,
+     "why": "The check of every CRL address in the chain marks the root CA's CRL as Expired. The root CA's CRL as published shows Next Update at 02:30 on Saturday 6 February 2027 and is still CRL number 05 from a year ago."
+    }
+   ],
+   "proof": [
+    "urlfetch",
+    "rootcrl"
+   ],
+   "fix": [
+    "Bring the offline root CA online with the people its procedure requires, and sign a new CRL there: certutil -crl.",
+    "Copy the new Example Root CA.crl to the CDP folder on pki.example.com under the same file name, then power the root CA off again.",
+    "Run certutil -verify -urlfetch intranet.cer on a client. Both CRLs must now read Verified.",
+    "Where a server still fails, clear its cached copy with certutil -urlcache crl delete, then test a smart card logon and the VPN."
+   ],
+   "prevent": [
+    "Monitor CRL publication like a certificate: alert well before the Next Update of every CRL, the root CA's included.",
+    "Give the root CA's CRL a named owner and a calendar date to re-sign and republish it, some weeks before it expires.",
+    "Check PKI health on a schedule with PKIView.msc and certutil -verify -urlfetch."
+   ],
+   "learn": [
+    {
+     "n": 8,
+     "s": "cdp-and-aia-publishing",
+     "f": [
+      "details-and-commands"
+     ],
+     "label": "CS 8 · CDP, the offline root's CRL and the commands that test it"
+    },
+    {
+     "n": 12,
+     "s": "pick-a-method-and-watch-it",
+     "f": [
+      "technical-detail-soft-fail-vs-hard-fail"
+     ],
+     "label": "CS 12 · Soft-fail and hard-fail"
+    },
+    {
+     "n": 12,
+     "s": "pick-a-method-and-watch-it",
+     "f": [
+      "technical-detail-soft-fail-vs-hard-fail",
+      "edge-cases"
+     ],
+     "label": "CS 12 · An expired CRL on an ADCS CA"
+    },
+    {
+     "n": 8,
+     "s": "two-tier-hierarchy-animated",
+     "f": [],
+     "label": "CS 8 · The offline root CA and the issuing CA"
+    }
+   ]
+  },
+  {
+   "id": "ssh-login-refused",
+   "title": "SSH login that worked this morning is now refused",
+   "level": "beginner",
+   "lessons": [
+    16,
+    17
+   ],
+   "time": "Thursday 16:32",
+   "scene": "An on-call engineer cannot open a new SSH session to app03.example.com as the deploy account. The same command worked at the start of the shift. A session opened at 08:10 is still running. The engineer says nothing changed on the laptop.",
+   "symptom": {
+    "source": "What ssh prints on the engineer's laptop",
+    "text": "$ ssh deploy@app03.example.com\ndeploy@app03.example.com: Permission denied (publickey)."
+   },
+   "facts": [
+    "People log in with SSH certificates from the company SSH CA. The CA tool issues one after single sign-on.",
+    "The engineer last signed in to the CA tool at about 08:00.",
+    "The server team changed sshd settings on all app servers at 14:00 today."
+   ],
+   "checks": [
+    {
+     "id": "verbose",
+     "label": "What the ssh client offers and hears back",
+     "how": "On the laptop: ssh -v deploy@app03.example.com 2>&1 | grep -E \"Offering|can continue|No more|denied\"",
+     "finding": "debug1: Authentications that can continue: publickey\ndebug1: Offering public key: /home/engineer/.ssh/id_ed25519 ED25519 SHA256:mQ7Lr0yT2bXc9VhJ4uN8sEwKd3PfA6ZgRi1oHtCxU5Y agent\ndebug1: Authentications that can continue: publickey\ndebug1: Offering public key: /home/engineer/.ssh/id_ed25519 ED25519-CERT SHA256:mQ7Lr0yT2bXc9VhJ4uN8sEwKd3PfA6ZgRi1oHtCxU5Y\ndebug1: Authentications that can continue: publickey\ndebug1: No more authentication methods to try.\ndeploy@app03.example.com: Permission denied (publickey).",
+     "reading": "The laptop offers the plain key from the agent, then the certificate from its file. The server refuses both and does not tell the client why. The reason must be read on the server, or in the certificate itself.",
+     "weight": "clue"
+    },
+    {
+     "id": "agent",
+     "label": "Keys loaded on the laptop and key files",
+     "how": "On the laptop: ssh-add -l; ls -l ~/.ssh/id_ed25519*",
+     "finding": "$ ssh-add -l\n256 SHA256:mQ7Lr0yT2bXc9VhJ4uN8sEwKd3PfA6ZgRi1oHtCxU5Y engineer laptop key (ED25519)\n$ ls -l ~/.ssh/id_ed25519*\n-rw------- 1 engineer engineer 464 Sep  2 09:14 /home/engineer/.ssh/id_ed25519\n-rw-r--r-- 1 engineer engineer 674 Jan 14 08:03 /home/engineer/.ssh/id_ed25519-cert.pub\n-rw-r--r-- 1 engineer engineer 101 Sep  2 09:14 /home/engineer/.ssh/id_ed25519.pub",
+     "reading": "The private key is loaded, and its fingerprint is the one the client offered. The key pair has not changed since September. The key is fine.",
+     "weight": "normal"
+    },
+    {
+     "id": "sshd",
+     "label": "sshd settings on app03 after the 14:00 change",
+     "how": "A colleague who can still log in runs on app03: sudo sshd -T | grep -E \"trustedusercakeys|authorizedprincipalsfile|revokedkeys\"; ssh-keygen -lf /etc/ssh/user_ca.pub; cat /etc/ssh/principals/deploy. Then read the 14:00 change record.",
+     "finding": "trustedusercakeys /etc/ssh/user_ca.pub\nrevokedkeys /etc/ssh/revoked.krl\nauthorizedprincipalsfile /etc/ssh/principals/%u\n$ ssh-keygen -lf /etc/ssh/user_ca.pub\n256 SHA256:Zc81FhW0pLq3uTnY6vBd2JrXe9KsMa4GiO7wNlC5tRE ssh-user-ca (ED25519)\n$ cat /etc/ssh/principals/deploy\ndeploy\nChange record, 14:00: adds \"ClientAliveInterval 300\". No other line changed.",
+     "reading": "The server still trusts the same SSH CA, still allows the deploy principal and still reads the same KRL file. The 14:00 change only set how often the server checks that an idle session is still there.",
+     "weight": "normal"
+    },
+    {
+     "id": "colleague",
+     "label": "A colleague logs in to the same account",
+     "how": "A colleague who got a certificate from the CA tool at 13:10 runs: ssh deploy@app03.example.com hostname. Then on app03: sudo journalctl -u ssh --since \"16:34\" | grep Accepted",
+     "finding": "$ ssh deploy@app03.example.com hostname\napp03\nJan 14 16:34:20 app03 sshd[48377]: Accepted publickey for deploy from 10.30.4.22 port 40112 ssh2: ED25519-CERT SHA256:T4nWb8KqZ1xUe6RjYc0LmS9aHv3GdP7oFi2EyNwXr5M ID engineer-day@example.com (serial 2304) CA ED25519 SHA256:Zc81FhW0pLq3uTnY6vBd2JrXe9KsMa4GiO7wNlC5tRE",
+     "reading": "Right now the server accepts a certificate from the same CA for the same account. The server, its trust in the CA and the deploy principal all work. The problem belongs to this engineer's own credential.",
+     "weight": "clue"
+    },
+    {
+     "id": "krl",
+     "label": "The certificate checked against the server's KRL",
+     "how": "The -cert.pub file is not secret. A colleague copies it to app03 and runs: ssh-keygen -Q -f /etc/ssh/revoked.krl id_ed25519-cert.pub",
+     "finding": "id_ed25519-cert.pub (engineer laptop key): ok",
+     "reading": "The answer ok means this certificate is not on the server's revocation list. Nobody has blocked it.",
+     "weight": "normal"
+    },
+    {
+     "id": "log",
+     "label": "sshd log on app03 at the failed login",
+     "how": "A colleague runs on app03: sudo journalctl -u ssh --since \"16:30\" --until \"16:33\"",
+     "finding": "Jan 14 16:31:52 app03 sshd[48211]: error: Certificate invalid: expired\nJan 14 16:31:52 app03 sshd[48211]: Connection closed by authenticating user deploy 10.30.4.18 port 52814 [preauth]",
+     "reading": "sshd refused a certificate because it had expired. The next line, from the same process, shows the engineer's address. At the default log level sshd does not say which certificate, so compare this with the certificate file on the laptop.",
+     "weight": "proof"
+    },
+    {
+     "id": "cert",
+     "label": "The certificate file on the engineer's laptop",
+     "how": "On the laptop: date; ssh-keygen -Lf ~/.ssh/id_ed25519-cert.pub. The last lines (critical options and extensions) are left out below.",
+     "finding": "$ date\nThu Jan 14 16:32:09 UTC 2027\n$ ssh-keygen -Lf ~/.ssh/id_ed25519-cert.pub\n/home/engineer/.ssh/id_ed25519-cert.pub:\n        Type: ssh-ed25519-cert-v01@openssh.com user certificate\n        Public key: ED25519-CERT SHA256:mQ7Lr0yT2bXc9VhJ4uN8sEwKd3PfA6ZgRi1oHtCxU5Y\n        Signing CA: ED25519 SHA256:Zc81FhW0pLq3uTnY6vBd2JrXe9KsMa4GiO7wNlC5tRE (using ssh-ed25519)\n        Key ID: \"engineer-oncall@example.com\"\n        Serial: 2291\n        Valid: from 2027-01-14T08:03:41 to 2027-01-14T16:03:41\n        Principals: \n                deploy",
+     "reading": "Valid ends at 16:03:41 and the clock says 16:32. The certificate was signed for eight hours at 08:03 and ran out 28 minutes ago. Its key, signing CA and principal all match what the server expects.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "expired",
+     "label": "The engineer's SSH certificate has passed its valid-to time",
+     "right": true,
+     "why": "The certificate file shows Valid to 16:03:41 and the time is 16:32. The sshd log on app03 says \"Certificate invalid: expired\" for the engineer's address at 16:31:52."
+    },
+    {
+     "id": "key-gone",
+     "label": "The private key is no longer loaded, so the laptop cannot sign",
+     "right": false,
+     "why": "ssh-add -l lists the key, and ssh -v shows the client offering it with the same fingerprint that is in the certificate."
+    },
+    {
+     "id": "ca-trust",
+     "label": "The 14:00 change removed the server's trust in the SSH CA",
+     "right": false,
+     "why": "sshd -T still shows TrustedUserCAKeys /etc/ssh/user_ca.pub with the same CA fingerprint, and a colleague's certificate from that CA is accepted at 16:34."
+    },
+    {
+     "id": "revoked",
+     "label": "The certificate was revoked with the KRL",
+     "right": false,
+     "why": "ssh-keygen -Q against /etc/ssh/revoked.krl answers ok for this certificate, and the sshd log on app03 gives expiry as the reason."
+    },
+    {
+     "id": "principal",
+     "label": "The deploy principal is no longer allowed on app03",
+     "right": false,
+     "why": "/etc/ssh/principals/deploy still lists deploy, the certificate carries the principal deploy, and a colleague logs in as deploy with a newer certificate."
+    }
+   ],
+   "proof": [
+    "log",
+    "cert"
+   ],
+   "fix": [
+    "Sign in to the SSH CA tool again with single sign-on. It signs the same public key into a new certificate. No new key is needed.",
+    "Check the new certificate: ssh-keygen -Lf ~/.ssh/id_ed25519-cert.pub. The Valid line must cover the current time.",
+    "Log in again: ssh deploy@app03.example.com. Nothing has to change on the server."
+   ],
+   "prevent": [
+    "Treat expiry as normal. Get a fresh certificate at the start of each work block, and check the Valid line with ssh-keygen -Lf when a login is refused.",
+    "Do not add the key to authorized_keys or ask for longer lifetimes to avoid this. Short lifetimes make access end by itself and keep the KRL a rare emergency step.",
+    "For scripts and services, have the CA tool request a new certificate automatically before the old one runs out."
+   ],
+   "learn": [
+    {
+     "n": 16,
+     "s": "animated-login",
+     "f": [],
+     "label": "CS 16 · Logging in with a short-lived user certificate"
+    },
+    {
+     "n": 17,
+     "s": "rotation-revocation-and-ssh-certificates",
+     "f": [
+      "how-it-works"
+     ],
+     "label": "CS 17 · Signing with a validity time and inspecting a certificate"
+    },
+    {
+     "n": 17,
+     "s": "rotation-revocation-and-ssh-certificates",
+     "f": [
+      "how-it-works",
+      "technical-detail"
+     ],
+     "label": "CS 17 · KRLs and why short lifetimes matter"
+    },
+    {
+     "n": 16,
+     "s": "files-to-know",
+     "f": [
+      "file-table"
+     ],
+     "label": "CS 16 · SSH files on the client and the server"
+    }
+   ]
+  },
+  {
+   "id": "east-office-reset",
+   "title": "One office cannot open some websites: the connection is reset",
+   "level": "advanced",
+   "lessons": [
+    18,
+    5
+   ],
+   "time": "Wednesday 09:20",
+   "scene": "The service desk has eleven calls from the east office. Staff there cannot open the supplier portal, portal.example.org, or several other outside websites. Company mail and the intranet work. Head office staff open the same sites without trouble.",
+   "symptom": {
+    "source": "What the browser shows (Chrome) for https://portal.example.org",
+    "text": "This site can’t be reached\nThe connection was reset.\nERR_CONNECTION_RESET"
+   },
+   "facts": [
+    "The managed browser was updated on every company laptop on Tuesday night.",
+    "Each office has its own internet line and its own firewall.",
+    "The portal opens from a phone on mobile data in the east office."
+   ],
+   "checks": [
+    {
+     "id": "cert",
+     "label": "The portal's server certificate",
+     "how": "From head office: openssl s_client -connect portal.example.org:443 -servername portal.example.org </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates",
+     "finding": "subject=CN=portal.example.org\nissuer=C=US, O=Example Trust Services, CN=Example Issuing CA\nnotBefore=Oct 12 00:00:00 2026 GMT\nnotAfter=Apr 20 23:59:59 2027 GMT",
+     "reading": "The certificate is in date and names the portal. A certificate problem would show a certificate warning in the browser, not a reset. Nothing is wrong here.",
+     "weight": "normal"
+    },
+    {
+     "id": "dns",
+     "label": "DNS answers for the portal in both offices",
+     "how": "On a laptop in each office: nslookup portal.example.org. Only the answer lines are shown below.",
+     "finding": "East office:\nName:    portal.example.org\nAddress:  203.0.113.80\n\nHead office:\nName:    portal.example.org\nAddress:  203.0.113.80",
+     "reading": "Both offices get the same address for the portal. Staff in the east office are not being sent to a wrong or old server.",
+     "weight": "normal"
+    },
+    {
+     "id": "browser",
+     "label": "Old and new browser builds in the east office",
+     "how": "Find an east office laptop that was switched off on Tuesday night and still has the old build. Open the portal, then DevTools (F12) → Security tab (named Privacy and security in recent Chrome builds). Then read the desktop team's note for the update.",
+     "finding": "Laptop that missed the update (old build), east office:\nportal.example.org loads. Security tab: \"The connection to this site is\nencrypted and authenticated using TLS 1.3, X25519, and AES_128_GCM.\"\nLaptops on the new build, east office: ERR_CONNECTION_RESET.\nDesktop team note: until Tuesday the laptops were held on a build\nfrom early 2026. In that build a company setting from 2024 switched\nthe hybrid key share off. Current builds no longer read that setting.\nThey send an X25519MLKEM768 key share in every ClientHello.",
+     "reading": "Same office, same site: the old build works and the new one fails. The update changed the ClientHello: it now carries a hybrid key share, which makes it over 1 KB larger. This does not yet show where the connection breaks.",
+     "weight": "clue"
+    },
+    {
+     "id": "proxy",
+     "label": "Proxy settings on an affected laptop",
+     "how": "Windows Settings → Network & internet → Proxy, on an east office laptop and on a head office laptop.",
+     "finding": "Automatically detect settings: Off\nUse setup script: Off\nUse a proxy server: Off\nBoth laptops show the same.",
+     "reading": "No proxy is set on either laptop. The browser connects straight out through each office's firewall. Laptop proxy settings are not the difference between the offices.",
+     "weight": "normal"
+    },
+    {
+     "id": "filter",
+     "label": "East office firewall: software, rules and event log",
+     "how": "Sign in to the east office firewall's admin page. Read the system page, the rule change history and today's event log for the test machine 10.20.14.57.",
+     "finding": "In service since 2017. Software release from March 2021.\nLast rule change: 14 Sep 2026 (one site added to the trusted list).\nWeb filter: reads the site name from the first TLS message, for all\nsites except the trusted list (company mail, office suite).\nEvent log, 10.20.14.57 -> 203.0.113.80:443:\n  09:41:12 action=reset reason=protocol-error rule=web-filter\nNo \"blocked by category\" entry for portal.example.org.",
+     "reading": "No rule changed and no policy blocks the portal. The firewall itself resets these connections and calls it a protocol error. It is old and it reads the first TLS message. The log does not say what it could not read.",
+     "weight": "clue"
+    },
+    {
+     "id": "groups",
+     "label": "Two test handshakes from the east office",
+     "how": "On a Linux test machine in the east office (OpenSSL 3.5): openssl s_client -connect portal.example.org:443 -servername portal.example.org -groups X25519MLKEM768 </dev/null   Then the same command with -groups X25519. Some output lines are left out below.",
+     "finding": "-groups X25519MLKEM768:\nCONNECTED(00000003)\nwrite:errno=104\nno peer certificate available\nSSL handshake has read 0 bytes and written 1502 bytes\n\n-groups X25519:\nCONNECTED(00000003)\nPeer Temp Key: X25519, 253 bits\nSSL handshake has read 4311 bytes and written 398 bytes\nVerify return code: 0 (ok)",
+     "reading": "Same machine, same site, same minute. The 1,502-byte hybrid ClientHello is reset (errno 104) before any reply. The small classical one completes. On this path the larger ClientHello is what fails, not the site, the certificate or a block rule.",
+     "weight": "proof"
+    },
+    {
+     "id": "headoffice",
+     "label": "The same hybrid test from head office",
+     "how": "On a Linux test machine at head office (OpenSSL 3.5): openssl s_client -connect portal.example.org:443 -servername portal.example.org -groups X25519MLKEM768 </dev/null   Some output lines are left out below.",
+     "finding": "CONNECTED(00000003)\nNegotiated TLS1.3 group: X25519MLKEM768\n---\nSSL handshake has read 5399 bytes and written 1582 bytes\nVerification: OK\n---\nNew, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+     "reading": "From head office the portal accepts the hybrid group and finishes the handshake. The server handles the larger ClientHello. So the failure is on the east office path, not at the portal. That path has its own internet line and its own firewall.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "old-device",
+     "label": "An old device on the east office path mishandles the larger ClientHello that the updated browser sends",
+     "right": true,
+     "why": "From the east office the hybrid handshake is reset and the classical one completes. From head office the same hybrid handshake succeeds. So the fault is on the east office path, and that office's old firewall logs the reset itself as a protocol error."
+    },
+    {
+     "id": "server-pq",
+     "label": "The portal's servers cannot handle the hybrid key share",
+     "right": false,
+     "why": "The hybrid test from head office ends with \"Negotiated TLS1.3 group: X25519MLKEM768\", so the portal accepts the hybrid key share."
+    },
+    {
+     "id": "cert",
+     "label": "The portal's certificate is expired or not trusted by the new browser build",
+     "right": false,
+     "why": "The certificate is valid until 20 April 2027 and names the portal. The browser shows a reset, not a certificate warning, and the east office test handshake with X25519 verifies it with return code 0."
+    },
+    {
+     "id": "block",
+     "label": "A new rule on the east office firewall blocks these sites on purpose",
+     "right": false,
+     "why": "The firewall has had no rule change since 14 September and logs no category block. A classical handshake to the same site passes through it."
+    },
+    {
+     "id": "dns",
+     "label": "DNS in the east office points the portal at a wrong address",
+     "right": false,
+     "why": "Both offices get 203.0.113.80 for portal.example.org, and the firewall log shows the east office test machine reaching that address."
+    }
+   ],
+   "proof": [
+    "groups",
+    "headoffice"
+   ],
+   "fix": [
+    "Take the old firewall out of the TLS path for now: send east office web traffic through the head office firewall, or switch off its site-name check so it passes the first TLS message untouched.",
+    "Retest from the east office: openssl s_client -connect portal.example.org:443 -servername portal.example.org -groups X25519MLKEM768. Expect \"Negotiated TLS1.3 group: X25519MLKEM768\". Then open the portal in the browser.",
+    "Do not roll the browser back or look for a way to switch the hybrid key share off. It is what protects traffic against harvest-now-decrypt-later.",
+    "Check the vendor's release notes for a software release that handles the larger ClientHello. Upgrade the firewall, or replace it if none exists."
+   ],
+   "prevent": [
+    "Test firewalls, load balancers and TLS-inspecting gear with the hybrid group on every office path: openssl s_client -connect host:443 -groups X25519MLKEM768.",
+    "Keep an inventory of every device that sits in the TLS path, with its software version, and check the vendor's release notes for TLS 1.3 and post-quantum group support.",
+    "Replace or isolate gear that cannot be upgraded. Do not hold browsers back for it."
+   ],
+   "learn": [
+    {
+     "n": 18,
+     "s": "hybrid-key-exchange-already-on-in-your-browser",
+     "f": [
+      "how-it-works",
+      "edge-cases"
+     ],
+     "label": "CS 18 · The bigger ClientHello and buggy middleboxes"
+    },
+    {
+     "n": 18,
+     "s": "hybrid-key-exchange-already-on-in-your-browser",
+     "f": [],
+     "label": "CS 18 · Hybrid key exchange step by step"
+    },
+    {
+     "n": 5,
+     "s": "animated-handshake",
+     "f": [
+      "how-it-works",
+      "technical-detail-post-quantum-key-exchange",
+      "edge-cases"
+     ],
+     "label": "CS 5 · Larger ClientHello and old middleboxes or load balancers"
+    },
+    {
+     "n": 5,
+     "s": "troubleshooting-toolbox",
+     "f": [
+      "commands"
+     ],
+     "label": "CS 5 · Testing the hybrid group with openssl s_client"
+    }
+   ]
+  },
+  {
+   "id": "go-live-clearing-refused",
+   "title": "Go-live morning: the clearing house refuses every payment call",
+   "level": "intermediate",
+   "lessons": [
+    15,
+    5
+   ],
+   "time": "Monday 07:10",
+   "scene": "First production day of a new payment link. The payments gateway at Example Bank, pay-gw.example.com, calls the clearing house API at clearing.example.net:8443 over mutual TLS. Every call has failed since 06:00. Operations asks whether the fault is on the bank's side or the clearing house's.",
+   "symptom": {
+    "source": "What the payments gateway logs (NGINX error log, one line per call)",
+    "text": "2027/02/01 07:08:41 [error] 1432#1432: *5127 SSL_read() failed (SSL: error:0A000418:SSL routines::tlsv1 alert unknown ca:SSL alert number 48) while reading response header from upstream, client: 10.40.2.15, server: pay-gw.example.com, request: \"POST /v1/payments HTTP/1.1\", upstream: \"https://198.51.100.20:8443/v1/payments\", host: \"pay-gw.example.com\""
+   },
+   "facts": [
+    "The production release went out on Sunday night. Its notes say: no code changes since the last test build.",
+    "Six weeks of testing against the clearing house test system, clearing-uat.example.net, passed.",
+    "The clearing house requires X9 Financial PKI certificates from every member."
+   ],
+   "checks": [
+    {
+     "id": "server",
+     "label": "The clearing house server certificate against our trust bundle",
+     "how": "On the production gateway: openssl s_client -connect clearing.example.net:8443 -servername clearing.example.net -CAfile /etc/pay-gw/tls/x9-prod-roots.pem </dev/null   Some output lines are left out below. X9 CA names are shortened to the common name.",
+     "finding": "Certificate chain\n 0 s:C=US, O=Example Clearing House, CN=clearing.example.net\n   i:CN=X9 Financial PKI - RSA 4096 ICA\n 1 s:CN=X9 Financial PKI - RSA 4096 ICA\n   i:CN=X9 Financial PKI - RSA 4096 Root\n...\nVerification: OK",
+     "reading": "Our side accepts the clearing house certificate: it chains to the production X9 root in our bundle. The alert in the log was sent by the clearing house, about the certificate we presented.",
+     "weight": "normal"
+    },
+    {
+     "id": "purpose",
+     "label": "Purpose, names and dates of our client certificate",
+     "how": "On the production gateway: openssl x509 -in /etc/pay-gw/tls/client.pem -noout -subject -dates -ext extendedKeyUsage,subjectAltName",
+     "finding": "subject=C=US, O=Example Bank, CN=pay-gw.example.com\nnotBefore=Nov  3 00:00:00 2026 GMT\nnotAfter=Nov  2 23:59:59 2028 GMT\nX509v3 Extended Key Usage: \n    TLS Web Client Authentication\nX509v3 Subject Alternative Name: \n    DNS:pay-gw.example.com",
+     "reading": "The certificate allows client authentication, names the full host name with no wildcard, and is in date until November 2028. Purpose, name and dates are not the problem.",
+     "weight": "normal"
+    },
+    {
+     "id": "desk",
+     "label": "Clearing house operations desk and status page",
+     "how": "Read the clearing house member status page, then phone its operations desk.",
+     "finding": "Status page, 07:25: production API available.\nOperations desk: 41 members are connected with X9 client\ncertificates this morning. The production trust store has not\nchanged since September 2026. Handshake failures come only from\nExample Bank's address.",
+     "reading": "Other members' X9 certificates are accepted right now, so the clearing house has the X9 root and ICA it needs. Its production trust store is working and unchanged.",
+     "weight": "normal"
+    },
+    {
+     "id": "uat",
+     "label": "The same call in the test environment",
+     "how": "On the test gateway, pay-gw-uat.example.com: curl --cert client.pem --key client.key --cacert x9-uat-roots.pem https://clearing-uat.example.net:8443/health",
+     "finding": "{\"status\":\"UP\"}",
+     "reading": "In test, the certificate, its key and the gateway's mTLS setup still work together. What is different in production is the other side: another endpoint, with its own trust store.",
+     "weight": "clue"
+    },
+    {
+     "id": "asked",
+     "label": "CA names the clearing house asks clients for",
+     "how": "On the production gateway: openssl s_client -connect clearing.example.net:8443 -servername clearing.example.net </dev/null 2>/dev/null | grep -A2 \"Acceptable client certificate CA names\"",
+     "finding": "Acceptable client certificate CA names\nCN=X9 Financial PKI - RSA 4096 Root\nCN=X9 Financial PKI - RSA 4096 ICA",
+     "reading": "In its CertificateRequest the production endpoint lists the CAs it accepts for client certificates: the production X9 root and ICA, and nothing else. A client certificate must chain to these.",
+     "weight": "proof"
+    },
+    {
+     "id": "inventory",
+     "label": "Certificate inventory entry for the gateway",
+     "how": "Open the certificate inventory and search for pay-gw.example.com.",
+     "finding": "One X9 certificate on record for pay-gw.example.com.\nOrdered: 3 November 2026, by the project team, during the test phase.\nDeployed to: pay-gw-uat (3 November 2026), pay-gw (31 January 2027).\nHierarchy: not recorded.\nNo other X9 order for this name.",
+     "reading": "Only one certificate was ever ordered, during testing, and the same one was copied to production on Sunday. The inventory does not say which X9 hierarchy issued it. That needs checking.",
+     "weight": "clue"
+    },
+    {
+     "id": "chain",
+     "label": "The chain file the gateway presents",
+     "how": "On the production gateway: openssl crl2pkcs7 -nocrl -certfile /etc/pay-gw/tls/client-chain.pem | openssl pkcs7 -print_certs -noout",
+     "finding": "subject=C=US, O=Example Bank, CN=pay-gw.example.com\nissuer=CN=X9 Financial PKI - UAT RSA 4096 ICA\n\nsubject=CN=X9 Financial PKI - UAT RSA 4096 ICA\nissuer=CN=X9 Financial PKI - UAT RSA 4096 Root",
+     "reading": "The gateway presents a certificate issued by the X9 UAT (pre-production) ICA under the UAT root. It is a valid X9 test certificate, but it does not chain to the production root.",
+     "weight": "proof"
+    }
+   ],
+   "causes": [
+    {
+     "id": "uat-cert",
+     "label": "The gateway presents an X9 UAT (test) certificate, and production trusts only the production X9 root",
+     "right": true,
+     "why": "The chain file shows the certificate issued by the X9 UAT ICA under the UAT root. The clearing house's CertificateRequest lists only the production X9 root and ICA."
+    },
+    {
+     "id": "partner-store",
+     "label": "The clearing house has not installed the X9 root and ICA in production",
+     "right": false,
+     "why": "Its CertificateRequest lists the production X9 root and ICA, and the operations desk reports 41 members connected with X9 certificates this morning."
+    },
+    {
+     "id": "eku",
+     "label": "Our certificate lacks the clientAuth purpose or is out of date",
+     "right": false,
+     "why": "The certificate's Extended Key Usage shows TLS Web Client Authentication, and it is valid from 3 November 2026 to 2 November 2028."
+    },
+    {
+     "id": "our-trust",
+     "label": "Our gateway does not trust the clearing house's server certificate",
+     "right": false,
+     "why": "s_client verifies the server chain against our production X9 bundle with Verification: OK. The log shows an alert sent by the clearing house (SSL alert number 48), not a local verify error."
+    },
+    {
+     "id": "public-cert",
+     "label": "The gateway presents a public-CA certificate, which the clearing house does not accept",
+     "right": false,
+     "why": "The chain file shows an X9 issuer, the UAT ICA under the UAT root, not a public CA."
+    }
+   ],
+   "proof": [
+    "asked",
+    "chain"
+   ],
+   "fix": [
+    "Order a production X9 certificate for pay-gw.example.com: new key and CSR, EKU clientAuth, the full host name. X9 does not allow wildcards.",
+    "Install the new key, the new certificate and the production X9 ICA in the production gateway's certificate and chain files, then reload the gateway.",
+    "Check before reopening traffic: the command from the chain file check must show the production ICA and root. Then test: `curl --cert client.pem --key client.key --cacert x9-prod-roots.pem https://clearing.example.net:8443/health`",
+    "Do not ask the clearing house to trust the UAT root in production, and do not swap in a public-CA certificate. The UAT root is for testing only."
+   ],
+   "prevent": [
+    "Put \"production vs UAT root\" on the go-live checklist: before go-live, print the chain the service will present and compare it with the CA names the partner's production endpoint asks for.",
+    "Keep separate certificate files and delivery steps for UAT and production. Never copy TLS files from one environment to the other.",
+    "Record the hierarchy (UAT or production), EKU and expiry of every X9 certificate in the inventory, with auto-renew 30 days before expiry."
+   ],
+   "learn": [
+    {
+     "n": 15,
+     "s": "checklist-for-an-x9-cert",
+     "f": [],
+     "label": "CS 15 · Checklist for an X9 cert: production vs UAT root"
+    },
+    {
+     "n": 15,
+     "s": "issuing-and-renewing-through-digicert-animated",
+     "f": [],
+     "label": "CS 15 · Setup mistakes demo: UAT cert in prod"
+    },
+    {
+     "n": 15,
+     "s": "hierarchy-and-policy-differences",
+     "f": [
+      "side-by-side-table-and-a-real-world-driver"
+     ],
+     "label": "CS 15 · Production and UAT roots, EKU, validity and no wildcards"
+    },
+    {
+     "n": 5,
+     "s": "animated-handshake",
+     "f": [],
+     "label": "CS 5 · mTLS handshake: CertificateRequest and the server's check"
+    }
+   ]
+  }
+ ]
+}

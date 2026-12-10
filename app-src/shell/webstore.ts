@@ -19,7 +19,19 @@ export type Attempt = {
   id: number; started_at: string; finished_at: string; mode: string; label: string;
   filters: string; total: number; correct: number; retake_of: number | null; items: AttemptItem[];
 };
-export type Settings = { theme?: string; quizLength?: string };
+export type CaseMark = { solved: boolean; checks: number; tries: number; proven: boolean };
+export type Settings = { theme?: string; quizLength?: string; mapMode?: string; cases?: Record<string, CaseMark> };
+
+/** Keep only well-formed case marks: the saved text can come from an older or a damaged copy. */
+export function cleanCases(v: unknown): Record<string, CaseMark> {
+  const out: Record<string, CaseMark> = {};
+  if (!v || typeof v !== "object") return out;
+  for (const [k, m] of Object.entries(v as Record<string, any>)) {
+    if (!/^[a-z0-9-]{1,60}$/.test(k) || !m || typeof m !== "object") continue;
+    out[k] = { solved: !!m.solved, checks: Math.max(0, Math.min(99, Number(m.checks) || 0)), tries: Math.max(0, Math.min(99, Number(m.tries) || 0)), proven: m.proven !== false };
+  }
+  return out;
+}
 export type State = { v: 1; settings: Settings; attempts: Attempt[]; nextId: number; deck: DeckRow[]; graduated: Grad[] };
 
 const APP_NAME = "CS Learning Hub";
@@ -122,6 +134,8 @@ export function loadState(raw: string | null): State {
     if (v.settings && typeof v.settings === "object") {
       if (typeof v.settings.theme === "string") settings.theme = v.settings.theme;
       if (typeof v.settings.quizLength === "string") settings.quizLength = v.settings.quizLength;
+      if (v.settings.mapMode === "know" || v.settings.mapMode === "level") settings.mapMode = v.settings.mapMode;
+      if (v.settings.cases && typeof v.settings.cases === "object") settings.cases = cleanCases(v.settings.cases);
     }
     const nextId = Number.isInteger(v.nextId) && v.nextId > 0 ? v.nextId : 1;
     return { v: 1, settings, attempts: v.attempts, nextId, deck: v.deck, graduated: v.graduated };
@@ -239,12 +253,16 @@ export function createStore(opts: { load: () => string | null; save: (raw: strin
         const settings = { ...state.settings };
         if (typeof b.theme === "string") settings.theme = b.theme;
         if (typeof b.quizLength === "string") settings.quizLength = b.quizLength;
+        if (b.mapMode === "know" || b.mapMode === "level") settings.mapMode = b.mapMode;
+        if (b.cases && typeof b.cases === "object") settings.cases = cleanCases(b.cases);
         write({ ...state, settings });
         return settings;
       }
       if (path === "/api/history/clear") {
         if (b.confirm !== "RESET" && b.confirm !== "CLEAR") throw new Error("confirmation missing");
-        write({ ...state, attempts: [], deck: [], graduated: [], nextId: state.nextId });
+        const kept = { ...state.settings };
+        delete kept.cases;      // solved marks on incident cases are progress too
+        write({ ...state, settings: kept, attempts: [], deck: [], graduated: [], nextId: state.nextId });
         return { ok: true };
       }
       if (path === "/api/client-log") return { ok: true };

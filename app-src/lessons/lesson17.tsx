@@ -1,5 +1,5 @@
 // Lesson 17. Ported from the Grok Page source (pki16) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -190,11 +190,6 @@ export default function SSHLifecycle() {
   const [m, setM] = useState<"rotate" | "revoke">("rotate");
   return (
     <Page title="CS 17 · SSH key lifecycle deep dive" width="wide" summary="Going deeper than CS 16: how SSH keys are born, spread, rotated, revoked and retired; why they sprawl; how discovery, SSH CAs, KRLs and bastions fix it; key types; and OpenSSH's post-quantum defaults. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[
-        { label: "In plain English" }, { label: "The SSH key lifecycle" }, { label: "Key sprawl and orphaned keys" }, { label: "Rotation, revocation and SSH certificates" },
-        { label: "Key types: Ed25519, ECDSA, RSA and hardware keys" }, { label: "Post-quantum SSH" }, { label: "Bastions and access paths" },
-        { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>An SSH key is a login credential that never expires on its own. Once its public half is in a server's authorized_keys file, it works until someone removes that line. Over years, keys get copied to many servers, people leave, and nobody remembers which keys are still live. Managing the SSH key lifecycle means knowing every key, who owns it, where it's trusted, and removing it on time.</Text>

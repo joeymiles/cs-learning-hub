@@ -12,3 +12,4 @@ echo "built app/static/app.js ($(wc -c < app/static/app.js) bytes)"
 python3 tooling/validate_questions.py
 python3 tooling/validate_mindmap.py
 python3 tooling/validate_glossary.py
+python3 tooling/validate_data.py

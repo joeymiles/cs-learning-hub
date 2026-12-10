@@ -1,5 +1,5 @@
 // Lesson 15. Ported from the Grok Page source (pki10) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -155,7 +155,6 @@ function X9Trust() {
 export default function X9() {
   return (
     <Page title="CS 15 · X9 Financial PKI (via DigiCert)" width="wide" summary="What the X9 Financial PKI is, why it's separate from browser trust, how its hierarchy and policy differ, and how X9 certificates are issued and renewed through DigiCert. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Why a separate PKI? (two trust worlds, animated)" }, { label: "Hierarchy and policy differences" }, { label: "Issuing and renewing through DigiCert (animated)" }, { label: "Checklist for an X9 cert" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>The X9 Financial PKI is a separate certificate system just for the financial industry. Banks and clearing houses use it for computer-to-computer connections, where both sides show certificates. It exists because browser rules are moving public certificates away from client authentication and toward very short lifetimes, which doesn't fit bank-to-bank links.</Text>
         <Fold title="Who runs it and what it's used for">

@@ -1,5 +1,5 @@
 // Lesson 18. Ported from the Grok Page source (pki14) on 2026-12-05. Its certificate half became lesson 21 on 2026-12-09. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 
 
 type Actor = { id: string; label: string; sub?: string };
@@ -123,11 +123,6 @@ const P = "#/page/";
 export default function PQC() {
   return (
     <Page title="CS 18 · Post-quantum cryptography: the threat, the algorithms, hybrid key exchange and timelines" width="wide" summary="Why quantum computers threaten today's public-key crypto, the new NIST standards (ML-KEM, ML-DSA, SLH-DSA), hybrid key exchange and the US timelines, with a calm status check on the December 2026 headlines. What post-quantum signatures do to certificates is in CS 21. Facts checked 4 and 9 Dec 2026.">
-      <TableOfContents items={[
-        { label: "In plain English" }, { label: "Harvest now, decrypt later" }, { label: "The NIST post-quantum standards" },
-        { label: "Hybrid key exchange (already on in your browser)" }, { label: "Timelines: NIST IR 8547 and NSA CNSA 2.0" }, { label: "December 2026 headlines: what is actually established" },
-        { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>Post-quantum cryptography (PQC) means new public-key algorithms that run on today's computers but are designed to resist attack by future quantum computers. They replace RSA and elliptic-curve crypto for two jobs: agreeing on keys (ML-KEM) and signing (ML-DSA, SLH-DSA). AES and SHA-2 stay.</Text>

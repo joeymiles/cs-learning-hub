@@ -3,6 +3,7 @@ import { NavCtx, useGrokTheme, Page, Text, Button } from "../kit";
 import type { NavApi } from "../kit";
 import { LESSONS, STUDY_ORDER, GLOSSARY_N } from "./registry";
 import { LessonMap, hasLessonMap } from "./lessonmap";
+import { LESSON_MAP, LESSON_TAIL } from "./lessonmapdata";
 
 function parseHash(): { path: string[]; q: URLSearchParams } {
   const h = location.hash.replace(/^#\/?/, "");
@@ -74,6 +75,14 @@ export function LessonView({ n, s = "", f = [], map = false, nonce, scroller = "
     return () => clearTimeout(id);
   }, [n, nonce]);
   if (!lesson) return <Page title="Lesson not found"><Text>That lesson does not exist.</Text></Page>;
+  // In the quiz drawer a link must not change the page route (that would leave the quiz), so the sections are plain
+  // buttons that scroll inside the drawer.
+  const drawerSections = inDrawer ? [...(LESSON_MAP[n] || []), ...(LESSON_TAIL[n] || [])] : [];
+  const jumpInDrawer = (sid: string) => {
+    const sc = document.querySelector(scroller);
+    const el = sc ? sc.querySelector("#" + CSS.escape(sid)) : null;
+    if (sc && el) sc.scrollTo({ top: Math.max(0, sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12), behavior: "smooth" });
+  };
   const C = lesson.C;
   // Previous and next follow the study path (stage by stage, glossary last), not the lesson numbers.
   const order = [...STUDY_ORDER, GLOSSARY_N];
@@ -91,6 +100,7 @@ export function LessonView({ n, s = "", f = [], map = false, nonce, scroller = "
         </div>
       </div>
       {canMap && mapOpen && <div className="lmap-wrap" id="lesson-map"><LessonMap n={n} go={go} /></div>}
+      {drawerSections.length > 1 && <nav className="drawer-sections" aria-label="Sections of this lesson"><span>Sections:</span>{drawerSections.map(x => <button key={x.s} type="button" className="linkish" onClick={() => jumpInDrawer(x.s)}>{x.h}</button>)}</nav>}
       <C key={visit} />
       {!inDrawer && <div className="lesson-nav">
         {prev ? <Button label={`← ${prev.n}. ${prev.short}`} onClick={() => go(`#/lesson/${prev.n}`)} /> : <span />}

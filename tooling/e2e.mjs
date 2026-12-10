@@ -12,6 +12,7 @@ const SHOTS = "/workspace/cs-learning-hub-shots";
 const DATA = fs.mkdtempSync("/tmp/cslh-e2e-");
 const bank = JSON.parse(fs.readFileSync("app/content/questions.json", "utf8"));
 const byPrompt = new Map(bank.questions.map(q => [q.prompt, q]));
+const caseBank = JSON.parse(fs.readFileSync("app-src/content/cases.json", "utf8")).cases;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = []; const errors = [];
 const ok = (name, cond, extra = "") => { results.push({ name, pass: !!cond, extra }); console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  · " + extra : ""}`); };
@@ -53,9 +54,9 @@ const topbar = () => page.evaluate(() => {
   const vis = id => { const b = document.getElementById(id); if (!b) return false; const r = b.getBoundingClientRect(); return r.width > 20 && r.height > 15 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; };
   return { quit: vis("btn-quit"), uninstall: vis("btn-uninstall"), about: !!document.querySelector(".topbar a[href='#/about']") };
 });
-for (const r of ["#/home", "#/map", "#/lesson/3", "#/quiz", "#/missed", "#/history", "#/about"]) {
+for (const r of ["#/home", "#/map", "#/lesson/3", "#/dates", "#/cert", "#/cases", "#/quiz", "#/missed", "#/history", "#/about"]) {
   await nav(r, 700); const t = await topbar();
-  ok(`top bar shows Quit, Uninstall and About on ${r}`, t.quit && t.uninstall && t.about, JSON.stringify(t));
+  ok(`top bar shows Quit and About on ${r}`, t.quit && t.about, JSON.stringify(t));
 }
 await nav("#/home", 600);
 await page.evaluate(() => window.scrollTo(0, 0));
@@ -124,6 +125,46 @@ await page.click("#lesson-map-toggle"); await sleep(300);
 await nav("#/lesson/20", 1200);
 ok("the glossary has no lesson map", !(await page.evaluate(() => !!document.querySelector("#lesson-map-toggle"))));
 ok("lesson text never mentions KEMTLS", !(await page.evaluate(() => /KEMTLS/i.test(document.body.innerText))));
+
+// ---------------- 1.7.0: the page list is gone (the lesson map is the one list of sections), and the three new pages
+await nav("#/lesson/4", 1500);
+ok("lessons no longer carry an 'On this page' list", !(await page.evaluate(() => !!document.querySelector(".kit-toc") || document.body.innerText.includes("On this page"))));
+await page.click("#lesson-map-toggle"); await sleep(500);
+ok("the lesson map lists the closing sections in one line", (await page.evaluate(() => [...document.querySelectorAll(".lmap-tail a")].map(a => a.textContent))).join("|") === "Say it in plain words|Key terms|Related pages and sources");
+await page.click("#lesson-map-toggle"); await sleep(300);
+await nav("#/cert", 900);
+await page.click("#btn-cert-sample"); await sleep(1200);
+const cert = await page.evaluate(() => ({ chain: [...document.querySelectorAll("#cert-chain .cert-link")].map(b => b.textContent || ""), rows: document.querySelectorAll("#cert-fields .cert-row[data-field]").length, links: document.querySelectorAll("#cert-fields a.cert-lesson").length }));
+ok("the sample chain decodes: three certificates in order, every signature checked", cert.chain.length === 3 && cert.chain[0].startsWith("Leaf") && cert.chain.every(t => t.includes("checks out")) && cert.rows >= 17 && cert.links >= 15, JSON.stringify(cert));
+await shot("17-your-certificate", true);
+await page.evaluate(() => { const ta = document.querySelector("#cert-input"); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; const d = "-".repeat(5); set.call(ta, d + "BEGIN PRIVATE KEY" + d + "\nAAAA\n" + d + "END PRIVATE KEY" + d); ta.dispatchEvent(new Event("input", { bubbles: true })); });
+await sleep(200); await clickText("Explain it");
+ok("a private key is refused and the box is cleared", await page.evaluate(() => (document.querySelector("#cert-problem")?.textContent || "").includes("private key") && document.querySelector("#cert-input").value === "" && !document.querySelector("#cert-fields")));
+await nav("#/dates", 900);
+const dts = await page.evaluate(() => ({ dots: document.querySelectorAll(".dates-line [data-date]").length, rows: document.querySelectorAll("#dates-ahead .dates-row, #dates-behind .dates-row").length, next: document.querySelector(".kit-callout")?.textContent || "" }));
+ok("key dates: every date is on the line and in the list, and the next one is named", dts.dots === dts.rows && dts.rows >= 30 && dts.next.startsWith("Next:"), JSON.stringify(dts));
+await shot("18-key-dates");
+await nav("#/cases", 900);
+const caseIds = await page.evaluate(() => [...document.querySelectorAll(".case-card")].map(a => a.getAttribute("data-case")));
+ok("incident cases are listed, none solved on a fresh copy", caseIds.length === caseBank.length && caseIds.length >= 8 && (await page.evaluate(() => document.querySelector("#case-count").textContent.startsWith("0 of "))), String(caseIds.length));
+const firstCase = caseBank.find(c => c.id === caseIds[0]);
+const rightCause = firstCase.causes.find(x => x.right).id, wrongCause = firstCase.causes.find(x => !x.right).id;
+await nav("#/cases/" + firstCase.id, 900);
+ok("a case cannot be answered before a check is opened", await page.evaluate(() => [...document.querySelectorAll(".case-causes .choice")].every(b => b.disabled)));
+await page.evaluate(() => document.querySelector(".case-check-head").click()); await sleep(300);
+ok("opening a check shows its finding", await page.evaluate(() => !!document.querySelector(".case-check.open .case-out") && document.querySelector("#case-checks").getAttribute("data-opened") === "1"));
+await page.click(`[data-cause="${wrongCause}"]`); await clickText("This is the cause");
+ok("a wrong cause says why and does not solve the case", (await hasText("Not the cause")) && !(await page.evaluate(() => !!document.querySelector("#case-solved"))));
+await page.click(`[data-cause="${rightCause}"]`); await clickText("This is the cause"); await sleep(400);
+ok("the right cause solves the case and shows the fix and the lesson links", await page.evaluate(() => !!document.querySelector("#case-solved") && document.querySelectorAll("#case-solved .kit-linkcard").length >= 2));
+await shot("19-incident-case", true);
+await nav("#/cases", 900);
+ok("the solved case is remembered", await page.evaluate(() => document.querySelector("#case-count").textContent.startsWith("1 of ")));
+await nav("#/map", 3800);
+await clickText("What I know", ".kit-seg-btn");
+ok("the mind map can be coloured by quiz results: one bar per study lesson and a legend", await page.evaluate(() => !!document.querySelector("#know-legend") && document.querySelectorAll("[data-know-bar]").length === 20));
+await shot("20-mindmap-what-i-know");
+await clickText("Lesson level", ".kit-seg-btn");
 
 // ---------------- sidebar: lessons grouped by study stage, all groups collapsed on every open, Glossary pinned
 const STAGE_KEYS = ["start", "certs", "vendor", "running", "keys", "ssh", "ownca", "next"];

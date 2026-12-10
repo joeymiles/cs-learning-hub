@@ -12,6 +12,9 @@ import { apiGet, apiPost, reportError, isWebPage } from "./api";
 import { AppIcon } from "./icon";
 import { useAppActions } from "./actions";
 import { SideSearch } from "./search";
+import { CasesHome, CaseRun } from "./cases";
+import { DatesPage } from "./dates";
+import { CertPage } from "./certpage";
 
 // Set by tooling/build.sh from app/VERSION. If the server that is running is an older copy (the app was
 // updated while it was open), show a restart notice instead of mixing new lessons and question ids with old code.
@@ -59,6 +62,7 @@ function Sidebar({ route, boot, locked, showClose, onClose, onNavigate }: { rout
         {item("home", "Home", undefined, cur === "" || cur === "home")}
         {item("map", "Mind map")}
         <a href={`#/lesson/${GLOSSARY_N}`} id="nav-glossary" className={"side-item pinned" + (cur === `lesson/${GLOSSARY_N}` ? " on" : "")} title="Acronym glossary">Glossary</a>
+        {item("dates", "Key dates")}
         <button type="button" id="side-lessons-toggle" className="side-head side-toggle" aria-expanded={lessonsOpen} onClick={() => setLessonsOpen(!lessonsOpen)}><span className={"chev" + (lessonsOpen ? " open" : "")} aria-hidden="true" />Lessons</button>
         {lessonsOpen && STAGES.map(st => {
           const hasCur = st.lessons.some(n => cur === `lesson/${n}`);
@@ -72,6 +76,9 @@ function Sidebar({ route, boot, locked, showClose, onClose, onNavigate }: { rout
             </div>
           );
         })}
+        <div className="side-head">Apply it</div>
+        {item("cert", "Your certificate")}
+        {item("cases", "Incident cases", undefined, route[0] === "cases")}
         <div className="side-head">Practice</div>
         {item("quiz", "Quiz", undefined, route[0] === "quiz")}
         {item("missed", "Missed questions", due ? <span className="badge">{due}</span> : undefined)}
@@ -92,6 +99,9 @@ function crumbs(p: string[]): [string, string] {
     return [st ? `Stage ${st.n} · ${st.name}` : "Lessons", `${l.n} · ${l.short}`];
   }
   if (p[0] === "map") return ["", "Mind map"];
+  if (p[0] === "dates") return ["Reference", "Key dates"];
+  if (p[0] === "cert") return ["Apply it", "Your certificate"];
+  if (p[0] === "cases") return ["Apply it", p[1] ? "Incident case" : "Incident cases"];
   if (p[0] === "quiz") return ["Practice", p[1] === "run" ? "Quiz in progress" : "Quiz"];
   if (p[0] === "missed") return ["Practice", "Missed questions"];
   if (p[0] === "history") return ["Practice", p[1] ? "History · attempt" : "History"];
@@ -129,7 +139,7 @@ function WebAbout({ boot, refresh, dark, setDark }: { boot: Boot; refresh: () =>
   const reset = async () => {
     const ok = await confirm({
       title: "Reset progress stored in this browser?", danger: true, requireText: "RESET", confirmLabel: "Reset progress",
-      body: <><span>This deletes every quiz attempt and empties the missed-question deck saved in this browser.</span><span>The theme choice stays. Lessons are left as they are. This cannot be undone.</span></>,
+      body: <><span>This deletes every quiz attempt, empties the missed-question deck and clears the solved marks on incident cases saved in this browser.</span><span>The theme choice stays. Lessons are left as they are. This cannot be undone.</span></>,
     });
     if (!ok) return;
     await apiPost("/api/history/clear", { confirm: "RESET" });
@@ -156,7 +166,7 @@ function WebAbout({ boot, refresh, dark, setDark }: { boot: Boot; refresh: () =>
       </Section>
       <Section heading="Your progress">
         <div className="set-list">
-          <SetRow title="Reset progress stored in this browser" detail="Deletes every quiz attempt and empties the missed-question deck saved in this browser. The theme choice stays. Lessons are left as they are. This cannot be undone.">
+          <SetRow title="Reset progress stored in this browser" detail="Deletes every quiz attempt, empties the missed-question deck and clears the solved marks on incident cases saved in this browser. The theme choice stays. Lessons are left as they are. This cannot be undone.">
             <button type="button" className="kit-btn kit-btn-danger-outline" id="btn-reset-progress" onClick={reset}>Reset progress…</button>
           </SetRow>
         </div>
@@ -172,7 +182,7 @@ function About({ boot, refresh, dark, setDark }: { boot: Boot; refresh: () => vo
     catch (e) { toast(String((e as Error).message), "danger"); }
   };
   const clear = async () => {
-    const ok = await confirm({ title: "Clear quiz history?", danger: true, requireText: "CLEAR", confirmLabel: "Clear history", body: <><span>This deletes every quiz attempt and empties the missed-question deck. Lessons are not affected.</span><span>This cannot be undone.</span></> });
+    const ok = await confirm({ title: "Clear quiz history?", danger: true, requireText: "CLEAR", confirmLabel: "Clear history", body: <><span>This deletes every quiz attempt, empties the missed-question deck and clears the solved marks on incident cases. Lessons are not affected.</span><span>This cannot be undone.</span></> });
     if (!ok) return;
     await apiPost("/api/history/clear", { confirm: "CLEAR" }); toast("History cleared", "success"); refresh();
   };
@@ -203,7 +213,7 @@ function About({ boot, refresh, dark, setDark }: { boot: Boot; refresh: () => vo
       </Section>
       <Section heading="Danger zone">
         <div className="set-list">
-          <SetRow title="Clear quiz history" detail="Deletes every attempt and empties the missed-question deck. Lessons are not affected. Cannot be undone.">
+          <SetRow title="Clear quiz history" detail="Deletes every attempt, empties the missed-question deck and clears the solved marks on incident cases. Lessons are not affected. Cannot be undone.">
             <button type="button" className="kit-btn kit-btn-danger-outline" id="btn-clear-history" onClick={clear}>Clear quiz history…</button>
           </SetRow>
           <SetRow title="Uninstall the app" detail="Removes the app folder, your quiz history and the Desktop shortcut it created. You'll be warned and asked to type UNINSTALL first.">
@@ -293,7 +303,11 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
     else if (id === HUB_PAGE_ID) { setTimeout(() => go("#/home"), 0); view = null; }
     else view = <Page title="Not found"><Text>That page is not part of this app.</Text></Page>;
   } else if (p[0] === "lesson") view = <LessonView n={Number(p[1])} s={route.q.get("s") || ""} f={(route.q.get("f") || "").split(",").filter(Boolean)} map={route.q.get("map") === "1"} nonce={route.nonce} />;
-  else if (p[0] === "map") view = <NavCtx.Provider value={navDefault}><MindMap /></NavCtx.Provider>;
+  else if (p[0] === "map") view = <NavCtx.Provider value={navDefault}><MindMap boot={boot} questions={questions} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} /></NavCtx.Provider>;
+  else if (p[0] === "dates") view = <NavCtx.Provider value={navDefault}><DatesPage boot={boot} pick={route.q.get("d") || ""} nonce={route.nonce} /></NavCtx.Provider>;
+  else if (p[0] === "cert") view = <NavCtx.Provider value={navDefault}><CertPage /></NavCtx.Provider>;
+  else if (p[0] === "cases" && p[1]) view = <NavCtx.Provider value={navDefault}><CaseRun key={p[1]} id={p[1]} boot={boot} refresh={refresh} /></NavCtx.Provider>;
+  else if (p[0] === "cases") view = <NavCtx.Provider value={navDefault}><CasesHome boot={boot} refresh={refresh} /></NavCtx.Provider>;
   else if (p[0] === "quiz" && p[1] === "run" && quizCfg) view = <QuizRun key={quizCfg.runId} cfg={quizCfg} questions={questions} onDone={refresh} setCfg={setQuizCfg} />;
   else if (p[0] === "quiz") view = <QuizHome questions={questions} boot={boot} q={route.q} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} />;
   else if (p[0] === "missed") view = <MissedDeck questions={questions} boot={boot} refresh={refresh} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} />;

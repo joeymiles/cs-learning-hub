@@ -211,10 +211,28 @@ def get_settings() -> dict:
         return {r["key"]: json.loads(r["value"]) for r in con.execute("SELECT key, value FROM settings")}
 
 
+def _clean_cases(value) -> dict:
+    """Solved marks for the incident cases: {case id: {solved, checks, tries, proven}}. Anything else is dropped."""
+    def num(x) -> int:
+        return max(0, min(99, x)) if isinstance(x, int) and not isinstance(x, bool) else 0
+    out = {}
+    if isinstance(value, dict):
+        for k, m in list(value.items())[:200]:
+            if isinstance(k, str) and re.fullmatch(r"[a-z0-9-]{1,60}", k) and isinstance(m, dict):
+                out[k] = {"solved": bool(m.get("solved")), "checks": num(m.get("checks")), "tries": num(m.get("tries")),
+                          "proven": m.get("proven") is not False}
+    return out
+
+
 def set_settings(values: dict) -> dict:
-    allowed = {"theme", "shortcutOffered", "shortcutPath", "shortcutNotice", "quizLength"}
+    # mapMode: how the mind map is coloured. cases: which incident cases the reader has solved.
+    allowed = {"theme", "shortcutOffered", "shortcutPath", "shortcutNotice", "quizLength", "mapMode", "cases"}
     with _db_lock, db() as con:
         for k, v in values.items():
+            if k == "mapMode" and v not in ("level", "know"):
+                continue
+            if k == "cases":
+                v = _clean_cases(v)
             if k in allowed:
                 con.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, json.dumps(v)))
     return get_settings()
@@ -311,7 +329,7 @@ def question_stats() -> dict:
 
 def clear_history() -> None:
     with _db_lock, db() as con:
-        con.executescript("DELETE FROM attempt_items; DELETE FROM attempts; DELETE FROM deck; DELETE FROM graduated;")
+        con.executescript("DELETE FROM attempt_items; DELETE FROM attempts; DELETE FROM deck; DELETE FROM graduated; DELETE FROM settings WHERE key='cases';")
     log.info("history cleared by user")
 
 

@@ -1,5 +1,5 @@
 // Lesson 9. Ported from the Grok Page source (hsm, f13d6a24-614e-40a2-a38a-6d17c2ccce7e) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 
 function usePhase(period: number, playing: boolean): [number, (v: number) => void] {
   const [ph, setPh] = useState(0);
@@ -293,18 +293,6 @@ export default function HSMPage() {
   const [bk, setBk] = useState<"backup" | "kms">("backup");
   return (
     <Page title="CS 9 · HSMs: where private keys live" width="wide" summary="What a hardware security module is, how it differs from a TPM or smart card, how CA root keys are protected and ceremonies run, what FIPS 140-3 and Common Criteria mean, how software uses an HSM, backup, quorum and cloud options, and post-quantum readiness. Facts checked 5 Dec 2026.">
-      <TableOfContents items={[
-        { label: "In plain English" },
-        { label: "What an HSM is, and how it differs from a TPM or smart card" },
-        { label: "Protecting CA keys: offline roots and key ceremonies" },
-        { label: "FIPS 140-3, Common Criteria and the CA/B Forum rules" },
-        { label: "How applications use an HSM" },
-        { label: "Backup, quorum, high availability and the cloud" },
-        { label: "HSMs and post-quantum readiness" },
-        { label: "Say it in plain words" },
-        { label: "Key terms" },
-        { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>A private key is the one secret that makes a certificate authority, a code-signing identity or a payment system trustworthy. If it is copied, the thief can sign anything in its name, and nobody can tell those signatures from real ones. A hardware security module (HSM) is a tamper-resistant device built to hold such keys: the key is created inside it, used inside it, and never leaves in readable form. Programs send the HSM data to sign or decrypt and receive the answer. They never see the key.</Text>

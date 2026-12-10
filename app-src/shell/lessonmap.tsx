@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-import { LESSON_MAP } from "./lessonmapdata";
+import { LESSON_MAP, LESSON_TAIL } from "./lessonmapdata";
 import type { MapFold, MapSection } from "./lessonmapdata";
 import { BRANCHES, leafHref } from "../lessons/mindmap";
 import type { Leaf } from "../lessons/mindmap";
@@ -10,6 +10,8 @@ import { LESSONS, LEVEL_INFO, stageOf } from "./registry";
 // that holds the section's opening text, the main mind map's keywords for that section, and its top-level folds. Every
 // card, keyword and fold is a link to that exact part of the lesson. Nothing here is written by hand: sections, opening
 // text and folds come from the lesson source at build time (lessonmapdata.ts), and keywords from BRANCHES in mindmap.tsx.
+// It is the only list of a lesson's sections: the "On this page" list each lesson used to carry did the same job and was
+// removed in 1.7.0. The closing sections that list had (recap, key terms, related pages) are one line under the cards.
 
 /** Fold titles that many sections share; they say something only together with their hint. */
 const GENERIC = /^(how it works|technical detail|edge cases?|details|details and dates|go deeper|why and what to do)$/i;
@@ -96,6 +98,7 @@ export function LessonMap({ n, go }: { n: number; go: (href: string) => void }) 
     );
   };
   const kw = leaves.filter(l => sections.some(s => s.s === l.s)).length;
+  const tail = LESSON_TAIL[n] || [];
   return (
     <nav className={"lmap" + (narrow ? " narrow" : "")} aria-label={`Map of lesson ${n}: ${lesson.short}`} data-level={lesson.level || undefined}>
       <div className="lmap-grid" ref={grid}>
@@ -111,6 +114,9 @@ export function LessonMap({ n, go }: { n: number; go: (href: string) => void }) 
         </div>
         <ol className="lmap-col" start={half + 1}>{sections.slice(half).map((s, i) => card(s, half + i, "right"))}</ol>
       </div>
+      {tail.length > 0 && (
+        <p className="lmap-tail"><span>Also on this page:</span>{tail.map(x => { const href = `#/lesson/${n}?s=${x.s}`; return <a key={x.s} href={href} onClick={follow(href)}>{x.h}</a>; })}</p>
+      )}
       <p className="lmap-note">Read the cards in number order{narrow ? "" : ": down the left side, then down the right"}. Click a card's heading to jump to that section. Each line under it opens that exact part of the lesson.</p>
     </nav>
   );

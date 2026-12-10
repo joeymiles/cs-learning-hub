@@ -1,5 +1,5 @@
 // Lesson 11. Ported from the Grok Page source (pki03) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Grid, Button, Metrics, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, Fold } from "../kit";
+import { Page, Section, Text, Callout, Table, Grid, Button, Metrics, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -134,7 +134,6 @@ function RenewalRace() {
 export default function Lifecycle() {
   return (
     <Page title="CS 11 · The certificate lifecycle" width="wide" summary="The eight steps every certificate goes through, why expiry causes outages, and why public certificate lifetimes are shrinking. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "The loop (click any stage)" }, { label: "Public TLS lifetimes are shrinking (CA/B Forum ballot SC-081v3)" }, { label: "Why expiry outages happen" }, { label: "What a good inventory records" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Every certificate is born, used, renewed and eventually retired — and it stops working the moment it expires. The goal of certificate lifecycle management is to know where every certificate is and replace each one before it runs out, increasingly by automation because public certificates are getting much shorter lives.</Text>
       </Section>
@@ -153,8 +152,9 @@ export default function Lifecycle() {
         <Shrink />
         <Text>What that does to a team: renew by hand or by machine, and watch a year go by.</Text>
         <RenewalRace />
+        <LinkCards links={[{ title: "These dates and the other main dated rules on one line: Key dates", href: "#/dates" }]} />
         <Fold title="Details and dates" hint="DCV reuse, Let's Encrypt">
-        <Text>Passed April 2025. Limits apply by issuance date, so 398-day certs issued before 15 Mar 2026 can still be in service until about April 2027. CAs often issue one day short (DigiCert: 199 days since 24 Feb 2026). Domain-validation reuse also shrinks: 200 days from March 2026 and down to 10 days in 2029. Let's Encrypt (90-day default today) moves its default to 64 days on 10 Feb 2027 and 45 days on 16 Feb 2028. To see the renewal workload for your own number of certificates, use the calculator in CS 19.</Text>
+        <Text>Passed April 2025. Limits apply by issuance date, so 398-day certs issued before 15 Mar 2026 can still be in service until about April 2027. CAs often issue one day short (DigiCert: 199 days since 24 Feb 2026). Domain-validation reuse also shrinks: 200 days from March 2026, 100 days from March 2027 and 10 days from March 2029. Let's Encrypt (90-day default today) moves its default to 64 days on 10 Feb 2027 and 45 days on 16 Feb 2028. To see the renewal workload for your own number of certificates, use the calculator in CS 19.</Text>
         <Callout lead="What this means in practice" tone="warning">At 47 days, a cert renews about 8+ times a year. Manual renewals stop scaling; ACME, CLM-platform automation and good inventory become mandatory. These rules apply to publicly trusted TLS certs only — private CAs (ADCS) and separate PKIs like X9 set their own lifetimes.</Callout>
           <Fold title="Who proposed it" level={2}>
             <Text>SC-081v3 was proposed by Apple and endorsed by Sectigo, Google and Mozilla; it passed on 11 April 2025.</Text>

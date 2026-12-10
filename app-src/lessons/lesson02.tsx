@@ -1,5 +1,5 @@
 // Lesson 2. Ported from the Grok Page source (pki13) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, TableOfContents, Bars, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, Bars, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -88,11 +88,6 @@ const P = "#/page/";
 export default function RsaVsEcc() {
   return (
     <Page title="CS 2 · RSA vs ECC: how they work, key sizes and the quantum threat" width="wide" summary="The two public-key families behind almost every certificate today: how each works, equivalent key sizes, speed, where you meet them, and what a quantum computer would break. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[
-        { label: "In plain English" }, { label: "RSA in 60 seconds" }, { label: "ECC in 60 seconds" }, { label: "Key sizes and equivalent strength" },
-        { label: "Performance and where each is used" }, { label: "What quantum computers threaten" },
-        { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>RSA and ECC (elliptic-curve cryptography) are two different kinds of math that both give you a public/private key pair. RSA relies on how hard it is to split a huge number back into its two prime factors. ECC relies on how hard it is to undo "multiplying" a point on a curve. ECC gets the same strength with much smaller keys, so it's faster and lighter.</Text>

@@ -1,4 +1,5 @@
-/* Sidebar topic search: lessons, section headings, glossary entries and mind map keywords.
+/* Sidebar topic search: lessons, section headings, glossary entries, mind map keywords, and (since 1.7.0) the three
+   "apply it" pages with their incident cases and key dates.
    Everything is matched in the browser from data the bundle already holds; nothing is sent anywhere. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -7,8 +8,10 @@ import { SECTION_INDEX } from "./searchdata";
 import { GLOSSARY } from "../lessons/lesson20";
 import { BRANCHES, leafHref } from "../lessons/mindmap";
 import { go } from "./nav";
+import { CASES } from "./cases";
+import { DATE_ITEMS } from "./dates";
 
-export type Kind = "Lessons" | "Sections" | "Glossary" | "Mind map";
+export type Kind = "Lessons" | "Sections" | "Glossary" | "Mind map" | "Pages" | "Incident cases" | "Key dates";
 export type Item = { kind: Kind; title: string; detail: string; href: string; more: string };
 type Indexed = Item & { pt: string[]; pc: string; st: string[] };
 
@@ -87,6 +90,12 @@ function buildIndex(): Indexed[] {
     if (!n) continue;
     for (const leaf of b.leaves) items.push({ kind: "Mind map", title: leaf.k, detail: `CS ${n} · ${leaf.d}`, href: leafHref(n - 1, leaf), more: `${leaf.d} ${b.name}` });
   }
+  items.push({ kind: "Pages", title: "Your certificate, explained", detail: "Paste a real certificate and read every field", href: "#/cert", more: "decode decoder paste own certificate X.509 PEM fields chain" });
+  items.push({ kind: "Pages", title: "Incident cases", detail: "Diagnose a failure from what the client sees", href: "#/cases", more: "troubleshooting diagnose outage practice broken" });
+  items.push({ kind: "Pages", title: "Key dates", detail: "The main dated rules in the lessons on one line", href: "#/dates", more: "calendar timeline deadlines dates schedule" });
+  // A case is found by its headline and its error text only, so the search never gives the cause away.
+  for (const c of CASES) items.push({ kind: "Incident cases", title: c.title, detail: c.symptom.text.split("\n")[0].slice(0, 90), href: `#/cases/${c.id}`, more: c.symptom.text });
+  for (const d of DATE_ITEMS) items.push({ kind: "Key dates", title: d.title, detail: `${d.shown} · ${d.who}`, href: `#/dates?d=${d.id}`, more: `${d.what} ${d.shown}` });
   return items.map(it => { const pt = tokens(it.title); return { ...it, pt, pc: pt.join(""), st: tokens(it.more) }; });
 }
 

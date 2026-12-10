@@ -1,5 +1,5 @@
 // Lesson 8. Ported from the Grok Page source (pki06) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -130,7 +130,6 @@ export default function ADCS() {
   const [m, setM] = useState<"auto" | "ndes" | "esc1">("auto");
   return (
     <Page title="CS 8 · Microsoft ADCS (private enterprise PKI)" width="wide" summary="Active Directory Certificate Services: the two-tier hierarchy, templates, autoenrollment, CDP/AIA publishing, NDES/SCEP and the attack paths to watch. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Two-tier hierarchy (animated)" }, { label: "Enrollment flows" }, { label: "Certificate templates" }, { label: "CDP and AIA publishing" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>ADCS (Active Directory Certificate Services) is the certificate authority built into Windows Server. Companies use it to hand out certificates to their own computers, users, Wi-Fi and VPN automatically. Only machines told to trust its root (usually through Active Directory) trust those certificates, which makes it a private PKI.</Text>
       </Section>

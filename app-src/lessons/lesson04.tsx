@@ -1,5 +1,5 @@
 // Lesson 4. Ported from the Grok Page source (pki02) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Grid, BulletList, LinkCards, TableOfContents, Input, Segmented, useGrokTheme, useState, useEffect, Fold } from "../kit";
+import { Page, Section, Text, Callout, Table, Grid, BulletList, LinkCards, Input, Segmented, useGrokTheme, useState, useEffect, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -118,7 +118,6 @@ function ClientChecks() {
 export default function Anatomy() {
   return (
     <Page title="CS 4 · Anatomy of an X.509 certificate" width="wide" summary="What's inside a certificate, what each extension does, and the file formats you will handle every day.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Interactive certificate" }, { label: "File formats and encodings" }, { label: "Common mistakes" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>A certificate is a small, signed data record: a public key, the names it's valid for, how long it's valid, what it may be used for, and the issuer's signature over all of it. Every field answers a question a client asks before trusting it. Click through the fields below.</Text>
       </Section>
@@ -127,6 +126,7 @@ export default function Anatomy() {
         <CertExplorer />
         <Text>Now see how a client uses those fields. Change the hostname, dates or purpose and watch which check fails first.</Text>
         <ClientChecks />
+        <LinkCards links={[{ title: "Do this with a real certificate: Your certificate, explained", href: "#/cert" }]} />
         <Fold title="Technical detail: encoding" hint="ASN.1, OIDs, TBS">
           <BulletList items={["The certificate's fields are written down in ASN.1 (Abstract Syntax Notation One), a notation for describing data structures, and encoded in DER (binary).", "Three top-level parts: tbsCertificate (the 'to be signed' fields), signatureAlgorithm, signatureValue.", "Every algorithm, extension and policy is named by an OID (Object Identifier), e.g. 2.5.29.17 = SAN.", "Extensions can be marked critical: a client that doesn't understand a critical extension must reject the cert."]} />
           <Fold title="Edge case: post-quantum certificates" level={2} hint="→ CS 21">

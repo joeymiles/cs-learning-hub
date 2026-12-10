@@ -1,5 +1,5 @@
 // Lesson 3. Ported from the Grok Page source (pki01) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Steps, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Steps, Grid, Button, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -186,7 +186,6 @@ export default function PKIFoundations() {
   ];
   return (
     <Page title="CS 3 · Foundations: keys, CAs and the chain of trust" width="wide" summary="Public-key cryptography, what a Certificate Authority does, and how a client decides to trust a certificate — with animations.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "Signing vs encrypting (animated)" }, { label: "The chain of trust (animated validation)" }, { label: "Trust stores" }, { label: "Key algorithms you will see" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Every party has a key pair: a <b>private key</b> kept secret and a <b>public key</b> shared freely. What the private key signs, anyone can check with the public key; what someone encrypts to the public key, only the private key can open. A <b>certificate</b> is a signed statement from a <b>Certificate Authority (CA)</b> saying “this public key belongs to this name.” <b>PKI</b> (Public Key Infrastructure) is all the people, policies, CAs, and systems that create, distribute, and revoke those statements.</Text>
         <Fold title="The three objects" hint="private key · public key · certificate">

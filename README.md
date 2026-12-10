@@ -1,14 +1,14 @@
 # CS Learning Hub
 
-**Cryptographic Services Learning Hub** is a study app, online or offline, for cryptographic services: PKI, certificates, keys, SSH and post-quantum cryptography. It has 21 animated lessons (the acronym glossary is pinned in the sidebar; the sidebar, Home and the mind map group the other 20 lessons into eight study stages, listed in reading order so each lesson comes after the ones it relies on; each lesson is tagged Entry, Beginner, Intermediate or Advanced; every group is collapsed when the app opens, except that the group holding the lesson on screen opens by itself), a clickable mind map, a lesson map on each of the 20 study lessons (the lesson in the middle, one card per section, each card and keyword a link to that part), and a quiz with history and a spaced-repetition "missed" deck.
+**Cryptographic Services Learning Hub** is a study app, online or offline, for cryptographic services: PKI, certificates, keys, SSH and post-quantum cryptography. It has 21 animated lessons (the acronym glossary is pinned in the sidebar; the sidebar, Home and the mind map group the other 20 lessons into eight study stages, listed in reading order so each lesson comes after the ones it relies on; each lesson is tagged Entry, Beginner, Intermediate or Advanced; every group is collapsed when the app opens, except that the group holding the lesson on screen opens by itself), a clickable mind map that can be coloured by your own quiz results, a lesson map on each of the 20 study lessons (the lesson in the middle, one card per section, each card and keyword a link to that part), a quiz with history and a spaced-repetition "missed" deck, and three pages that put the lessons to work: **Your certificate** (paste a real certificate and read every field), **Incident cases** (diagnose a failure from what the client sees) and **Key dates** (the main dated rules in the lessons on one line, with today marked).
 
 ![CS Learning Hub home screen: study stages in the sidebar, the mind map entry and quiz practice tiles](docs/screenshot.png)
 
-Version: see `app/VERSION` (1.6.0).
+Version: see `app/VERSION` (1.7.0).
 
 ## Web version
 
-The same lessons, mind map and quizzes are built as a static site in `docs/`. Anyone can open it in a browser, with no account and no application server. Quiz history, the missed-question deck and the theme stay in that browser's localStorage. There are no analytics, no tracking and no cookies. About has **Reset progress stored in this browser**.
+The same lessons, mind map and quizzes are built as a static site in `docs/`. Anyone can open it in a browser, with no account and no application server. Quiz history, the missed-question deck, the solved marks on incident cases and the theme stay in that browser's localStorage. There are no analytics, no tracking and no cookies. About has **Reset progress stored in this browser**.
 
 The web site leaves out Quit, Uninstall, the Desktop shortcut and the restart-to-update notice. Those belong to the Windows app.
 
@@ -49,7 +49,7 @@ Everything the app writes goes in **`data\`** inside the app folder:
 
 | File | What |
 |---|---|
-| `data\history.sqlite3` | Quiz attempts, per-question results, the missed deck, settings. Version 1.1.0 renamed question ids to the new lesson order once, on first start (see the changelog); version 1.6.0 renames eight more, for the questions that moved from lesson 18 to the new lesson 21. Nothing is deleted. |
+| `data\history.sqlite3` | Quiz attempts, per-question results, the missed deck, settings (theme, how the mind map is coloured, which incident cases are solved). Version 1.1.0 renamed question ids to the new lesson order once, on first start (see the changelog); version 1.6.0 renames eight more, for the questions that moved from lesson 18 to the new lesson 21. Nothing is deleted. |
 | `data\logs\app.log` | App log, capped at 512 KB × 3 files |
 | `data\last-launch-error.txt` | Written only when a start fails |
 | `data\run.json` | Port and process ID of the running app; removed on quit |
@@ -63,6 +63,7 @@ Everything the app writes goes in **`data\`** inside the app folder:
 - Each run creates a random token. Requests that change data must carry that token and come from the app's own address. Other web pages can't use the app, including through DNS rebinding.
 - There are no network calls and no analytics. React and all styles are bundled locally. Source links in lessons go to public sites (RFCs, NIST, CA/B Forum) and open in a separate window.
 - Examples use placeholder names (`example.com`, Example Corp, `bank.example`).
+- **Your certificate** decodes what you paste inside the page itself. The text is not sent to the local server, not written to disk and not logged. Only certificates are read: a private key, or a `.pfx` / `.p12` file (which holds one), is refused unread and the box is cleared.
 
 ## Quiz and the missed deck
 
@@ -89,6 +90,15 @@ The quickest a question can leave is day 1 (wrong), day 2 (box 1 → 2), day 5 (
 
 Questions live in `app\content\questions.json`. Each needs a unique `id` (`pNN-NN`: the lesson number, then a running number; a number is never used twice, so `p18-05` to `p18-12`, whose questions moved to lesson 21 in version 1.6.0, stay retired), a `topic` (1–21), a `difficulty`, a `type`, an `explanation`, and an `anchor` (`section` id plus an optional `folds` chain) pointing into the lesson. After an edit, run `python tooling\validate_questions.py` from the app folder: it checks that every answer index exists and that each anchor names a real lesson section.
 
+## Beyond the lessons: three pages that use them
+
+- **Your certificate** (`#/cert`). Paste a certificate or a whole chain (PEM, bare Base64 or hex), or open a `.cer`, `.crt`, `.pem`, `.der` or `.p7b` file. The page decodes it in the window with its own small DER reader (`app-src/shell/x509.ts`, no library), explains each field in plain words, points out what stands out (expiry, lifetime against the 200, 100 and 47-day limits, missing names, the clientAuth change, Certificate Transparency timestamps) and links each part to the lesson that explains it. When the issuer is in what you pasted, it checks the signature with the browser's own cryptography (RSA and ECDSA). It does not check a trust store, revocation or a host name. A sample chain is built in.
+- **Incident cases** (`#/cases`). Twelve cases. Each starts from an error as a browser, a log or a terminal shows it. You choose what to inspect, each check shows what you would find (some show nothing wrong), and you name the cause. The possible causes are in a new order on every run, a wrong answer costs a try, and the reasons are shown only once the case is solved, so a case cannot be worked out by guessing. The answer explains the fix, how to stop it happening again and where the lessons cover it. Solved cases are remembered with the number of checks and tries.
+- **Key dates** (`#/dates`). The dated rules the lessons give, on one line with today marked: certificate lifetimes, validation rules, the clientAuth change, revocation, post-quantum deadlines, private PKI and hardware. Each date links to the lesson part it comes from.
+- **Mind map, "What I know".** The mind map can colour each keyword by your quiz answers on that part of the lesson (known, started, missed, not tried), and start a short quiz from the gaps on screen.
+
+The data lives in `app-src/content/`: `cases.json`, `dates.json` and `certlinks.json` (which lesson part each certificate field links to). `python tooling\validate_data.py` checks them, including that every lesson link names a section and fold that exist.
+
 ## Uninstall
 
 **Uninstall…** (on the About page, under Danger zone) asks you to type `UNINSTALL` and warns first that **all quiz history is deleted and can't be recovered**. It then closes the app and removes:
@@ -112,7 +122,7 @@ app\server.py                  local server (Python standard library)
 app\VERSION, app\CSLH-APP-ROOT.txt
 app\static\                    index.html, app.js (prebuilt), app.css, icon.ico, icon.png
 app\content\questions.json     question bank
-app-src\                       lesson and app source (TypeScript): kit, shell, lessons
+app-src\                       lesson and app source (TypeScript): kit, shell, lessons, content (incident cases, key dates)
 tooling\                       build scripts, question validator, tests (run `npm ci` here before building)
 tooling\build-web.sh           rebuild the static site in docs\ (local; no GitHub Actions)
 data\                          created on first run (your history, logs)
@@ -122,7 +132,7 @@ The app runs from `app\` alone: `app-src\` and `tooling\` are only needed to cha
 
 ## Rebuilding
 
-Node.js is needed to build, not to run the app. Once, in `tooling\`, run `npm ci` to install the build tools (they go in `tooling\node_modules\`, which is not in Git). Then, from the app folder, `bash tooling/build.sh` runs a TypeScript check, bundles `app/static/app.js` with esbuild (React included), and runs three checks: the question bank, the mind map links and the glossary links. On Windows run it from Git Bash; the script calls `python3`, so if that name isn't on your PATH, run `python tooling\build_search_index.py` (it also writes the lesson map data and the question-id map for the web version), `python tooling\validate_questions.py`, `python tooling\validate_mindmap.py` and `python tooling\validate_glossary.py` yourself. The tests in `tooling\` were written on Linux, and `e2e.mjs` still expects the 1.2.0 top bar.
+Node.js is needed to build, not to run the app. Once, in `tooling\`, run `npm ci` to install the build tools (they go in `tooling\node_modules\`, which is not in Git). Then, from the app folder, `bash tooling/build.sh` runs a TypeScript check, bundles `app/static/app.js` with esbuild (React included), and runs four checks: the question bank, the mind map links, the glossary links and the data files behind the three "apply it" pages. On Windows run it from Git Bash; the script calls `python3`, so if that name isn't on your PATH, run `python tooling\build_search_index.py` (it also writes the lesson map data and the question-id map for the web version), `python tooling\validate_questions.py`, `python tooling\validate_mindmap.py`, `python tooling\validate_glossary.py` and `python tooling\validate_data.py` yourself. The tests in `tooling\` were written on Linux, and `e2e.mjs` still expects the 1.2.0 top bar.
 
 ## Local-app standards this app follows
 

@@ -1,5 +1,5 @@
 // Lesson 19. Ported from the Grok Page source (pki17) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, Fold } from "../kit";
+import { Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, useGrokTheme, useState, useEffect, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -216,11 +216,6 @@ const P = "#/page/";
 export default function Agility() {
   return (
     <Page title="CS 19 · Crypto agility: inventory, automation and a post-quantum plan" width="wide" summary="What crypto agility means, how to build a cryptographic inventory (CBOM), how to prioritize with Mosca's theorem, what 47-day certificates cost a team that renews by hand, why automation comes first, and a phased post-quantum playbook. Facts checked 4 Dec 2026.">
-      <TableOfContents items={[
-        { label: "In plain English" }, { label: "What crypto agility means" }, { label: "Building a cryptographic inventory (CBOM)" }, { label: "Prioritizing: Mosca's theorem" },
-        { label: "The cost of 47 days (calculator)" }, { label: "Automation is the prerequisite" }, { label: "A phased PQC playbook" },
-        { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" },
-      ]} />
 
       <Section heading="In plain English">
         <Text>Crypto agility means being able to swap the cryptography in your systems — an algorithm, a key size, a certificate authority — quickly and without rewriting everything. You can't swap what you can't find, so step one is an inventory of every certificate, key and algorithm in use. Two forces make this urgent now: public certificate lifetimes are shrinking toward 47 days, and governments want quantum-safe cryptography in place by the early 2030s.</Text>

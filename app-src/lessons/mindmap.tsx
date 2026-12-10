@@ -1,7 +1,13 @@
 // Ported from the Grok Page source (mindmap) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Button, Select, Rows, LinkCards, useGrokTheme, useNav, useState, useEffect, useRef } from "../kit";
+import { Page, Section, Text, Button, Select, Segmented, Rows, LinkCards, useGrokTheme, useNav, useState, useEffect, useRef, useMemo } from "../kit";
 import type { KeyboardEvent, MouseEvent } from "../kit";
 import { STAGES, LESSONS, LEVEL_INFO, LEVEL_KEYS, GLOSSARY_N } from "../shell/registry";
+import { knowledge, gapIds, knowText, KNOW_INFO, KNOW_ORDER } from "../shell/know";
+import type { KnowState } from "../shell/know";
+import { shuffle, runOrder } from "../shell/shuffle";
+import { apiPost } from "../shell/api";
+import type { Boot } from "../shell/main";
+import type { QBank, QuizConfig } from "../shell/quiz";
 
 // CS Learning Hub: BRANCHES[i] holds the keywords of lesson i + 1. The map has three zoom steps: the whole field (eight
 // study stages), one stage (its lessons and their keywords), and one lesson (each keyword explained, with "Open lesson").
@@ -292,9 +298,23 @@ let LEFT_AT: { stage: number; lesson: number | null } | null = null;
 let poppedAt = 0;
 if (typeof window !== "undefined") window.addEventListener("popstate", () => { poppedAt = Date.now(); });
 
-export default function MindMap() {
+const GAP_QUIZ = 10;   // questions in one "quiz my gaps" run
+// The colouring the reader last chose in this run of the app. The map is built again on every visit, and the saved
+// setting it starts from is only read again after a restart or a finished quiz, so the choice is kept here as well.
+let LAST_MODE: "level" | "know" | null = null;
+const KNOW_TEXT: Record<KnowState, "success" | "accent" | "danger" | "secondary"> = { known: "success", partly: "accent", missed: "danger", new: "secondary", none: "secondary" };
+
+export default function MindMap({ boot, questions, start }: { boot?: Boot; questions?: QBank | null; start?: (c: QuizConfig) => void } = {}) {
   const t = useGrokTheme();
   const nav = useNav();
+  // "What I know" colours each keyword by the reader's own quiz results instead of by the lesson's level. The choice is
+  // remembered. Nothing new is stored for it: it reads the quiz statistics and the missed deck the app already keeps.
+  const [mode, setModeState] = useState<"level" | "know">(LAST_MODE || (boot && boot.settings.mapMode === "know" ? "know" : "level"));
+  const setMode = (m: "level" | "know") => { LAST_MODE = m; setModeState(m); apiPost("/api/settings", { mapMode: m }).catch(() => {}); };
+  const stats = (boot && boot.stats) || {};
+  const deckIds: string[] = ((boot && boot.deck && boot.deck.items) || []).map((d: { qid: string }) => d.qid);
+  const know = useMemo(() => (questions ? knowledge(BRANCHES, questions.questions, stats, deckIds) : null), [questions, boot]);
+  const knowing = mode === "know" && !!know;
   const back = useRef(LEFT_AT && Date.now() - poppedAt < 1500 ? LEFT_AT : null).current;
   const [g, setG] = useState(back ? 1 : 0);  // growth of the full map on first paint
   // Where the camera is. `a` is how far a stage is open and `b` how far a lesson is open, both as plain 0..1 time;
@@ -329,7 +349,7 @@ export default function MindMap() {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, []);
+  }, [knowing]);     // the "what I know" note adds a line above the drawing, so the room below it is measured again
   const asp = box ? box.w / box.h : MAP_ASPECT;
 
   useEffect(() => {
@@ -448,6 +468,21 @@ export default function MindMap() {
   // The buttons are always there and only hidden when they do not apply, so the row keeps its height and the drawing
   // below it does not move when a stage or lesson opens.
   const vis = (on: boolean) => ({ visibility: on ? "visible" : "hidden" } as const);
+  // What I know: totals for the legend, and the questions a "quiz my gaps" run would take from what is on screen.
+  const study = STAGES.flatMap(st => st.lessons.map(n => n - 1));
+  const tally: Record<KnowState, number> = { known: 0, partly: 0, missed: 0, new: 0, none: 0 };
+  if (know) for (const i of study) for (const k of know[i].leaves) tally[k.state]++;
+  const scope = v.lesson !== null ? [v.lesson] : v.stage !== null ? STAGES[v.stage].lessons.map(n => n - 1) : study;
+  const scopeName = v.lesson !== null ? `${BRANCHES[v.lesson].page} · ${BRANCHES[v.lesson].name}` : v.stage !== null ? `Stage ${STAGES[v.stage].n} · ${STAGES[v.stage].name}` : "all lessons";
+  const deckSet = new Set(deckIds);
+  const gapMissed = know ? scope.flatMap(i => know[i].lesson.qids.filter(id => deckSet.has(id))) : [];
+  const gapAll = know ? scope.flatMap(i => gapIds(know[i].lesson, stats, deckSet)) : [];
+  const quizGaps = () => {
+    if (!start || !gapAll.length) return;
+    const untried = gapAll.filter(id => !deckSet.has(id));
+    const picked = [...shuffle(gapMissed), ...shuffle(untried)].slice(0, GAP_QUIZ);
+    start({ runId: Date.now(), label: `Gaps · ${scopeName}`, mode: "gaps", filters: { scope: scopeName }, qids: runOrder(picked) });
+  };
 
   return (
     <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole learning set. Eight numbered branches, read clockwise from the top right, hold the 20 lessons in study order. Click a branch to see its lessons and their keywords, then click a lesson to see each keyword explained. A text outline of every branch is below the map.">
@@ -461,7 +496,14 @@ export default function MindMap() {
           <span style={vis(v.lesson !== null)}><Button label={`Open ${v.lesson !== null ? BRANCHES[v.lesson].page : "CS 19"} lesson →`} variant="primary" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i)); }} /></span>
           <span style={vis(v.lesson !== null)}><Button label="Lesson map" variant="quiet" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i) + "?map=1"); }} /></span>
         </div>
-        <div className="lv-legend" style={{ marginBottom: 8 }}><span>Lesson level:</span>{LEVEL_KEYS.map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>
+        <div className="map-mode">
+          {know && <span className="map-mode-pick" role="group" aria-labelledby="map-mode-label"><span id="map-mode-label">Colour by</span><Segmented options={[{ value: "level", label: "Lesson level" }, { value: "know", label: "What I know" }]} value={mode} onChange={m => setMode(m as "level" | "know")} /></span>}
+          {knowing
+            ? <div className="lv-legend know-legend" id="know-legend">{KNOW_ORDER.map(k => <span key={k} className="know-chip" data-know={k} title={KNOW_INFO[k].blurb}><span className="know-dot" aria-hidden="true" />{`${KNOW_INFO[k].name} ${tally[k]}`}</span>)}</div>
+            : <div className="lv-legend"><span>Lesson level:</span>{LEVEL_KEYS.map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>}
+          {knowing && start && <button type="button" className="kit-btn kit-btn-quiet" id="btn-quiz-gaps" disabled={!gapAll.length} onClick={quizGaps} title={`Questions you missed or have not tried, from ${scopeName}`}>{gapAll.length ? `Quiz my gaps: ${Math.min(GAP_QUIZ, gapAll.length)} of ${gapAll.length} questions` : "No gaps here"}</button>}
+        </div>
+        {knowing && <p className="know-note">Each keyword is coloured by your own quiz answers on that part of the lesson. A question counts as right once you have answered it and it is not in your missed deck. Keywords that sit in the same section of a lesson share one result. The bar under each lesson counts all of that lesson's questions, including the ones on parts that have no keyword. Open a stage to see its keywords; the outline below the map says the same in words.</p>}
         {/* The caption keeps a fixed minimum height so the map below it does not move when the wording changes. */}
         <div style={{ minHeight: 48 }} aria-live="polite"><Text>{caption}</Text></div>
 
@@ -511,6 +553,7 @@ export default function MindMap() {
                       const y = pillY(blk, j, o), cy = y + L_H / 2;
                       const lv = LESSONS[i].level;
                       const col = lv ? LEVEL_INFO[lv].color : t.fill.accent;
+                      const lk = knowing && know ? know[i] : null;      // this lesson's quiz results, when the map is coloured by them
                       const focus = isT && v.lesson === i;                                     // this is the lesson being opened
                       const f = focus ? easeIO(v.b) : 0;                                       // how far its keywords have spread
                       const sib = isT && v.lesson !== null && !focus ? 1 - smooth(remap(v.b, 0, 0.5)) : 1;   // its neighbours fade
@@ -528,19 +571,45 @@ export default function MindMap() {
                             // Once the lesson is open, each keyword is its own link to the part of the lesson that explains it.
                             const kLive = focus && v.b > 0.9;
                             const openAt = () => nav.go(leafHref(i, l));
+                            const kk = lk ? lk.leaves[k] : null;
+                            const kcol = kk ? KNOW_INFO[kk.state].color : col;
+                            const hollow = !!kk && (kk.state === "new" || kk.state === "none");
                             return (
-                              <g key={k} opacity={kOp} {...(kLive ? { style: { cursor: "pointer" }, role: "link", tabIndex: 0, "aria-label": `Open ${BRANCHES[i].page} at ${l.k}`, onClick: (e: MouseEvent) => { e.stopPropagation(); openAt(); }, onKeyDown: onKey(openAt) } : {})}>
-                                {kLive && <rect x={blk.dir > 0 ? kx - 34 : kx - DW - 10} y={ky - 42} width={DW + 44} height={84} fill="transparent" />}
-                                <path d={`M${outerX},${cy} C${outerX + blk.dir * 50},${cy} ${kx - blk.dir * 66},${ky} ${kx - blk.dir * 16},${ky}`} fill="none" style={{ stroke: col }} strokeWidth={4 + 2 * f} strokeLinecap="round" />
-                                {f > 0 && <circle cx={kx - blk.dir * 16} cy={ky} r={8 * f} style={{ fill: col }} />}
+                              <g key={k} opacity={kOp} {...(kLive ? { style: { cursor: "pointer" }, role: "link", tabIndex: 0, "aria-label": `Open ${BRANCHES[i].page} at ${l.k}${kk ? `. ${knowText(kk)}` : ""}`, onClick: (e: MouseEvent) => { e.stopPropagation(); openAt(); }, onKeyDown: onKey(openAt) } : {})}>
+                                {kLive && <rect x={blk.dir > 0 ? kx - 34 : kx - DW - 10} y={ky - 42} width={DW + 44} height={kk ? 108 : 84} fill="transparent" />}
+                                <path d={`M${outerX},${cy} C${outerX + blk.dir * 50},${cy} ${kx - blk.dir * 66},${ky} ${kx - blk.dir * 16},${ky}`} fill="none" style={{ stroke: kcol }} strokeWidth={4 + 2 * f} strokeLinecap="round" strokeDasharray={kk && kk.state === "new" ? "12 12" : kk && kk.state === "none" ? "2 12" : undefined} />
+                                {f > 0 && <circle cx={kx - blk.dir * 16} cy={ky} r={8 * f} style={{ fill: hollow ? t.bg.base : kcol, stroke: kcol }} strokeWidth={hollow ? 3 : 0} />}
                                 <text x={kx} y={ky + 10 - 16 * f} textAnchor={anchor} fill={t.text.primary} fontSize={28 + 2 * f} fontWeight={560} fontFamily={t.font.family}>{l.k}</text>
                                 {f > 0 && <text x={kx} y={ky + 30} textAnchor={anchor} fill={t.text.secondary} fontSize={22} fontFamily={t.font.family} opacity={smooth(remap(v.b, 0.4, 0.9))}>{l.d}</text>}
+                                {f > 0 && kk && <text x={kx} y={ky + 58} textAnchor={anchor} fill={t.text[KNOW_TEXT[kk.state]]} fontSize={20} fontWeight={600} fontFamily={t.font.family} opacity={smooth(remap(v.b, 0.4, 0.9))}>{knowText(kk)}</text>}
                               </g>
                             );
                           })}
-                          <rect x={lx} y={y} width={lw} height={L_H} rx={L_H / 2} style={{ fill: col }} />
-                          <text x={lx + lw / 2} y={cy + 11} textAnchor="middle" fontSize={32} fontWeight={600} fontFamily={t.font.family} style={{ fill: lv ? "var(--lv-on)" : t.text.onColor }}>{`${BRANCHES[i].page} · ${BRANCHES[i].name}`}</text>
-                          {isT && lv && <text x={lx + lw / 2} y={y + L_H + 32} textAnchor="middle" fill={t.text.secondary} fontSize={23} fontFamily={t.font.family} opacity={smooth(remap(v.a, 0.6, 0.95))}>{`${LEVEL_INFO[lv].name} level`}</text>}
+                          {lk ? (
+                            <>
+                              {/* What I know: a plain pill with a bar of this lesson's questions: right, then missed, then not tried. */}
+                              <rect x={lx} y={y} width={lw} height={L_H} rx={L_H / 2} fill={t.bg.elevated} stroke={t.border.strong} strokeWidth={3} />
+                              <text x={lx + lw / 2} y={cy + 3} textAnchor="middle" fontSize={32} fontWeight={600} fontFamily={t.font.family} fill={t.text.primary}>{`${BRANCHES[i].page} · ${BRANCHES[i].name}`}</text>
+                              {lk.lesson.total > 0 && (() => {
+                                const x0 = lx + 52, w = lw - 104, yb = y + L_H - 14;
+                                const r = w * lk.lesson.right / lk.lesson.total, m = w * lk.lesson.missed / lk.lesson.total;
+                                return (
+                                  <g data-know-bar={`${lk.lesson.right}/${lk.lesson.missed}/${lk.lesson.total}`}>
+                                    <path d={`M${x0},${yb} h${w}`} fill="none" stroke={t.border.default} strokeWidth={8} strokeLinecap="round" />
+                                    {r > 0 && <path d={`M${x0},${yb} h${r}`} fill="none" style={{ stroke: KNOW_INFO.known.color }} strokeWidth={8} strokeLinecap="round" />}
+                                    {m > 0 && <path d={`M${x0 + r},${yb} h${m}`} fill="none" style={{ stroke: KNOW_INFO.missed.color }} strokeWidth={8} strokeLinecap="round" />}
+                                  </g>
+                                );
+                              })()}
+                              {isT && <text x={lx + lw / 2} y={y + L_H + 32} textAnchor="middle" fill={t.text.secondary} fontSize={23} fontFamily={t.font.family} opacity={smooth(remap(v.a, 0.6, 0.95))}>{`${lk.lesson.right} of ${lk.lesson.total} questions right${lk.lesson.missed ? `, ${lk.lesson.missed} missed` : ""}`}</text>}
+                            </>
+                          ) : (
+                            <>
+                              <rect x={lx} y={y} width={lw} height={L_H} rx={L_H / 2} style={{ fill: col }} />
+                              <text x={lx + lw / 2} y={cy + 11} textAnchor="middle" fontSize={32} fontWeight={600} fontFamily={t.font.family} style={{ fill: lv ? "var(--lv-on)" : t.text.onColor }}>{`${BRANCHES[i].page} · ${BRANCHES[i].name}`}</text>
+                              {isT && lv && <text x={lx + lw / 2} y={y + L_H + 32} textAnchor="middle" fill={t.text.secondary} fontSize={23} fontFamily={t.font.family} opacity={smooth(remap(v.a, 0.6, 0.95))}>{`${LEVEL_INFO[lv].name} level`}</text>}
+                            </>
+                          )}
                           {focus && <text x={lx + lw / 2} y={y + L_H + 64} textAnchor="middle" fill={t.text.accent} fontSize={23} fontWeight={600} fontFamily={t.font.family} opacity={smooth(remap(v.b, 0.5, 1))}>open lesson ›</text>}
                         </g>
                       );
@@ -574,7 +643,7 @@ export default function MindMap() {
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", ...t.font.heading3, fontWeight: 600, color: t.text.primary }}>
                   <span>{`${b.page} · ${b.name}`}</span>{lv && <span className="lv-chip" data-level={lv}>{LEVEL_INFO[lv].name}</span>}
                 </div>
-                <Rows rows={b.leaves.map(l => ({ title: l.k, detail: l.d }))} />
+                <Rows rows={b.leaves.map((l, k) => { const kk = knowing && know ? know[n - 1].leaves[k] : null; return { title: l.k, detail: l.d, meta: kk ? knowText(kk) : undefined }; })} />
                 <div style={{ marginTop: 4, marginBottom: 8, display: "flex", gap: 8, flexWrap: "wrap" }}><Button label={`Open ${b.page} lesson →`} variant="quiet" onClick={() => nav.go(lessonHref(n - 1))} /><Button label={`${b.page} lesson map`} variant="quiet" onClick={() => nav.go(lessonHref(n - 1) + "?map=1")} /></div>
               </div>
             );

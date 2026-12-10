@@ -1,5 +1,5 @@
 // Lesson 13. Ported from the Grok Page source (pki08) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, TableOfContents, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Grid, Button, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -172,7 +172,6 @@ const VENDOR: Step[] = [
 export default function Automation() {
   return (
     <Page title="CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers" width="wide" summary="How certificates get issued and installed without humans: ACME, CLM platforms and agents, a worked example where a vendor hosts one of your names, and how load balancers hold and use certificates. Facts checked 8 Dec 2026.">
-      <TableOfContents items={[{ label: "In plain English" }, { label: "ACME: automatic issuance (animated)" }, { label: "Auto-provisioning patterns" }, { label: "CLM platforms (neutral overview)" }, { label: "Worked example: a vendor hosts your subdomain" }, { label: "Load balancers and certificates (animated)" }, { label: "Say it in plain words" }, { label: "Key terms" }, { label: "Related pages and sources" }]} />
       <Section heading="In plain English">
         <Text>Automation means software requests, installs and renews certificates so no person has to remember. ACME is the standard protocol for web servers, other protocols cover devices, and a certificate lifecycle management (CLM) platform ties it together across many CAs and endpoints like load balancers. With public certificates heading to 47-day lifetimes, this is no longer optional.</Text>
       </Section>
