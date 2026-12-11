@@ -1,5 +1,5 @@
 // Lesson 18. Ported from the Grok Page source (pki14) on 2026-12-05. Its certificate half became lesson 21 on 2026-12-09. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, useGrokTheme, useNav, useState, useEffect, useRef, Fold } from "../kit";
 
 
 type Actor = { id: string; label: string; sub?: string };
@@ -61,6 +61,7 @@ function FlowPlayer({ actors, steps, height = 360 }: { actors: Actor[]; steps: S
 
 function Harvest() {
   const t = useGrokTheme();
+  const nav = useNav();                       // nav.printAll: the page is being written for the text version
   const [x, setX] = useState("10");
   const [y, setY] = useState("5");
   const [z, setZ] = useState("10");
@@ -105,7 +106,8 @@ function Harvest() {
         )}
         <circle cx={px(cursorYr)} cy={250} r={7} fill={t.text.accent} />
       </svg>
-      <div style={{ fontFamily: t.font.family, fontSize: 15, color: risk ? t.text.danger : t.text.success, fontWeight: 600 }}>{risk ? `x + y = ${nx + ny} > z = ${nz}: start now — data captured before you finish migrating will still matter when a CRQC exists.` : `x + y = ${nx + ny} ≤ z = ${nz}: on this guess you finish in time, but z is uncertain.`}</div>
+      {/* The app shows the outcome for the numbers typed in. The text version has no numbers to type, so it gets both outcomes as a rule. */}
+      <div style={{ fontFamily: t.font.family, fontSize: 15, color: risk ? t.text.danger : t.text.success, fontWeight: 600 }}>{nav.printAll ? "If x + y is greater than z: start now. Data captured before you finish migrating will still matter when a CRQC exists. If x + y is at most z: on this guess you finish in time, but z is uncertain." : risk ? `x + y = ${nx + ny} > z = ${nz}: start now — data captured before you finish migrating will still matter when a CRQC exists.` : `x + y = ${nx + ny} ≤ z = ${nz}: on this guess you finish in time, but z is uncertain.`}</div>
     </div>
   );
 }

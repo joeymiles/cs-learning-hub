@@ -56,7 +56,14 @@ export function useGrokTheme(): GrokTheme { return useContext(ThemeCtx); }
 export function slug(s: string): string {
   return String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 }
-export type NavApi = { go: (href: string) => void; openFolds: string[]; expandAll: number; collapseAll: number };
+/** expandAll and collapseAll share one running number: the higher one is the button pressed last (see LessonView).
+    printAll: every fold and collapsible section starts open. Set only by the text version (app-src/text/entry.tsx),
+    which renders a lesson once, outside the browser, where no effect runs to open anything later.
+    onFold: told each time a fold (its path) or a collapsible section ("section:" and its id) opens or shuts, so the
+    shell can keep the reader's place for Back (shell/nav.tsx).
+    restored: the page is drawn for a return through history, and openFolds is the reader's place. The place alone
+    then says what is open: a section that starts open stays shut when the reader had shut it. */
+export type NavApi = { go: (href: string) => void; openFolds: string[]; expandAll: number; collapseAll: number; printAll?: boolean; onFold?: (key: string, open: boolean) => void; restored?: boolean };
 export const NavCtx = createContext<NavApi>({ go: (h: string) => { location.hash = h.replace(/^#/, ""); }, openFolds: [], expandAll: 0, collapseAll: 0 });
 export function useNav() { return useContext(NavCtx); }
 
@@ -75,7 +82,9 @@ function inline(node: ReactNode, t: GrokTheme): ReactNode {
   const parts = node.split(/(`[^`]+`|https?:\/\/[^\s)]+)/g);
   if (parts.length === 1) return node;
   return parts.map((p, i) => {
-    if (p.startsWith("`") && p.endsWith("`") && p.length > 1) return <code key={i} style={{ fontFamily: t.font.mono, fontSize: "0.92em", background: t.fill.secondary, borderRadius: 4, padding: "1px 5px" }}>{p.slice(1, -1)}</code>;
+    // A piece of code longer than its line breaks at the end of the line. Left whole it sticks out past the edge of
+    // a phone, and the page can then be pushed sideways.
+    if (p.startsWith("`") && p.endsWith("`") && p.length > 1) return <code key={i} style={{ fontFamily: t.font.mono, fontSize: "0.92em", background: t.fill.secondary, borderRadius: 4, padding: "1px 5px", overflowWrap: "break-word" }}>{p.slice(1, -1)}</code>;
     if (/^https?:\/\//.test(p)) return <a key={i} href={p} target="_blank" rel="noopener noreferrer" style={{ color: t.text.accent }}>{p}</a>;
     return <Fragment key={i}>{p}</Fragment>;
   });
@@ -111,10 +120,12 @@ export function Section({ heading, id, caption, actions, collapsible, defaultOpe
   const parentSid = useContext(SectionIdCtx);
   const nav = useNav();
   const sid = id || (heading ? slug(heading) : undefined);
-  const [open, setOpen] = useState(collapsible ? !!defaultOpen : true);
-  useEffect(() => { if (collapsible && nav.expandAll) setOpen(true); }, [nav.expandAll]);
-  useEffect(() => { if (collapsible && nav.collapseAll) setOpen(!!defaultOpen); }, [nav.collapseAll]);
-  useEffect(() => { if (collapsible && sid && nav.openFolds.includes("section:" + sid)) setOpen(true); }, [nav.openFolds.join("|")]);
+  const asked = !!sid && nav.openFolds.includes("section:" + sid);
+  const [open, setOpen] = useState(collapsible ? (!!defaultOpen && !nav.restored) || !!nav.printAll || asked || nav.expandAll > nav.collapseAll : true);
+  useEffect(() => { if (collapsible && nav.expandAll > nav.collapseAll) setOpen(true); }, [nav.expandAll]);
+  useEffect(() => { if (collapsible && nav.collapseAll > nav.expandAll) setOpen(!!defaultOpen); }, [nav.collapseAll]);
+  useEffect(() => { if (collapsible && asked) setOpen(true); }, [nav.openFolds.join("|")]);
+  useEffect(() => { if (collapsible && sid && nav.onFold) nav.onFold("section:" + sid, open); }, [open]);
   const H = depth === 0 ? "h2" : "h3";
   const hs = depth === 0 ? t.font.heading2 : t.font.heading3;
   return (
@@ -123,7 +134,7 @@ export function Section({ heading, id, caption, actions, collapsible, defaultOpe
         {heading && (
           <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
             {collapsible ? (
-              <button className="kit-sec-toggle" aria-expanded={open} onClick={() => setOpen(!open)} style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "baseline", gap: 8 }}>
+              <button type="button" className="kit-sec-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
                 <span className={"chev" + (open ? " open" : "")} aria-hidden="true" />
                 <H style={{ ...hs, fontWeight: 620, margin: 0 }}>{heading}</H>
               </button>
@@ -149,10 +160,11 @@ export function Fold({ title, hint, level = 1, children }: { title: string; hint
   // full path: <section id>/<fold>/<child fold>… so identical fold titles in different sections stay distinct
   const path = (parent || sectionId || "page") + "/" + fid;
   const want = nav.openFolds.some(f => f === path || f.startsWith(path + "/"));
-  const [open, setOpen] = useState(want);
+  const [open, setOpen] = useState(want || !!nav.printAll || nav.expandAll > nav.collapseAll);
   useEffect(() => { if (want) setOpen(true); }, [want, nav.openFolds.join("|")]);
-  useEffect(() => { if (nav.expandAll) setOpen(true); }, [nav.expandAll]);
-  useEffect(() => { if (nav.collapseAll) setOpen(false); }, [nav.collapseAll]);
+  useEffect(() => { if (nav.expandAll > nav.collapseAll) setOpen(true); }, [nav.expandAll]);
+  useEffect(() => { if (nav.collapseAll > nav.expandAll) setOpen(false); }, [nav.collapseAll]);
+  useEffect(() => { if (nav.onFold) nav.onFold(path, open); }, [open]);
   const toggle = () => setOpen(!open);
   return (
     <FoldPath.Provider value={path}>
@@ -265,11 +277,13 @@ export function Table({ columns, rows, emphasis, align }: { columns: string[]; r
     </div>
   );
 }
+// A column is at least 280px wide (220px in a grid of three or more), but never wider than the grid itself. On a
+// narrow phone, and in the lesson panel of a quiz, the grid is narrower than that, and its one column shrinks to fit.
 export function Grid({ columns = 2, children, joined, plain }: { columns?: number; joined?: boolean; plain?: boolean; children?: ReactNode }) {
   const t = useGrokTheme();
   const kids = React.Children.toArray(children).filter(Boolean);
   return (
-    <div className="kit-grid" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${columns >= 3 ? 220 : 280}px, 1fr))`, gap: 16, alignItems: "start" }}>
+    <div className="kit-grid" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(${columns >= 3 ? 220 : 280}px, 100%), 1fr))`, gap: 16, alignItems: "start" }}>
       {kids.map((k, i) => <div key={i} style={{ border: plain ? "none" : `1px solid ${t.border.default}`, borderRadius: 16, padding: plain ? 0 : 18, display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>{k}</div>)}
     </div>
   );
@@ -334,11 +348,11 @@ export function Button({ label, onClick, variant, disabled }: ButtonProps) {
   );
 }
 type Opt<T extends string> = T | { value: T; label: string; count?: number };
-const ov = <T extends string,>(o: Opt<T>) => (typeof o === "string" ? { value: o, label: o } : o);
+const ov = <T extends string,>(o: Opt<T>): { value: T; label: string; count?: number } => (typeof o === "string" ? { value: o, label: o } : o);
 export function Segmented<T extends string = string>({ options, value, onChange }: { options: Opt<T>[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="kit-seg" role="tablist">
-      {options.map(o => { const x = ov(o); return <button type="button" role="tab" aria-selected={x.value === value} key={x.value} className={"kit-seg-btn" + (x.value === value ? " on" : "")} onClick={() => onChange(x.value)}>{x.label}{(x as any).count !== undefined && <span className="kit-seg-count">{(x as any).count}</span>}</button>; })}
+    <div className="kit-seg" role="radiogroup">
+      {options.map(o => { const x = ov(o); return <button type="button" role="radio" aria-checked={x.value === value} key={x.value} className={"kit-seg-btn" + (x.value === value ? " on" : "")} onClick={() => onChange(x.value)}>{x.label}{x.count !== undefined && <span className="kit-seg-count">{x.count}</span>}</button>; })}
     </div>
   );
 }
@@ -386,7 +400,7 @@ export function LinkCards({ links, numbered }: { links: { title: string; site?: 
         const internal = isInternal(l.href);
         return (
           <a key={i} href={internal ? l.href : l.href} target={internal ? undefined : "_blank"} rel={internal ? undefined : "noopener noreferrer"} className="kit-linkcard"
-            onClick={(e: MouseEvent<HTMLAnchorElement>) => { if (internal) { e.preventDefault(); nav.go(l.href); } }}
+            onClick={(e: MouseEvent<HTMLAnchorElement>) => { if (internal && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); nav.go(l.href); } }}
             style={{ display: "flex", gap: 12, alignItems: "baseline", padding: "12px 16px", borderTop: i ? `1px solid ${t.border.subtle}` : "none", textDecoration: "none", color: t.text.primary }}>
             {numbered && <span style={{ ...t.font.label, color: t.text.tertiary }}>{i + 1}</span>}
             <span style={{ flex: 1, ...t.font.body2, fontWeight: 540 }}>{l.title}</span>
@@ -400,11 +414,13 @@ export function LinkCards({ links, numbered }: { links: { title: string; site?: 
 function hostOf(u: string) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } }
 // Caption under an animation. Every possible text is laid out in the same grid cell and only the current one
 // is visible, so the box always has the height of its tallest text and the page below does not move as the
-// animation runs.
+// animation runs. The one column is as wide as the box and no wider, and a word longer than that (a line of
+// code, say) breaks. A column left to size itself grows to its longest word, which then sticks out of the box
+// and past the edge of a phone.
 export function StableCaption({ items, index, style }: { items: ReactNode[]; index: number; style?: CSSProperties }) {
   const t = useGrokTheme();
   return (
-    <div style={{ display: "grid", marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px", ...style }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", overflowWrap: "break-word", marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px", ...style }}>
       {items.map((it, k) => (
         <div key={k} aria-hidden={k !== index} style={{ gridArea: "1 / 1", visibility: k === index ? "visible" : "hidden" }}>{it}</div>
       ))}

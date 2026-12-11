@@ -15,7 +15,7 @@
   "PKI: three letters, two keys, and one spreadsheet nobody admits to owning.",
   "The intermediate is the certificate everybody has, until the day somebody needs it.",
   "Self-signed: trusted by exactly one party, and that party wrote it.",
-  "Every certificate has a notAfter. Every renewal plan has a \"later\".",
+  "Every certificate has a notAfter. Every renewal plan has a 'later'.",
   "The CRL was published on time. The firewall rule was not.",
   "Certificate pinning: the outage you schedule in advance.",
   "Forty-seven days is not a lifetime. It is a reminder.",
@@ -487,7 +487,7 @@
    "id": "java-job-and-curl-fail",
    "short": "Java job and curl fail",
    "area": "auto",
-   "said": "\"It works in my browser\" is a statement about the browser.",
+   "said": "'It works in my browser' is a statement about the browser.",
    "title": "Nightly Java job and curl probe fail while browsers work",
    "level": "beginner",
    "lessons": [

@@ -1,13 +1,15 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { ThemeCtx, THEMES, NavCtx, Page, Section, Text, Button, Callout, Segmented } from "../kit";
-import { go, swapTo, useRoute, LessonView } from "./nav";
+import { go, swapTo, useRoute, LessonView, currentAddress, arrivedPlace, placeChanged, flushPlace, foldChanged } from "./nav";
 import type { NavApi } from "../kit";
-import { LESSONS, STAGES, lessonsInStage, stageOf, LEVEL_INFO, lessonByPageId, MINDMAP_PAGE_ID, HUB_PAGE_ID, GLOSSARY_N } from "./registry";
+import { LESSONS, STAGES, lessonsInStage, stageOf, LEVEL_INFO, GLOSSARY_N } from "./registry";
 import type { LevelKey } from "./registry";
 import MindMap, { MAP_HOME } from "../lessons/mindmap";
 import { Home } from "./home";
-import { QuizHome, QuizRun, MissedDeck, HistorySection, HistoryDetail, useQuestions, QuizConfig } from "./quiz";
+import { QuizHome, QuizRun, MissedDeck, HistorySection, HistoryDetail, useQuestions, runFinished } from "./quiz";
+import type { QuizConfig, QBank } from "./quiz";
 import { PracticeMap } from "./practice";
 import { PunsPage } from "./puns";
 import { ModalHost, useModal } from "./modal";
@@ -15,12 +17,12 @@ import { apiGet, apiPost, reportError, isWebPage } from "./api";
 import { AppIcon } from "./icon";
 import { useAppActions } from "./actions";
 import { SideSearch } from "./search";
-import { CasesHome, CaseRun, casesByArea } from "./cases";
+import { CasesHome, CaseRun, casesByArea, CASES } from "./cases";
 import { DatesPage } from "./dates";
 import { CertPage } from "./certpage";
 import { ToolboxHome, ToolTaskPage, ToolReadPage, TOOL_TASKS, TOOL_GROUPS } from "./toolbox";
 
-// Set by tooling/build.sh from app/VERSION. If the server that is running is an older copy (the app was
+// Set by tooling/build.cjs from app/VERSION. If the server that is running is an older copy (the app was
 // updated while it was open), show a restart notice instead of mixing new lessons and question ids with old code.
 declare const __CSLH_VERSION__: string;
 const BUILD_VERSION: string = typeof __CSLH_VERSION__ === "string" ? __CSLH_VERSION__ : "";
@@ -39,7 +41,15 @@ function RestartNeeded({ boot }: { boot: Boot }) {
   );
 }
 
-export type Boot = { app: string; fullName: string; version: string; dataDir: string; dbPath: string; rootDir: string; settings: Record<string, any>; windows: boolean; today: string; deck: any; stats: Record<string, { correct: number; seen: number }> };
+/** One question of the missed deck, as the server and the web copy's store both give it. */
+export type DeckItem = { qid: string; box: number; due: string; added_at: string; last_seen?: string; misses: number; isDue: boolean };
+export type DeckView = { today: string; items: DeckItem[]; dueCount: number; graduated: number };
+/** What is remembered for a solved incident case (cases.tsx). */
+export type CaseMark = { solved: boolean; checks: number; tries: number; proven?: boolean };
+/** The saved settings. The three shortcut fields exist in the Windows app only. */
+export type AppSettings = { theme?: string; quizLength?: string; mapMode?: string; cases?: Record<string, CaseMark>; shortcutPath?: string; shortcutNotice?: string; shortcutOffered?: boolean };
+/** What /api/bootstrap answers: the server in the desktop app, shell/webstore.ts on the web copy. */
+export type Boot = { app: string; fullName: string; version: string; dataDir: string; dbPath: string; rootDir: string; settings: AppSettings; windows: boolean; today: string; deck: DeckView; stats: Record<string, { correct: number; seen: number }> };
 
 window.addEventListener("error", e => reportError(`${e.message} @ ${e.filename}:${e.lineno}`));
 window.addEventListener("unhandledrejection", e => reportError(`unhandled: ${String((e as PromiseRejectionEvent).reason)}`));
@@ -51,8 +61,12 @@ type SideLink = { href: string; label: string; on: boolean; level?: LevelKey; so
 function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClose, onClose, onNavigate }: { route: string[]; quizKind: QuizKind; quizTopic: number; quizSetup: boolean; boot: Boot; locked?: boolean; showClose?: boolean; onClose?: () => void; onNavigate?: () => void }) {
   const cur = route.join("/");
   const isOn = (href: string, active?: boolean) => active ?? (cur === href || cur.startsWith(href + "/"));
-  const item = (href: string, label: string, extra?: React.ReactNode, active?: boolean) => (
-    <a href={"#/" + href} className={"side-item" + (isOn(href, active) ? " on" : "")} aria-current={isOn(href, active) ? "page" : undefined}>{label}{extra}</a>
+  // stay: the entry's page is on screen, perhaps under a longer address of its own (the decoder opened with its
+  // sample, #/cert?sample=1). A click then changes nothing: the page stays as it is, with what the reader pasted,
+  // and its history entry keeps the address that draws it again after Back. Without this the click would be a new
+  // visit and draw the page empty.
+  const item = (href: string, label: string, extra?: React.ReactNode, active?: boolean, stay?: boolean) => (
+    <a href={"#/" + href} className={"side-item" + (isOn(href, active) ? " on" : "")} aria-current={isOn(href, active) ? "page" : undefined} onClick={stay ? e => { if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); } : undefined}>{label}{extra}</a>
   );
   const due = boot.deck?.dueCount || 0;
   // In-session only (never saved): every app open starts with the numbered groups collapsed, except that the
@@ -62,11 +76,20 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
   const [practiceGroupOpen, setPracticeGroupOpen] = useState<Record<string, boolean>>({});
   // The three maps are the heads of the menu: Mind map holds the lessons, Tool map the Toolbox and Practice map the
   // practice pages. All three start open. A fold is kept with the page it was made on, so a map the reader folded
-  // opens again while a later page inside it is on screen.
-  const [folded, setFolded] = useState<Record<string, string>>({});
+  // opens again while a later page inside it is on screen. Once the reader has left that page the fold is no longer
+  // tied to it (null): the map is then open on every page inside it, that first page too, and folded outside it.
+  const [folded, setFolded] = useState<Record<string, string | null>>({});
   const holds: Record<string, boolean> = { lessons: route[0] === "map" || route[0] === "lesson", toolbox: route[0] === "toolbox" || route[0] === "cert", practice: ["practice", "cases", "quiz", "missed"].includes(route[0]) };
   const isOpen = (g: string) => !(g in folded) || (holds[g] && folded[g] !== cur);
   const toggle = (g: string) => setFolded(f => { const n = { ...f }; if (isOpen(g)) n[g] = cur; else delete n[g]; return n; });
+  useEffect(() => {
+    setFolded(f => {
+      if (!Object.keys(f).some(g => f[g] !== null && f[g] !== cur)) return f;
+      const n: Record<string, string | null> = {};
+      for (const g of Object.keys(f)) n[g] = f[g] === cur ? cur : null;
+      return n;
+    });
+  }, [cur]);
   const lessonsOpen = isOpen("lessons"), toolsOpen = isOpen("toolbox"), practiceOpen = isOpen("practice");
   // One row per map: the chevron folds what the map holds, the name opens the map itself. A folded map that holds the
   // page on screen keeps its name in the accent colour, as a closed stage or group does. A click on Mind map while the
@@ -139,7 +162,7 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
               </div>
             );
           })}
-          {item("cert", "Decode a certificate")}
+          {item("cert", "Decode a certificate", undefined, undefined, cur === "cert")}
           {item("toolbox/read", "Read your own output")}
         </div>}
         {mapHead("practice", "practice", "Practice map", "Practice", practiceOpen)}
@@ -175,7 +198,7 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
 }
 
 /** Where the reader is, for the top bar: [quiet lead, current page]. */
-function crumbs(p: string[]): [string, string] {
+function crumbs(p: string[], quizDone = false): [string, string] {
   if (p[0] === "lesson") {
     const n = Number(p[1]); const l = LESSONS.find(x => x.n === n);
     if (!l) return ["Lessons", "Not found"];
@@ -186,28 +209,31 @@ function crumbs(p: string[]): [string, string] {
   if (p[0] === "map") return ["", "Mind map"];
   if (p[0] === "dates") return ["", "Key dates"];
   if (p[0] === "cert") return ["Toolbox", "Decode a certificate"];
-  if (p[0] === "cases") return ["Practice", p[1] ? "Incident case" : "Incident cases"];
+  if (p[0] === "cases") { const c = CASES.find(x => x.id === p[1]); return ["Practice", p[1] ? (c ? c.short : "Not found") : "Incident cases"]; }
   if (p[0] === "toolbox") { const t = TOOL_TASKS.find(x => x.id === p[1]); return p[1] ? ["Toolbox", p[1] === "read" ? "Read your own output" : t ? t.short : "Not found"] : ["", "Tool map"]; }
-  if (p[0] === "quiz") return ["Practice", p[1] === "run" ? "Quiz in progress" : "Quiz"];
+  if (p[0] === "quiz") return ["Practice", p[1] === "run" ? (quizDone ? "Quiz results" : "Quiz in progress") : "Quiz"];
   if (p[0] === "missed") return ["Practice", "Missed questions"];
   if (p[0] === "history") return p[1] ? ["About and settings", "Quiz attempt"] : ["", "About and settings"];
   if (p[0] === "practice") return ["", "Practice map"];
   if (p[0] === "puns") return ["", "PKI puns"];
   if (p[0] === "about") return ["", "About and settings"];
-  return ["", "Home"];
+  // an old address that leads nowhere (a known one is swapped for its page at once and never shows a name)
+  if (p[0] === "page") return ["", currentAddress("#/page/" + (p[1] || "")).startsWith("#/page/") ? "Not found" : "Home"];
+  // Home is "#/home" and the empty address (which becomes "#/home" at once); any other first part is not a page
+  return !p.length || p[0] === "home" ? ["", "Home"] : ["", "Not found"];
 }
 
-function TopBar({ boot, route, dark, setDark, onQuit, web, showMenu, navOpen, onMenu }: { boot: Boot; route: string[]; dark: boolean; setDark: (d: boolean) => void; onQuit: () => void; web?: boolean; showMenu?: boolean; navOpen?: boolean; onMenu?: () => void }) {
-  const [lead, here] = crumbs(route);
+function TopBar({ boot, route, quizDone, dark, setDark, onQuit, web, showMenu, navOpen, onMenu }: { boot: Boot; route: string[]; quizDone?: boolean; dark: boolean; setDark: (d: boolean) => void; onQuit: () => void; web?: boolean; showMenu?: boolean; navOpen?: boolean; onMenu?: () => void }) {
+  const [lead, here] = crumbs(route, quizDone);
   const lv = route[0] === "lesson" ? LESSONS.find(x => x.n === Number(route[1]))?.level : null;
   return (
     <header className="topbar">
-      {showMenu && <button type="button" className="topbar-text topbar-menu" id="btn-nav" aria-expanded={!!navOpen} aria-controls="site-nav" onClick={onMenu}>{navOpen ? "Close" : "Menu"}</button>}
+      {showMenu && <button type="button" className="topbar-text topbar-menu" id="btn-nav" aria-expanded={!!navOpen} aria-controls="site-nav" onClick={onMenu}>Menu</button>}
       <span className="topbar-title" title={boot.fullName}>{lead && <><span className="topbar-lead">{lead}</span><span className="topbar-sep" aria-hidden="true">/</span></>}<span className="topbar-here">{here}</span></span>
-      {lv && <span className="lv-chip" id="topbar-level" data-level={lv} title={LEVEL_INFO[lv].blurb}>{LEVEL_INFO[lv].name}</span>}
+      {lv && <span className="lv-chip" id="topbar-level" data-level={lv} title={LEVEL_INFO[lv].blurb}><span className="lv-long">{LEVEL_INFO[lv].name}</span><span className="lv-short" aria-hidden="true">{LEVEL_INFO[lv].name[0]}</span></span>}
       <span className="topbar-spacer" />
       <button className="topbar-text" id="btn-theme" onClick={() => setDark(!dark)} title="Switch light / dark theme">{dark ? "Light theme" : "Dark theme"}</button>
-      <a className="topbar-text" href="#/about" title={web ? "Version, theme, quiz history and resetting progress" : "Version, data folder, settings, quiz history, uninstall"}>About</a>
+      <a className="topbar-text topbar-about" href="#/about" title={web ? "Version, theme, quiz history and resetting progress" : "Version, data folder, settings, quiz history, uninstall"}>About</a>
       {!web && <button className="kit-btn kit-btn-outline" id="btn-quit" onClick={onQuit} title="Quit CS Learning Hub and stop the local server">Quit</button>}
     </header>
   );
@@ -245,6 +271,7 @@ function WebAbout({ boot, refresh, dark, setDark, history }: { boot: Boot; refre
           <div className="kv-row"><span className="kv-key">Progress</span><span>Saved in this browser only (localStorage on this device).</span></div>
           <div className="kv-row"><span className="kv-key">Account</span><span>None. The site has no login.</span></div>
           <div className="kv-row"><span className="kv-key">Privacy</span><span>No analytics, no tracking and no cookies. Source links open in a new tab.</span></div>
+          <div className="kv-row"><span className="kv-key">Text version</span><span id="about-text-version"><a href="text/index.html">Every lesson and the quiz bank as plain pages</a>, for screen readers and AI assistants.</span></div>
         </div>
       </Section>
       <Section heading="Settings">
@@ -318,6 +345,17 @@ function About({ boot, refresh, dark, setDark, history }: { boot: Boot; refresh:
   );
 }
 
+/** The start data as the pages show it. A saved missed question that is no longer in the bank can never be answered,
+    so no page lists it, and it is not counted here either: the due number in the menu, on Home, on the Practice map
+    and on the quiz setup then agrees with what those pages offer. Nothing that is saved is deleted. */
+function deckInBank(boot: Boot, bank: QBank | null): Boot {
+  if (!bank || !boot.deck) return boot;
+  const ids = new Set(bank.questions.map(q => q.id));
+  const items = boot.deck.items.filter(i => ids.has(i.qid));
+  if (items.length === boot.deck.items.length) return boot;
+  return { ...boot, deck: { ...boot.deck, items, dueCount: items.filter(i => i.isDue).length } };
+}
+
 function App() {
   const route = useRoute();
   const [boot, setBoot] = useState<Boot | null>(null);
@@ -330,6 +368,7 @@ function App() {
   const setDark = (d: boolean) => { setDarkState(d); apiPost("/api/settings", { theme: d ? "dark" : "light" }).catch(() => {}); };
   const theme = dark ? THEMES.dark : THEMES.light;
   useEffect(() => { document.documentElement.dataset.theme = theme.kind; document.documentElement.style.colorScheme = theme.kind; }, [theme.kind]);
+  const shown = useMemo(() => (boot ? deckInBank(boot, questions) : null), [boot, questions]);
   if (err) return <div style={{ padding: 40, fontFamily: "Segoe UI, sans-serif" }}>{isWebPage() ? "Could not open the study app: " : "Could not reach the local server: "}{err}</div>;
   if (!boot) return <div className="loading">Loading…</div>;
   const web = isWebPage();
@@ -337,7 +376,7 @@ function App() {
     <ThemeCtx.Provider value={theme}>
       <ModalHost>
         {!web && BUILD_VERSION && boot.version !== BUILD_VERSION ? <RestartNeeded boot={boot} />
-          : <Shell route={route} boot={boot} refresh={refresh} dark={dark} setDark={setDark} questions={questions} quizCfg={quizCfg} setQuizCfg={setQuizCfg} />}
+          : <Shell route={route} boot={shown || boot} refresh={refresh} dark={dark} setDark={setDark} questions={questions} quizCfg={quizCfg} setQuizCfg={setQuizCfg} />}
       </ModalHost>
     </ThemeCtx.Provider>
   );
@@ -356,18 +395,63 @@ function useNarrow(enabled: boolean): boolean {
   return enabled && n;
 }
 
-function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQuizCfg }: any) {
+type ShellProps = { route: ReturnType<typeof useRoute>; boot: Boot; refresh: () => void; dark: boolean; setDark: (d: boolean) => void; questions: QBank | null; quizCfg: QuizConfig | null; setQuizCfg: (c: QuizConfig | null) => void };
+
+/** Catches an error thrown while a page is drawn, so one broken page shows a message and not an empty window. The
+    side menu and the top bar stay in place, and a move to another page clears the message. */
+class PageGuard extends Component<{ at: string; children: ReactNode }, { failed: boolean; at: string }> {
+  state = { failed: false, at: this.props.at };
+  static getDerivedStateFromProps(props: { at: string }, state: { failed: boolean; at: string }) {
+    return props.at !== state.at ? { failed: false, at: props.at } : null;
+  }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: unknown) { reportError(`page error at ${this.props.at}: ${e instanceof Error ? e.message : String(e)}`); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <Page title="This page could not be shown">
+        <Text>Something went wrong while this page was drawn. Your progress is not affected.</Text>
+        <div><Button label="Home" variant="primary" onClick={() => go("#/home")} /></div>
+      </Page>
+    );
+  }
+}
+
+const NO_FOLDS: string[] = [];
+
+function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQuizCfg }: ShellProps) {
   const { toast } = useModal();
   const { quit: onQuit } = useAppActions(boot);
   const web = isWebPage();
   const narrow = useNarrow(web);
+  // The phone menu. While it is open the page behind it cannot be reached, the keyboard starts on its Close button
+  // and Escape closes it. Closing it without a move to another page hands the keyboard back to the Menu button.
   const [navOpen, setNavOpen] = useState(false);
-  const closeNav = () => { setNavOpen(false); document.documentElement.dataset.nav = ""; };
-  const toggleNav = () => setNavOpen(o => { const n = !o; document.documentElement.dataset.nav = n ? "open" : ""; return n; });
+  const focusBack = useRef(false);
+  const toPage = useRef(false);          // the menu was shut by a move that began inside it (a search result)
+  const closeNav = (back = false) => { focusBack.current = back; setNavOpen(false); };
+  const toggleNav = () => { focusBack.current = false; setNavOpen(o => !o); };
+  const menuOpen = web && narrow && navOpen;
   useEffect(() => { if (!narrow) closeNav(); }, [narrow]);
   useEffect(() => {
+    document.documentElement.dataset.nav = navOpen ? "open" : "";
+    if (menuOpen) document.getElementById("btn-nav-close")?.focus();
+    else if (focusBack.current) { focusBack.current = false; document.getElementById("btn-nav")?.focus(); }
+    // While the menu was open the page area could not take the keyboard. Now it can (this runs after the page area
+    // is unlocked), so the keyboard follows the reader to the page.
+    else if (toPage.current) { toPage.current = false; document.querySelector<HTMLElement>(".main")?.focus({ preventScroll: true }); }
+  }, [navOpen, menuOpen]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    // Escape in the search box first empties the box; with nothing typed it closes the menu. The listener works in
+    // the capture phase, so it reads the box before the search box's own handler has emptied it.
+    const k = (e: KeyboardEvent) => { const el = e.target as HTMLInputElement | null; if (e.key === "Escape" && !(el && el.tagName === "INPUT" && el.value)) closeNav(true); };
+    window.addEventListener("keydown", k, true);
+    return () => window.removeEventListener("keydown", k, true);
+  }, [menuOpen]);
+  useEffect(() => {
     if (!web) return;
-    const on = () => closeNav();
+    const on = () => { if (document.documentElement.dataset.nav === "open") toPage.current = true; closeNav(); };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, [web]);
@@ -386,6 +470,7 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
     apiPost("/api/settings", { shortcutNotice: "" }).catch(() => {});
   }, []);
   const p: string[] = route.path;
+  const pathKey = p.join("/");
   // Which Practice entry the quiz on screen belongs to: the setup page says it in its address, a running quiz in its mode.
   const running = p[0] === "quiz" && p[1] === "run" && quizCfg ? String(quizCfg.mode) : "";
   const setup = route.q.get("mode") === "missed" ? "missed" : route.q.get("topic") ? "topic" : "mixed";
@@ -393,48 +478,119 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
   // a run that is none of the three setup modes (a gaps quiz from the mind map) belongs to no quiz entry
   const quizKind: QuizKind = p[0] !== "quiz" ? "" : quizMode === "topic" ? "lesson" : quizMode === "missed" ? "missed" : quizMode === "mixed" ? "mixed" : "";
   // The lesson last quizzed by itself: from the address of the setup page, or from the quiz that is running. The setup
-  // page comes back to it after Mixed, and the menu's "Quiz one lesson" leads to it, so the two never disagree.
+  // page comes back to it after Mixed, and the menu's "Quiz one lesson" and the Practice map's pill both lead to it.
   const lastQuizTopic = useRef(1);
   const topicNow = p[0] !== "quiz" ? 0 : running ? (running === "topic" && quizCfg ? Number(quizCfg.filters.topic) || 0 : 0) : Number(route.q.get("topic")) || 0;
   if (LESSONS.some(l => l.n === topicNow)) lastQuizTopic.current = topicNow;
   const quizTopic = lastQuizTopic.current;
   const quizSetup = p[0] === "quiz" && p[1] !== "run";
-  let view: React.ReactNode;
-  const navDefault: NavApi = { go, openFolds: [], expandAll: 0, collapseAll: 0 };
-  if (p[0] === "page") {
-    const id = p[1];
-    const l = lessonByPageId(id);
-    if (l) { setTimeout(() => go(`#/lesson/${l.n}`), 0); view = null; }
-    else if (id === MINDMAP_PAGE_ID) { setTimeout(() => go("#/map"), 0); view = null; }
-    else if (id === HUB_PAGE_ID) { setTimeout(() => go("#/home"), 0); view = null; }
-    else view = <Page title="Not found"><Text>That page is not part of this app.</Text></Page>;
-  } else if (p[0] === "lesson") view = <LessonView n={Number(p[1])} s={route.q.get("s") || ""} f={(route.q.get("f") || "").split(",").filter(Boolean)} map={route.q.get("map") === "1"} nonce={route.nonce} />;
-  else if (p[0] === "map") view = <NavCtx.Provider value={navDefault}><MindMap boot={boot} questions={questions} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} /></NavCtx.Provider>;
-  else if (p[0] === "dates") view = <NavCtx.Provider value={navDefault}><DatesPage boot={boot} pick={route.q.get("d") || ""} nonce={route.nonce} /></NavCtx.Provider>;
-  else if (p[0] === "cert") view = <NavCtx.Provider value={navDefault}><CertPage start={route.q.get("sample") ? "sample" : ""} /></NavCtx.Provider>;
-  else if (p[0] === "toolbox" && p[1] === "read") view = <NavCtx.Provider value={navDefault}><ToolReadPage /></NavCtx.Provider>;
-  else if (p[0] === "toolbox" && p[1]) view = <NavCtx.Provider value={navDefault}><ToolTaskPage key={p[1]} id={p[1]} /></NavCtx.Provider>;
-  else if (p[0] === "toolbox") view = <NavCtx.Provider value={navDefault}><ToolboxHome /></NavCtx.Provider>;
-  else if (p[0] === "cases" && p[1]) view = <NavCtx.Provider value={navDefault}><CaseRun key={p[1]} id={p[1]} boot={boot} refresh={refresh} /></NavCtx.Provider>;
-  else if (p[0] === "cases") view = <NavCtx.Provider value={navDefault}><CasesHome boot={boot} refresh={refresh} /></NavCtx.Provider>;
+  const quizDone = !!quizCfg && runFinished(quizCfg.runId);
+  // An old address (#/page/<id>, from links written before the lessons had numbers) leads to the page it meant. The
+  // address is replaced, not added to, so Back from that page returns to where the link was. An address added on top
+  // would send the reader forward again on every Back.
+  const meant = p[0] === "page" ? currentAddress(`#/page/${p[1] || ""}`) : "";
+  const alias = meant.startsWith("#/page/") ? "" : meant;
+  // A quiz lives in memory only. When its address is opened with no quiz there (after a reload), show the setup
+  // page under the setup page's own address.
+  const noRun = p[0] === "quiz" && p[1] === "run" && !quizCfg;
+  // Home has one address, "#/home". The app opens with none: "#/home" is put in its place, on the same history
+  // entry, so the menu's Home entry is the address on screen and a click on it changes nothing.
+  const bare = p.length === 0;
+  // All three act only while the address is still the one this page was drawn for.
+  useEffect(() => {
+    if (alias && location.hash.startsWith("#/page/")) swapTo(alias);
+    else if (noRun && location.hash.startsWith("#/quiz/run")) swapTo("#/quiz");
+    else if (bare && /^#?\/?(\?|$)/.test(location.hash)) swapTo("#/home");
+  }, [alias, noRun, bare]);
+  // The reader's place (shell/nav.tsx): after Back or Forward the page returns to where it was, with the folds that
+  // were open then. Every page gets the same navigation, so its folds report to the same record.
+  const place = useMemo(() => arrivedPlace(), [route.nonce]);
+  const navDefault: NavApi = { go, openFolds: place ? place.open : NO_FOLDS, expandAll: 0, collapseAll: 0, onFold: foldChanged, restored: !!place };
+  const start = (c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); };
+  // Every page outside the lessons is drawn anew for each history entry: the entry's stamp is the key of the frame
+  // around the page (PageGuard, below). So a page that keeps a note with its entry (the mind map, Key dates, a
+  // Toolbox question, a case) reads the note of the entry it is on, and every page starts from the folds of that
+  // entry, also when Back or Forward moves between two entries of the same page. The lesson view is kept from one
+  // lesson to the next (its lesson map panel stays open) and draws the lesson anew for every visit itself (nav.tsx).
+  const frame = p[0] === "lesson" ? "lesson" : String(route.stamp);
+  let view: ReactNode;
+  if (p[0] === "page") view = alias ? null : <Page title="Not found"><Text>That page is not part of this app.</Text></Page>;
+  else if (p[0] === "lesson") view = <LessonView n={Number(p[1])} s={route.q.get("s") || ""} f={(route.q.get("f") || "").split(",").filter(Boolean)} map={route.q.get("map") === "1"} nonce={route.nonce} open={place ? place.open : undefined} restore={!!place} openAll={route.q.get("open") === "all"} />;
+  else if (p[0] === "map") view = <MindMap boot={boot} questions={questions} start={start} />;
+  else if (p[0] === "dates") view = <DatesPage boot={boot} pick={route.q.get("d") || ""} nonce={route.nonce} />;
+  else if (p[0] === "cert") view = <CertPage start={route.q.get("sample") ? "sample" : ""} />;
+  else if (p[0] === "toolbox" && p[1] === "read") view = <ToolReadPage />;
+  else if (p[0] === "toolbox" && p[1]) view = <ToolTaskPage key={p[1]} id={p[1]} />;
+  else if (p[0] === "toolbox") view = <ToolboxHome />;
+  else if (p[0] === "cases" && p[1]) view = <CaseRun key={p[1]} id={p[1]} boot={boot} refresh={refresh} />;
+  else if (p[0] === "cases") view = <CasesHome boot={boot} refresh={refresh} />;
   else if (p[0] === "quiz" && p[1] === "run" && quizCfg) view = <QuizRun key={quizCfg.runId} cfg={quizCfg} questions={questions} onDone={refresh} setCfg={setQuizCfg} />;
-  else if (p[0] === "quiz") view = <QuizHome questions={questions} boot={boot} q={route.q} lastTopic={quizTopic} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} />;
-  else if (p[0] === "missed") view = <MissedDeck questions={questions} boot={boot} refresh={refresh} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} />;
-  else if (p[0] === "history" && p[1]) view = <HistoryDetail id={Number(p[1])} questions={questions} start={(c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); }} />;
+  else if (p[0] === "quiz") view = <QuizHome questions={questions} boot={boot} q={route.q} lastTopic={quizTopic} start={start} />;
+  else if (p[0] === "missed") view = <MissedDeck questions={questions} boot={boot} refresh={refresh} start={start} />;
+  else if (p[0] === "history" && p[1]) view = <HistoryDetail id={Number(p[1])} questions={questions} start={start} />;
   else if (p[0] === "puns") view = <PunsPage boot={boot} />;
-  else if (p[0] === "practice") view = <NavCtx.Provider value={navDefault}><PracticeMap boot={boot} questions={questions} /></NavCtx.Provider>;
+  else if (p[0] === "practice") view = <PracticeMap boot={boot} questions={questions} quizTopic={quizTopic} />;
   // the history list is a section of About and settings; the old address still leads to it. The key makes a move
   // between the two addresses mount the page again, so the section opens and is scrolled to.
   else if (p[0] === "history" || p[0] === "about") view = web ? <WebAbout key={p[0]} boot={boot} refresh={refresh} dark={dark} setDark={setDark} history={p[0] === "history"} /> : <About key={p[0]} boot={boot} refresh={refresh} dark={dark} setDark={setDark} history={p[0] === "history"} />;
-  else view = <NavCtx.Provider value={navDefault}><Home boot={boot} questions={questions} /></NavCtx.Provider>;
-  useEffect(() => { if (!(p[0] === "lesson" && (route.q.get("s") || route.q.get("f")))) document.querySelector(".main")?.scrollTo({ top: 0 }); }, [p.join("/")]);
+  else if (!p.length || p[0] === "home") view = <Home boot={boot} questions={questions} />;
+  // an address this app does not have (a typing slip): say so, as for a lesson or a case that does not exist
+  else view = <Page title="Not found"><Text>That page is not part of this app.</Text><div><Button label="Home" variant="primary" onClick={() => go("#/home")} /></div></Page>;
+  // After a move to another page: back to the reader's place, or to the top (a link to one section of a lesson
+  // scrolls there by itself). Then the keyboard follows the page, so scroll keys and Tab start in the page area
+  // and not in the menu that was just used.
+  const lastPath = useRef<string | null>(null);
+  const lastEntry = useRef<string | null>(null);
+  useEffect(() => {
+    // a link to one part of a lesson: the lesson view scrolls there by itself
+    const deep = p[0] === "lesson" && !!(route.q.get("s") || route.q.get("f"));
+    // A change inside one page (the quiz setup's mode, the same link again) is not a move, unless Back made it.
+    // Another history entry of the same page is one (the page's menu entry, clicked from an address with more in
+    // it): the page starts at its top again and the keyboard follows it. Only a link to a part of the lesson on
+    // screen is left to the lesson view.
+    const entry = String(route.stamp);
+    const moved = lastPath.current !== pathKey || (lastEntry.current !== entry && !deep);
+    lastPath.current = pathKey;
+    lastEntry.current = entry;
+    const main = document.querySelector<HTMLElement>(".main");
+    if (!main || (!moved && !place)) return;
+    let grow: ResizeObserver | null = null;
+    let giveUp = 0;
+    const done = () => { if (grow) grow.disconnect(); grow = null; window.clearTimeout(giveUp); main.removeEventListener("wheel", done); main.removeEventListener("touchstart", done); };
+    if (place) {
+      main.scrollTop = place.y;
+      // A page that is still loading its data is too short for that. Try again as it grows, for a moment, unless
+      // the reader starts to scroll.
+      if (main.scrollTop < place.y - 2 && typeof ResizeObserver !== "undefined") {
+        grow = new ResizeObserver(() => { main.scrollTop = place.y; if (main.scrollTop >= place.y - 2) done(); });
+        for (const el of Array.from(main.children)) grow.observe(el);
+        giveUp = window.setTimeout(done, 2000);
+        main.addEventListener("wheel", done, { passive: true });
+        main.addEventListener("touchstart", done, { passive: true });
+      }
+    } else if (!deep) main.scrollTo({ top: 0 });
+    main.focus({ preventScroll: true });
+    return done;
+  }, [pathKey, place, route.stamp]);
+  // Note the place while the reader scrolls, and at once on a click, which may be about to leave the page.
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>(".main");
+    if (!main) return;
+    main.addEventListener("scroll", placeChanged, { passive: true });
+    document.addEventListener("click", flushPlace, true);
+    return () => { main.removeEventListener("scroll", placeChanged); document.removeEventListener("click", flushPlace, true); };
+  }, []);
+  // The page's name: said to a screen reader when the keyboard lands on the page area, and on the web copy it is
+  // also the name of the browser tab and of the entry in the browser's history.
+  const here = crumbs(p, quizDone)[1];
+  useEffect(() => { if (web) document.title = here === "Home" ? "CS Learning Hub" : `${here} · CS Learning Hub`; }, [web, here]);
   return (
     <div className="shell">
-      {web && narrow && navOpen && <div className="nav-scrim" onClick={closeNav} />}
-      <Sidebar route={p} quizKind={quizKind} quizTopic={quizTopic} quizSetup={quizSetup} boot={boot} locked={web && narrow && !navOpen} showClose={web && narrow && navOpen} onClose={closeNav} onNavigate={web ? closeNav : undefined} />
-      <div className="content">
-        <TopBar boot={boot} route={p} dark={dark} setDark={setDark} onQuit={onQuit} web={web} showMenu={web && narrow} navOpen={navOpen} onMenu={toggleNav} />
-        <main className="main">{view}</main>
+      {menuOpen && <div className="nav-scrim" onClick={() => closeNav(true)} />}
+      <Sidebar route={p} quizKind={quizKind} quizTopic={quizTopic} quizSetup={quizSetup} boot={boot} locked={web && narrow && !navOpen} showClose={menuOpen} onClose={() => closeNav(true)} onNavigate={menuOpen ? () => closeNav(true) : undefined} />
+      <div className="content" ref={el => { if (!el) return; if (menuOpen) el.setAttribute("inert", ""); else el.removeAttribute("inert"); }}>
+        <TopBar boot={boot} route={p} quizDone={quizDone} dark={dark} setDark={setDark} onQuit={onQuit} web={web} showMenu={web && narrow} navOpen={navOpen} onMenu={toggleNav} />
+        <main className="main" tabIndex={-1} aria-label={here}><NavCtx.Provider value={navDefault}><PageGuard key={frame} at={pathKey}>{view}</PageGuard></NavCtx.Provider></main>
       </div>
     </div>
   );

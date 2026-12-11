@@ -1,0 +1,356 @@
+/* Text version, part 4 (the whole is described in tooling/build_text.cjs): the pages that come straight from the data
+   files: the quiz, the glossary list, the incident cases, the toolbox, the key dates, the outline, and the index.
+   Every function returns HTML, or a map of file name to HTML. */
+"use strict";
+const { esc, two, lessonFile, quizFile, h, p, pre, ul, link, pageHtml } = require("./html.cjs");
+
+const LEVEL_NAME = { entry: "Entry", beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
+const levelName = level => LEVEL_NAME[level] || level;
+
+/** Links to the lesson parts that explain something: [{ n: lesson, s: section id, label }].
+    A label that names its lesson itself ("CS 11 · ...") stands alone, so no link names the lesson twice. */
+function learnLinks(learn, lessons) {
+  return (learn || []).map(l => {
+    const lesson = lessons.find(x => x.n === l.n);
+    const named = l.label.startsWith(`CS ${l.n} ·`);
+    return link(lessonFile(l.n) + (l.s ? "#" + l.s : ""), named ? l.label : `CS ${l.n}${lesson ? " · " + lesson.short : ""}: ${l.label}`);
+  });
+}
+
+/* ------------------------------------------------------------------ the quiz */
+
+const QUIZ_HOWTO = "How to use this page as a quiz: ask one question at a time and wait for the learner's answer. "
+  + "Then say whether it is right and give the explanation. Do not read an answer out before the learner has answered. "
+  + "You may read the options in a new order; the answer names the right option by its text as well as its letter. "
+  + "For a \"Match the pairs\" question, give both lists and ask which meaning goes with each item. "
+  + "For a \"Put in order\" question, give the mixed list and ask for the right order. Keep score if asked.";
+const TYPE_LABEL = {
+  mcq: "Multiple choice", tf: "True or false", next: "What happens next", chain: "Find the broken link",
+  match: "Match the pairs", order: "Put in order",
+};
+const letter = k => String.fromCharCode(65 + k);
+
+/** The answer of a question as HTML: one line of text, or the word "Answer:" and a list (HTML) under it. */
+const answerLine = text => [`<p class="answer"><b>Answer:</b> ${esc(text)}</p>`];
+const answerList = list => ['<p class="answer"><b>Answer:</b></p>', list];
+
+/** A number made from a text, the same at every build (the FNV-1a hash). */
+const hashOf = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+/** True when an order of places is the plain order, turned by some number of places. */
+const isTurn = order => order.every((place, i) => (place - order[0] - i) % order.length === 0);
+/** The places 0 to n - 1 in another order, in which no place keeps its own number. The seed fixes the order, so a
+    page is the same at every build. The order is one cycle through all places (Sattolo's shuffle). From four places
+    on it is never the plain order turned: in a turned list one known pair would give all the others away. */
+function otherOrder(n, seed) {
+  let state = seed % 2147483646 + 1;
+  const next = () => (state = state * 48271 % 2147483647);       // a small generator of numbers (Park and Miller)
+  for (;;) {
+    const order = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) { const j = next() % i; [order[i], order[j]] = [order[j], order[i]]; }
+    if (n < 4 || !isTurn(order)) return order;
+  }
+}
+
+/** What a question shows before the answer, and its answer, for each of the six question types. Both are lists of
+    pieces of HTML. Items, pairs and ordered items are list items, never joined in one line: an item may hold a
+    semicolon or a comma itself. */
+function askAndAnswer(q) {
+  if (q.type === "mcq" || q.type === "next") {
+    // the letter is part of the text, so a reader that renumbers lists cannot shift the options
+    const options = ul(q.choices.map((c, i) => `${letter(i)}. ${esc(c)}`));
+    return { ask: [p("Options:"), options], answer: answerLine(`${letter(q.answer)}. ${q.choices[q.answer]}`) };
+  }
+  if (q.type === "tf") return { ask: [], answer: answerLine(q.answer ? "True" : "False") };
+  if (q.type === "chain") {
+    const links = ul(q.chain.map(c => `${esc(c.label)}: ${esc(c.detail)}`), "ol");
+    return { ask: [p("The chain, link by link:"), links], answer: answerLine(`Link ${q.answer + 1}, ${q.chain[q.answer].label}`) };
+  }
+  if (q.type === "match") {
+    // The meanings stand in an order of their own, fixed by the question's id: none stands beside its own item, and
+    // the order follows no rule that holds from one question to the next, so the place in the list does not tell
+    // the pair. Sorting them would not do: for some questions the sorted order is the order of the pairs.
+    const order = otherOrder(q.pairs.length, hashOf(q.id));
+    const items = ul(q.pairs.map(pair => esc(pair[0])));
+    const meanings = ul(order.map(k => esc(q.pairs[k][1])));
+    return {
+      ask: [p("Items to match:"), items, p("Meanings to choose from, in another order. Give the learner both lists."), meanings],
+      answer: answerList(ul(q.pairs.map(pair => `${esc(pair[0])} = ${esc(pair[1])}`))),
+    };
+  }
+  if (q.type === "order") {
+    // The items are given in a mixed order of their own, fixed by the question's id, in which none stands in its
+    // own place. So the question can be asked without the answer being read first, and an order made up on the
+    // spot cannot give the answer away.
+    const order = otherOrder(q.items.length, hashOf(q.id));
+    return {
+      ask: [p("Items to put in order, given here in a mixed order. Give the learner this list."), ul(order.map(k => esc(q.items[k])))],
+      answer: answerList(ul(q.items.map(esc), "ol")),
+    };
+  }
+  return { ask: [], answer: [] };
+}
+
+function questionHtml(q, bank, lessons, k, total) {
+  const head = `Question ${k + 1} of ${total} · ${TYPE_LABEL[q.type] || q.type} · ${q.difficulty} · id ${q.id}`;
+  const out = [`<article id="${esc(q.id)}">`, h(2, head)];
+  if (q.type === "next" && bank.flows && bank.flows[q.flow]) {
+    const flow = bank.flows[q.flow];
+    out.push(p(`Setting: ${flow.title}. The steps so far:`), ul(flow.steps.slice(0, q.pauseAfter).map(s => esc(s.label)), "ol"));
+  }
+  out.push(`<p><b>Question:</b> ${esc(q.type === "tf" ? "True or false: " + q.prompt : q.prompt)}</p>`);
+  const { ask, answer } = askAndAnswer(q);
+  const lesson = lessons.find(l => l.n === q.topic);
+  const where = lessonFile(q.topic) + (q.anchor && q.anchor.section ? "#" + q.anchor.section : "");
+  out.push(
+    ...ask,
+    ...answer,
+    `<p class="answer"><b>Why:</b> ${esc(q.explanation)}</p>`,
+    `<p class="answer">Explained in ${link(where, `CS ${q.topic}${lesson ? " · " + lesson.short : ""}`)}.</p>`,
+    "</article>",
+  );
+  return out.join("\n");
+}
+
+/** A page of questions. back: a link (HTML) to put beside the links every page has, or "". */
+function quizPage({ title, description, questions, back, bank, lessons, topNav }) {
+  const body = [
+    h(1, title), p(QUIZ_HOWTO, "note"),
+    p(`${questions.length} questions. Each has its answer and an explanation right after it.`),
+    ...questions.map((q, k) => questionHtml(q, bank, lessons, k, questions.length)),
+  ];
+  return pageHtml({ title, description, nav: [topNav, back].filter(Boolean).join(" · "), body: body.join("\n") });
+}
+
+/** One page of questions per lesson that has any, and one page with all of them. */
+function quizPages({ bank, lessons, topNav }) {
+  const files = {};
+  for (const l of lessons) {
+    const questions = bank.questions.filter(q => q.topic === l.n);
+    if (!questions.length) continue;
+    files[quizFile(l.n)] = quizPage({
+      title: `Quiz on CS ${l.n} · ${l.short}`,
+      description: `${questions.length} quiz questions on ${l.title}, with answers and explanations.`,
+      questions, back: link(lessonFile(l.n), `The lesson: CS ${l.n} · ${l.short}`), bank, lessons, topNav,
+    });
+  }
+  files["quiz.html"] = quizPage({
+    title: "All quiz questions",
+    description: `All ${bank.questions.length} quiz questions of the CS Learning Hub, with answers and explanations.`,
+    questions: bank.questions, back: "", bank, lessons, topNav,
+  });
+  return files;
+}
+
+/* ------------------------------------------------------------------ the glossary */
+
+/** The glossary as a list: the acronym, what it stands for, its meaning, and the lessons that explain it. */
+function glossaryList(entries) {
+  const sorted = [...entries].sort((a, b) => a.a.localeCompare(b.a));
+  return ul(sorted.map(e => {
+    const where = (e.p || []).map(n => link(lessonFile(n), `CS ${n}`)).join(", ");
+    const meaning = `${esc(e.m)}${e.d ? " " + esc(e.d) : ""}`;
+    return `<b>${esc(e.a)}</b> (${esc(e.x)}): ${meaning} Kind: ${esc(e.c)}.${where ? ` Explained in ${where}.` : ""}`;
+  }));
+}
+
+/* ------------------------------------------------------------------ incident cases */
+
+const CASE_HOWTO = "How to run a case as an exercise: read out the scene, the symptom and the facts. "
+  + "Let the learner choose what to check, and give only the finding of that check. "
+  + "When the learner names a cause, say whether it is right. "
+  + "Give the reading of the checks, the fix and the prevention only after the case is solved. "
+  + "If you offer the possible causes, give them in a new order.";
+const WEIGHT_NOTE = { proof: "this shows the cause", clue: "this points toward the cause" };
+
+function casePage(c, areaName, lessons, topNav) {
+  const body = [
+    h(1, `Incident case: ${c.title}`), p(CASE_HOWTO, "note"),
+    p(`${levelName(c.level)} level. Where the failure shows: ${areaName[c.area] || c.area}. When: ${c.time}.`),
+    h(2, "The scene"), p(c.scene),
+    h(2, "The symptom"), p(c.symptom.source + ":"), pre(c.symptom.text),
+    h(2, "What is known"), ul(c.facts.map(esc)),
+    h(2, "The checks a learner can open"),
+  ];
+  for (const check of c.checks) {
+    body.push(
+      h(3, check.label), p("How: " + check.how), p("What it shows:"), pre(check.finding),
+      p(`What it means (${WEIGHT_NOTE[check.weight] || "nothing wrong here"}): ${check.reading}`),
+    );
+  }
+  const proofLabel = id => (c.checks.find(check => check.id === id) || { label: id }).label;
+  body.push(
+    h(2, "The possible causes"), ul(c.causes.map(x => `${x.right ? "<b>Right:</b> " : "Wrong: "}${esc(x.label)}. ${esc(x.why)}`)),
+    h(2, "The fewest checks that prove the cause"), ul(c.proof.map(id => esc(proofLabel(id)))),
+    h(2, "The fix"), ul(c.fix.map(esc), "ol"),
+    h(2, "How to stop it happening again"), ul(c.prevent.map(esc)),
+    h(2, "Where the lessons explain it"), ul(learnLinks(c.learn, lessons)),
+    h(2, "Said at the review afterwards"), p(c.said),
+  );
+  const nav = `${topNav} · ${link("cases.html", "All incident cases")}`;
+  return pageHtml({ title: `Incident case: ${c.short}`, description: c.title, nav, body: body.join("\n") });
+}
+
+/** One page per incident case, answer included, and a list of them by where the failure shows. */
+function casePages({ cases, lessons, topNav }) {
+  const files = {};
+  const areaName = Object.fromEntries(cases.areas.map(a => [a.id, a.name]));
+  for (const c of cases.cases) files[`case-${c.id}.html`] = casePage(c, areaName, lessons, topNav);
+  const count = cases.cases.length;
+  const list = cases.areas.map(a => {
+    const own = cases.cases.filter(c => c.area === a.id);
+    return h(2, `${a.name}: ${a.ask}`) + "\n" + ul(own.map(c => `${link(`case-${c.id}.html`, c.title)} (${levelName(c.level)} level)`));
+  });
+  const intro = `${count} cases. Each starts from an error as a browser, a log or a terminal shows it. `
+    + "The learner chooses what to inspect and names the cause. Each case page holds the whole case, answer included.";
+  files["cases.html"] = pageHtml({
+    title: "Incident cases", nav: topNav,
+    description: `${count} incident cases: a failure as a client sees it, the checks, the cause and the fix.`,
+    body: [h(1, "Incident cases"), p(intro), list.join("\n")].join("\n"),
+  });
+  return files;
+}
+
+/* ------------------------------------------------------------------ the toolbox */
+
+const OS_NAME = { linux: "Linux and macOS", windows: "Windows", any: "Any system" };
+const RUN_KIND = { healthy: "Healthy", broken: "Broken", compare: "For comparison" };
+/** A command with an example host and file in the places the app fills in from what the reader types. */
+const fillCommand = (cmd, task) => cmd.split("{host}").join(task.host || "www.example.com").split("{file}").join(task.file || "file");
+
+function toolTask(task, lessons) {
+  const body = [h(2, task.question, task.id), p(task.why), h(3, "The command")];
+  for (const c of task.commands) {
+    body.push(p(`${c.label}, ${OS_NAME[c.os] || c.os}:`), pre(fillCommand(c.cmd, task)), c.note ? p(c.note) : "");
+  }
+  for (const r of task.runs) {
+    const look = r.look && r.look.length ? p("Lines that carry the answer: " + r.look.map(s => s.trim()).join(" | ")) : "";
+    body.push(
+      h(3, `Simulated run: ${r.label} (${RUN_KIND[r.kind] || r.kind})`), pre(r.prompt + "\n" + r.output),
+      look, p("What it tells you: " + r.verdict),
+    );
+  }
+  if (task.learn && task.learn.length) body.push(h(3, "Where the lessons explain it"), ul(learnLinks(task.learn, lessons)));
+  return body;
+}
+
+/** One page per group of toolbox questions, and a list of all questions with the public sites. */
+function toolboxPages({ box, lessons, topNav }) {
+  const files = {};
+  const note = "The app runs no command and looks nothing up. Every output below is part of the app and is about one made-up shop, "
+    + `sample-shop.example, on ${box.clock.slice(0, 10)}.`;
+  const tasksOf = group => box.tasks.filter(t => t.group === group.id);
+  for (const g of box.groups) {
+    const body = [h(1, `Toolbox: ${g.name}`), p(g.blurb), p(note, "note"), ...tasksOf(g).flatMap(t => toolTask(t, lessons))];
+    files[`toolbox-${g.id}.html`] = pageHtml({
+      title: `Toolbox: ${g.name}`, description: g.blurb,
+      nav: `${topNav} · ${link("toolbox.html", "Toolbox: all questions")}`, body: body.filter(Boolean).join("\n"),
+    });
+  }
+  const intro = `${box.tasks.length} questions a person answers with a command or a public site. `
+    + "Each has the command and simulated runs: healthy, and with the common faults.";
+  const index = [h(1, "Toolbox"), p(intro), p(note, "note")];
+  for (const g of box.groups) {
+    index.push(h(2, `${g.name}: ${g.ask}`), ul(tasksOf(g).map(t => link(`toolbox-${g.id}.html#${t.id}`, t.question))));
+  }
+  index.push(
+    h(2, "Public sites"), p("Sites that answer the same questions from the outside. A lookup tells the site what you looked up."),
+    ul(box.sites.map(s => `${link(s.url, s.name)}: ${esc(s.what)} What you give it: ${esc(s.tells)}`)),
+  );
+  files["toolbox.html"] = pageHtml({
+    title: "Toolbox", description: "Commands for questions about certificates, with simulated runs.", nav: topNav, body: index.join("\n"),
+  });
+  return files;
+}
+
+/* ------------------------------------------------------------------ key dates, outline, puns */
+
+const FIRM_NAME = { done: "In force or already happened", rule: "Adopted, starts on this date", plan: "Announced plan" };
+
+function datesPage({ dates, topNav }) {
+  const track = Object.fromEntries(dates.tracks.map(t => [t.key, t.name]));
+  const items = [...dates.items].sort((a, b) => a.date.localeCompare(b.date));
+  const rows = items.map(d => {
+    const about = `(${esc(d.who)}; ${esc(track[d.track] || d.track)}; ${esc(FIRM_NAME[d.firm] || d.firm)}.)`;
+    return `<b>${esc(d.shown)}: ${esc(d.title)}.</b> ${esc(d.what)} ${about} ` + link(lessonFile(d.n) + (d.s ? "#" + d.s : ""), `CS ${d.n}`);
+  });
+  const intro = `${items.length} dated rules and milestones that the lessons give, in date order. Each links to the lesson part it comes from.`;
+  return pageHtml({
+    title: "Key dates", description: `${items.length} dated rules and milestones from the lessons, in date order.`, nav: topNav,
+    body: [h(1, "Key dates"), p(intro), ul(rows)].join("\n"),
+  });
+}
+
+/** The mind map as text: the stages, their lessons in study order, and each lesson's keywords. */
+function outlinePage({ app, topNav }) {
+  const intro = "The mind map of the app as text: eight study stages, the lessons of each in study order, "
+    + "and each lesson's keywords with a one-line meaning.";
+  const body = [h(1, "Outline: every lesson and its keywords"), p(intro)];
+  for (const stage of app.stages) {
+    body.push(h(2, `Stage ${stage.n}: ${stage.name}`), p(`${stage.ask} ${stage.blurb}`));
+    for (const n of stage.lessons) {
+      const branch = app.branches[n - 1];
+      body.push(`<h3>${link(lessonFile(n), `CS ${n} · ${branch.name}`)}</h3>`, ul(branch.leaves.map(l => `<b>${esc(l.k)}</b>: ${esc(l.d)}`)));
+    }
+  }
+  return pageHtml({ title: "Outline", description: "Every lesson of the CS Learning Hub with its keywords.", nav: topNav, body: body.join("\n") });
+}
+
+function punsPage({ cases, topNav }) {
+  const intro = "Dry lines from the field. Each incident case also has a closing line of its own, on its case page.";
+  return pageHtml({
+    title: "PKI puns", description: "Dry lines from the field.", nav: topNav,
+    body: [h(1, "PKI puns"), p(intro), ul(cases.sayings.map(esc))].join("\n"),
+  });
+}
+
+/* ------------------------------------------------------------------ the index, as a page and as llms.txt */
+
+const ABOUT = "This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and "
+  + "post-quantum cryptography with a quiz bank. The app itself is drawn in the browser and keeps detail in folds. "
+  + "These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.";
+
+/** Returns { html, llms }: the index page of the text version, and the same list as plain text for docs/llms.txt. */
+function indexPage({ app, bank, cases, box, dates, version, countOf }) {
+  const forAi = "For an AI assistant: to quiz the learner on a lesson, open that lesson's quiz page. To explain a topic, open the lesson page. "
+    + "To run a troubleshooting exercise, open an incident case. ";
+  // the names of the files as seen from where the index lies: llms.txt is one folder above the pages
+  const names = dir => `Lesson pages are ${dir}lesson-01.html to ${dir}lesson-${two(app.lessons.length)}.html `
+    + `and quiz pages are ${dir}quiz-lesson-01.html and so on.`;
+  const byN = n => app.lessons.find(l => l.n === n);
+  const html = [h(1, "CS Learning Hub: text version"), p(ABOUT), p(forAi + names(""), "note"), h(2, "Lessons, in study order")];
+  const llms = ["# CS Learning Hub", "", "> " + ABOUT, "", forAi + names("text/"), "", "## Lessons, in study order", ""];
+  for (const stage of app.stages) {
+    const items = stage.lessons.map(n => {
+      const l = byN(n);
+      llms.push(`- [CS ${n} · ${l.title}](text/${lessonFile(n)}): ${l.blurb} ${l.level} level. Quiz: [${countOf(n)} questions](text/${quizFile(n)}).`);
+      const quiz = link(quizFile(n), `Quiz: ${countOf(n)} questions with answers`);
+      return `${link(lessonFile(n), `CS ${n} · ${l.title}`)} (${esc(l.level)} level). ${esc(l.blurb)} ${quiz}.`;
+    });
+    html.push(h(3, `Stage ${stage.n}: ${stage.name}`), p(`${stage.ask} ${stage.blurb}`), ul(items));
+  }
+  const more = [
+    [lessonFile(app.glossaryN), `CS ${app.glossaryN} · Acronym glossary`, `${app.glossary.length} acronyms with their meanings.`],
+    // the glossary is in no study stage, so its quiz page is listed here: with it the counts add up to all questions
+    ...(countOf(app.glossaryN) ? [[quizFile(app.glossaryN), "Quiz on the glossary", `${countOf(app.glossaryN)} questions with answers.`]] : []),
+    ["quiz.html", "All quiz questions", `All ${bank.questions.length} questions in one page, with answers and explanations.`],
+    ["outline.html", "Outline", "Every lesson with its keywords: the mind map as text."],
+    ["cases.html", "Incident cases", `${cases.cases.length} troubleshooting cases, each with its checks, cause and fix.`],
+    ["toolbox.html", "Toolbox", `${box.tasks.length} questions with the command for each and simulated runs.`],
+    ["dates.html", "Key dates", `${dates.items.length} dated rules and milestones, in date order.`],
+    ["puns.html", "PKI puns", "Dry lines from the field."],
+  ];
+  html.push(
+    h(2, "More"), ul(more.map(([file, name, what]) => `${link(file, name)}: ${esc(what)}`)),
+    p(`Version ${version}. Question bank updated ${bank.updated}.`),
+  );
+  llms.push(
+    "", "## More", "", ...more.map(([file, name, what]) => `- [${name}](text/${file}): ${what}`),
+    "", `Version ${version}.`, "", "Generated by tooling/build_text.cjs. Do not edit.", "",
+  );
+  const page = pageHtml({
+    title: "All pages", description: ABOUT, nav: link("../index.html", "The app (needs JavaScript)"), body: html.join("\n"),
+  });
+  return { html: page, llms: llms.join("\n") };
+}
+
+module.exports = { quizPages, glossaryList, casePages, toolboxPages, datesPage, outlinePage, punsPage, indexPage };

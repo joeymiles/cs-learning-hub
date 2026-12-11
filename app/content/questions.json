@@ -1,7 +1,7 @@
 {
  "version": 4,
  "updated": "2026-12-09",
- "note": "CS Learning Hub question bank. Add questions here; run tooling/validate_questions.py. Choices are shuffled at quiz time.",
+ "note": "CS Learning Hub question bank. The source is app/content/questions.json; the build copies it to docs/questions.json. Add questions to the source and run tooling/validate_questions.py. Choices are shuffled at quiz time.",
  "flows": {
   "tls13": {
    "title": "TLS 1.3 handshake (server auth)",

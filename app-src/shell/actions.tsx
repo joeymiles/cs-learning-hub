@@ -22,7 +22,7 @@ export function useAppActions(boot: Boot) {
       body: <>
         <span>This closes the app and permanently deletes:</span>
         <ul style={{ margin: 0, paddingLeft: 20 }}>
-          <li>The app folder: <code>{boot.rootDir}</code></li>
+          <li>The app folder and everything in it, the source included: <code>{boot.rootDir}</code></li>
           <li>Your quiz history and missed-question deck (everything in <code>{boot.dataDir}</code>)</li>
           <li>The Desktop shortcut this app created{boot.settings.shortcutPath ? <>: <code>{boot.settings.shortcutPath}</code></> : null}</li>
         </ul>

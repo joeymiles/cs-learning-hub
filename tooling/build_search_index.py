@@ -1,4 +1,4 @@
-"""Write the three generated data files the app shell reads. Run from the repository root (tooling/build.sh does).
+"""Write the three generated data files the app shell reads. Run from the repository root (tooling/build.cjs does).
 
 1. app-src/shell/searchdata.ts: the section headings of every lesson, for the sidebar search.
 2. app-src/shell/lessonmapdata.ts: for the "Lesson map" panel, each lesson's sections with the opening
@@ -9,6 +9,9 @@
 
 Lesson text lives in JSX, so headings and text are read from the source at build time. The slug rule
 matches slug() in app-src/kit/index.tsx, which gives each section and fold its id on the page.
+
+Because every build starts here, two guards live here too. The script stops when the lesson files are
+not exactly lesson01.tsx to lesson<LESSONS>.tsx, and when the question bank uses a retired id again.
 """
 import html
 import io
@@ -21,6 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LESSONS = 21
 GLOSSARY = 20
+# The web version has kept progress in the browser since question-id scheme 3, so every rename map after it runs there.
+WEB_SINCE = 3
 # A heading that most lessons share ("Key terms") is not a topic, so it is left out.
 SHARED_FROM = 8
 # Sections that close every lesson; the lesson map shows the teaching sections only.
@@ -84,7 +89,33 @@ def lead_of(body):
     return ""
 
 
+def lesson_numbers():
+    """The numbers of the lesson files in app-src/lessons (lesson01.tsx gives 1), in order."""
+    names = (re.fullmatch(r"lesson(\d+)\.tsx", p.name) for p in (ROOT / "app-src" / "lessons").iterdir())
+    return sorted(int(m.group(1)) for m in names if m)
+
+
+def retired_ids():
+    """Question ids that must never name a question again: {old id: (the map file that retired it, its new id)}.
+
+    They are the old ids in every rename map the web version applies, which is every map after scheme WEB_SINCE.
+    The web version renames saved progress on every start, so a retired id that came back would be renamed away
+    each time the page opens. The older maps are left out on purpose: they renumbered whole lessons, so their
+    old ids name other questions today, and they only ever ran once, in the desktop app."""
+    retired = {}
+    for p in sorted((ROOT / "app" / "content").glob("qid-map-v*.json")):
+        if int(re.search(r"v(\d+)", p.name).group(1)) > WEB_SINCE:
+            for old, new in json.loads(p.read_text(encoding="utf-8"))["map"].items():
+                retired[old] = (p.name, new)
+    return retired
+
+
 def main():
+    found = lesson_numbers()
+    if found != list(range(1, LESSONS + 1)):
+        raise SystemExit(f"app-src/lessons holds the lesson files {found}, but LESSONS is {LESSONS} in tooling/build_search_index.py: "
+                         f"lesson01.tsx to lesson{LESSONS:02d}.tsx are expected, with no gap and none extra. After adding or removing a lesson, "
+                         "change the number here and in tooling/anchors.cjs, validate_mindmap.py, validate_glossary.py and validate_data.py")
     rows = []
     lesson_map = {}
     lesson_tail = {}
@@ -157,12 +188,20 @@ def main():
 
     maps = sorted((ROOT / "app" / "content").glob("qid-map-v*.json"), key=lambda p: int(re.search(r"v(\d+)", p.name).group(1)))
     spec = json.loads(maps[-1].read_text(encoding="utf-8"))
-    # The web version has saved progress since scheme 3 and applies only the newest map, on every start.
-    if len([p for p in maps if int(re.search(r"v(\d+)", p.name).group(1)) > 3]) > 1:
-        raise SystemExit("qidmap.ts carries only the newest question-id map, but web browsers have saved progress since scheme 3: "
-                         "write every step after v3 to qidmap.ts and apply them in order in shell/webstore.ts")
+    # The web version has saved progress since scheme WEB_SINCE and applies only the newest map, on every start.
+    if len([p for p in maps if int(re.search(r"v(\d+)", p.name).group(1)) > WEB_SINCE]) > 1:
+        raise SystemExit(f"qidmap.ts carries only the newest question-id map, but web browsers have saved progress since scheme {WEB_SINCE}: "
+                         f"write every step after v{WEB_SINCE} to qidmap.ts and apply them in order in shell/webstore.ts")
     if set(spec["map"]) & set(spec["map"].values()):
         raise SystemExit(f"{maps[-1].name}: an old id is also a new id; the web rename runs on every start and would rename it twice")
+    # A retired id must stay retired, for the same reason: the web rename would take the new question's progress on every start.
+    bank = json.loads((ROOT / "app" / "content" / "questions.json").read_text(encoding="utf-8"))
+    retired = retired_ids()
+    back = sorted(q.get("id") for q in bank["questions"] if q.get("id") in retired)
+    if back:
+        raise SystemExit("app/content/questions.json uses retired question ids again: "
+                         + ", ".join(f"{i} ({retired[i][0]} renamed it to {retired[i][1]})" for i in back)
+                         + ". Give each of these questions a number that was never used")
     lines = [f"/* Generated by tooling/build_search_index.py from app/content/{maps[-1].name}. Do not edit by hand.",
              "   The web version uses it to rename saved question ids (shell/webstore.ts, on every start; it does nothing when no old id is left);",
              "   the desktop app does the same once in app/server.py. */",

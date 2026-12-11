@@ -316,19 +316,6 @@
      "verdict": "curl built a chain to a root in its CA file, the host name is in the certificate, and the server answered."
     },
     {
-     "id": "expired",
-     "label": "The certificate has expired",
-     "kind": "broken",
-     "source": "captured",
-     "tool": "curl",
-     "prompt": "$ curl -v -o /dev/null https://www.sample-shop.example/",
-     "output": "* Connected to www.sample-shop.example (203.0.113.20) port 443\n* ALPN: curl offers h2,http/1.1\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n*  CAfile: /etc/ssl/certs/ca-certificates.crt\n*  CApath: /etc/ssl/certs\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n* TLSv1.3 (OUT), TLS alert, certificate expired (557):\n* SSL certificate problem: certificate has expired\n* Closing connection\ncurl: (60) SSL certificate problem: certificate has expired\nMore details here: https://curl.se/docs/sslcerts.html\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the web page mentioned above.",
-     "look": [
-      "curl: (60) SSL certificate problem: certificate has expired"
-     ],
-     "verdict": "curl stops during the handshake and exits with code 60. No request was sent."
-    },
-    {
      "id": "no-intermediate",
      "label": "The intermediate is not sent",
      "kind": "broken",
@@ -340,6 +327,19 @@
       "curl: (60) SSL certificate problem: unable to get local issuer certificate"
      ],
      "verdict": "curl cannot find the issuer of the server's certificate. The same text appears when the root is missing from curl's CA file, so look at what the server sends before you decide which it is."
+    },
+    {
+     "id": "expired",
+     "label": "The certificate has expired",
+     "kind": "broken",
+     "source": "captured",
+     "tool": "curl",
+     "prompt": "$ curl -v -o /dev/null https://www.sample-shop.example/",
+     "output": "* Connected to www.sample-shop.example (203.0.113.20) port 443\n* ALPN: curl offers h2,http/1.1\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n*  CAfile: /etc/ssl/certs/ca-certificates.crt\n*  CApath: /etc/ssl/certs\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n* TLSv1.3 (OUT), TLS alert, certificate expired (557):\n* SSL certificate problem: certificate has expired\n* Closing connection\ncurl: (60) SSL certificate problem: certificate has expired\nMore details here: https://curl.se/docs/sslcerts.html\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the web page mentioned above.",
+     "look": [
+      "curl: (60) SSL certificate problem: certificate has expired"
+     ],
+     "verdict": "curl stops during the handshake and exits with code 60. No request was sent."
     },
     {
      "id": "wrong-name",
@@ -564,7 +564,7 @@
      "os": "windows",
      "label": "certutil",
      "cmd": "certutil -dump {file}",
-     "note": "Built into Windows. See the task \"What does Windows read in this certificate?\" for its output."
+     "note": "Built into Windows. See the question \"What does Windows read in this certificate?\" for its output."
     }
    ],
    "runs": [
@@ -847,7 +847,7 @@
      "os": "windows",
      "label": "certutil",
      "cmd": "certutil -verify {file}",
-     "note": "Built into Windows. It uses the Windows trust store and may fetch missing certificates and CRLs from the network. The task \"Does Windows accept this certificate, and can it check revocation?\" shows a run of certutil -verify."
+     "note": "Built into Windows. It uses the Windows trust store and may fetch missing certificates and CRLs from the network. The question \"Does Windows accept this certificate, and can it check revocation?\" shows a run of certutil -verify."
     }
    ],
    "runs": [
@@ -1145,7 +1145,7 @@
      "os": "windows",
      "label": "certutil",
      "cmd": "certutil -verify -urlfetch {file}",
-     "note": "Built into Windows. It fetches the CRL named in the certificate by itself. The task \"Does Windows accept this certificate, and can it check revocation?\" shows this command's output."
+     "note": "Built into Windows. It fetches the CRL named in the certificate by itself. The question \"Does Windows accept this certificate, and can it check revocation?\" shows this command's output."
     }
    ],
    "runs": [

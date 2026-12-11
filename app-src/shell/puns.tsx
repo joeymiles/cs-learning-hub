@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { Page, Section, Button } from "../kit";
 import { CASES, SAYINGS, isSolved } from "./cases";
+import { shuffle } from "./shuffle";
 import type { Boot } from "./main";
 
 type Pun = { text: string; from: string };
@@ -18,10 +19,17 @@ export function PunsPage({ boot }: { boot: Boot }) {
   const earned: Pun[] = CASES.filter(c => isSolved(boot, c.id)).map(c => ({ text: c.said, from: `From the incident case "${c.short}"` }));
   const all: Pun[] = [...SAYINGS.map(text => ({ text, from: "" })), ...earned];
   const locked = CASES.length - earned.length;
-  const [at, setAt] = useState(() => Math.floor(Math.random() * all.length));
-  // another one at random, never the same line twice in a row
-  const next = () => setAt(a => (all.length < 2 ? a : (a + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length));
-  const pun = all[at % all.length];
+  // The pile is shuffled once when the page opens and gone through in that order, so every line is seen once before
+  // any comes back. After the last one it is shuffled again, never starting on the line that was just shown.
+  const [deal, setDeal] = useState(() => ({ order: shuffle(all.map((_, i) => i)), at: 0 }));
+  const next = () => setDeal(d => {
+    if (all.length < 2) return d;
+    if (d.at + 1 < d.order.length) return { order: d.order, at: d.at + 1 };
+    const last = d.order[d.at];
+    const order = shuffle(all.map((_, i) => i));
+    return { order: order[0] === last ? [...order.slice(1), order[0]] : order, at: 0 };
+  });
+  const pun = all[deal.order[deal.at] % all.length];
   return (
     <Page title="PKI puns" summary="Dry lines from the field. Flip through, and take one with you.">
       <Section>

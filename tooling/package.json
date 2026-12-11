@@ -2,9 +2,9 @@
   "name": "tooling",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.cjs",
+    "build:web": "node build.cjs --web"
   },
   "keywords": [],
   "author": "",

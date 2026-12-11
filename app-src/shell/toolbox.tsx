@@ -4,9 +4,9 @@
    output line explained. A third view reads output the learner pastes in, with the same line reader (toolread.ts).
    The app runs no command and looks nothing up: every output is data in app-src/content/toolbox.json, which
    tooling/validate_data.py checks. What the learner types or pastes stays in this page's memory and is never stored. */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Page, Section, Text, Callout, CodeBlock, LinkCards, Button, Segmented, Toggle, Fold, useGrokTheme } from "../kit";
-import { go } from "./nav";
+import { go, entryNote, noteOnEntry } from "./nav";
 import { LESSONS, LEVEL_INFO, LEVEL_KEYS } from "./registry";
 import type { LevelKey } from "./registry";
 import { BuzanMap } from "./buzan";
@@ -87,7 +87,7 @@ function Lines({ rep, look, marks, all, id, nowrap }: { rep: Report; look: strin
           <li key={i} className={cls} style={{ animationDelay: `${Math.min(i * 14, 420)}ms` }}>
             {marks && marks[i] && <span className="sr-only">Differs: </span>}
             {l.mean
-              ? <button type="button" className="tb-text" aria-expanded={shown} onClick={() => setOpen(at === i ? null : { of: rep, i })}>{l.text}</button>
+              ? <button type="button" className="tb-text" aria-expanded={shown} aria-label={l.tone === "bad" ? `Problem: ${l.text}` : l.tone === "ok" ? `Good: ${l.text}` : undefined} onClick={() => setOpen(at === i ? null : { of: rep, i })}>{l.text}</button>
               : <span className="tb-text">{l.text || String.fromCharCode(160)}</span>}
             {shown && <div className="tb-mean">{l.tone === "bad" ? <b>Problem. </b> : l.tone === "ok" ? <b>Good. </b> : null}{l.mean}</div>}
           </li>
@@ -124,16 +124,17 @@ export function ToolboxHome() {
       id: g.id, name: g.name, ask: g.ask,
       items: TOOL_TASKS.filter(t => t.group === g.id).map(t => {
         const lv = levelOf(t);
-        return { id: t.id, label: t.short, color: LEVEL_INFO[lv].color, href: `#/toolbox/${t.id}`, aria: `${t.question} Tool: ${toolsOf(t)}. ${LEVEL_INFO[lv].name} level. Open this question.` };
+        return { id: t.id, label: t.short, color: LEVEL_INFO[lv].color, href: `#/toolbox/${t.id}`, aria: `${t.short}: ${t.question} Tool: ${toolsOf(t)}. ${LEVEL_INFO[lv].name} level. Open this question.` };
       }),
     })),
     { id: "own", name: "Your own material", ask: "What did my machine give me?", items: OWN.map(o => ({ id: o.id, label: o.short, color: LEVEL_INFO[levelOfLesson(o.lesson)].color, href: o.href, aria: `${o.short}. ${o.what}` })) },
   ];
+  const used = new Set<LevelKey>([...TOOL_TASKS.map(levelOf), ...OWN.map(o => levelOfLesson(o.lesson))]);
   return (
     <Page title="Tool map" width="wide" summary={`The Toolbox at a glance: ${TOOL_TASKS.length} questions about certificates, and the public sites that answer them from outside.`}>
       <Section>
         <Text>Pick the question you have. You get the command for your system, and a simulated run of it: healthy, and with the common faults.</Text>
-        <div className="lv-legend"><span>Colour: the level of the lesson behind it</span>{LEVEL_KEYS.map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>
+        <div className="lv-legend"><span>Colour: the level of the lesson behind it</span>{LEVEL_KEYS.filter(k => used.has(k)).map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>
         <BuzanMap id="tool-map" label={`Map of the Toolbox: ${TOOL_TASKS.length} questions in ${TOOL_GROUPS.length} groups, and two pages for your own material`} centre="Toolbox" sub={`${TOOL_TASKS.length} questions`} branches={branches} rightN={3} />
         <Fold title="How this page works" hint="and what is simulated">
           <Text>{`This app runs no command and looks nothing up. Every output here is part of the app and is about one made-up shop, sample-shop.example, on ${WORLD_DAY}.`}</Text>
@@ -180,15 +181,27 @@ export function ToolboxHome() {
   );
 }
 
-/** One question. The shell gives it key={id}, so a move to another task starts from clean state. */
+type KeptRuns = { id: string; runId: string; ran: string[] };
+/** What the history entry on screen remembers of this question: the run that was picked and the runs already shown. */
+function keptRuns(id: string): KeptRuns | null {
+  const k = entryNote("tool") as Partial<KeptRuns> | null | undefined;
+  if (!k || k.id !== id || typeof k.runId !== "string" || !Array.isArray(k.ran) || !k.ran.every(x => typeof x === "string")) return null;
+  return { id, runId: k.runId, ran: k.ran };
+}
+
+/** One question. The shell gives it key={id} and draws every page anew for each history entry (main.tsx), so a
+    move to another task starts from clean state, and another entry of the same task from its own note. Back and Forward
+    return to the run the reader was studying (it is kept with the history entry, shell/nav.tsx). */
 export function ToolTaskPage({ id }: { id: string }) {
   const t = useGrokTheme();
   const task = TOOL_TASKS.find(x => x.id === id);
+  const kept = useRef(keptRuns(id)).current;
   const [os, setOs] = useState<Os>(OS);
   const [host, setHost] = useState(HOST);
   const [file, setFile] = useState(task ? FILES[task.file] || "" : "");
-  const [runId, setRunId] = useState("");
-  const [ran, setRan] = useState<string[]>([]);
+  const [runId, setRunId] = useState(kept ? kept.runId : "");
+  const [ran, setRan] = useState<string[]>(kept ? kept.ran : []);
+  useEffect(() => { if (task) noteOnEntry("tool", { id, runId, ran }); }, [runId, ran]);
   const [all, setAll] = useState(false);
   const [cmp, setCmp] = useState(false);
   const reports = useMemo(() => new Map((task ? task.runs : []).map(r => [r.id, simulated(r)])), [id]);
@@ -221,9 +234,9 @@ export function ToolTaskPage({ id }: { id: string }) {
           {wantsFile && <label className="tb-field"><span>Your file</span><input id="tool-file" className="kit-field" type="text" value={file} maxLength={200} spellCheck={false} autoComplete="off" placeholder={task.file} onChange={e => { FILES[task.file] = e.target.value; setFile(e.target.value); }} /></label>}
         </div>
         <div aria-live="polite" className="tb-hint">
-          {host.trim() && !okHost && <span>That does not look like a host name, so the example name is shown. Use letters, digits, dots and hyphens.</span>}
-          {port && <span>{` The port you typed (${port}) is left out. Where a command has :443, change it after you copy.`}</span>}
-          {file.trim() && !okFile && <span>{" The file name starts with a hyphen, or has a space or a character a shell treats specially, so the example name is shown. Put your own path in after you copy."}</span>}
+          {wantsHost && host.trim() && !okHost && <span>That does not look like a host name, so the example name is shown. Use letters, digits, dots and hyphens.</span>}
+          {wantsHost && port && <span>{` The port you typed (${port}) is left out. Where a command has :443, change it after you copy.`}</span>}
+          {wantsFile && file.trim() && !okFile && <span>{" The file name starts with a hyphen, or has a space or a character a shell treats specially, so the example name is shown. Put your own path in after you copy."}</span>}
         </div>
         {onlyOn && <p className="tb-note" id="tool-only" style={{ margin: 0 }}>{`This tool exists on ${onlyOn} only.`}</p>}
         <div id="tool-commands" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -245,7 +258,7 @@ export function ToolTaskPage({ id }: { id: string }) {
         </div>
         {split && healthy ? (
           <div className="tb-split" id="tool-compare">
-            <Terminal run={healthy} rep={reports.get(healthy.id) as Report} marks={marks!.a} all={all} ran head="Healthy" />
+            <Terminal run={healthy} rep={reports.get(healthy.id) as Report} marks={marks!.a} all={all} ran head={healthy.label} />
             <Terminal run={run} rep={rep} marks={marks!.b} all={all} ran head={run.label} />
           </div>
         ) : <Terminal run={run} rep={rep} all={all} ran={hasRun} onRun={() => setRan(r => [...r, run.id])} />}

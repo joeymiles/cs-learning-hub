@@ -1,4 +1,5 @@
 /* Static-site extras. The desktop app does not load this file.
+   Source: tooling/web/web.css. The build copies it to docs/web.css, so change the source and never the copy.
    Narrow screens use an off-canvas sidebar so the lesson column can use the width. */
 .topbar-menu { font-weight: 650; }
 .side-close {
@@ -9,6 +10,10 @@
 .side-close:hover { background: var(--fill2); }
 .side-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .nav-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 65; }
+/* The lesson bar. The count keeps its width beside the buttons and takes the room they leave. Where that is too
+   little for the Text version link as well, the link goes under the count. So the link costs the bar no row. */
+.lesson-count, #lesson-text-link { white-space: nowrap; }
+.lesson-bar > span:first-child { flex: 1 1 0px; }
 
 @supports (height: 100dvh) {
   html, body, .shell, .content { height: 100dvh; }
@@ -26,6 +31,18 @@
   }
   html[data-nav="open"] .side { transform: none; box-shadow: 12px 0 40px rgba(0,0,0,.28); }
   .topbar { padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  /* On a phone the menu is hidden, so this bar is the only "where am I": the name of the page gets the room. The
+     lead and the About link give way (About and settings is at the foot of the menu), and the level shows as its
+     first letter, as it does in the menu. */
+  .topbar-lead, .topbar-sep, .topbar-about { display: none; }
+  .topbar .lv-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar .lv-short { display: inline; }
+  .topbar .lv-chip { padding: 1px 6px; }
+  /* A page name too long for the bar takes a second line and is not cut short. The narrowest phones need that for
+     many names; a wider phone for few or none, depending on its font. With very large text it may take a third
+     line; only beyond that is it cut. */
+  .topbar-title { white-space: normal; }
+  .topbar-here { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.2; }
   .kit-page { padding: 20px 16px 48px !important; }
   .lesson-bar { padding-left: 16px !important; padding-right: 16px !important; }
   .lesson-nav { padding-left: 16px !important; padding-right: 16px !important; }
@@ -36,6 +53,11 @@
   .review-head { flex-wrap: wrap; }
   .qprompt { font-size: 16px; line-height: 24px; }
   .kit-btn, .choice { min-height: 44px; }
+  /* the Text version link beside the lesson count: room for a finger (the padding), and the bar no taller for it
+     (the negative margin). Its focus ring is drawn at the edge of the words and not around the padding, so that
+     it stays clear of the count when the link stands under it. */
+  #lesson-text-link { display: inline-block; padding: 12px; margin: -12px; }
+  #lesson-text-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -12px; }
   .set-row { align-items: stretch; }
   .set-act { width: 100%; }
   .set-act .kit-btn { width: 100%; }

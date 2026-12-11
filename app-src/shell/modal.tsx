@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useGrokTheme } from "../kit";
 
-type ModalOpts = { title: string; body: ReactNode; confirmLabel?: string; cancelLabel?: string | null; danger?: boolean; requireText?: string };
+/** safe: the action throws something away without the reader typing a word first, so the keyboard starts on Cancel. */
+type ModalOpts = { title: string; body: ReactNode; confirmLabel?: string; cancelLabel?: string | null; danger?: boolean; requireText?: string; safe?: boolean };
 type Toast = { id: number; text: string; tone?: "success" | "warning" | "danger" };
 type Ctx = { confirm: (o: ModalOpts) => Promise<boolean>; toast: (text: string, tone?: Toast["tone"]) => void };
 const ModalCtx = createContext<Ctx>({ confirm: async () => false, toast: () => {} });
@@ -14,15 +15,26 @@ export function ModalHost({ children }: { children: ReactNode }) {
   const [typed, setTyped] = useState("");
   const [toasts, setToasts] = useState<Toast[]>([]);
   const okRef = useRef<HTMLButtonElement>(null);
-  const confirm = (o: ModalOpts) => new Promise<boolean>(resolve => { setTyped(""); setM({ ...o, resolve }); });
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);       // what had the keyboard when the dialog opened; it gets it back
+  const confirm = (o: ModalOpts) => new Promise<boolean>(resolve => { opener.current = document.activeElement as HTMLElement | null; setTyped(""); setM({ ...o, resolve }); });
   const toast = (text: string, tone?: Toast["tone"]) => { const id = Date.now() + Math.random(); setToasts(x => [...x, { id, text, tone }]); setTimeout(() => setToasts(x => x.filter(y => y.id !== id)), 3800); };
-  const close = (v: boolean) => { if (m) { m.resolve(v); setM(null); } };
+  const close = (v: boolean) => {
+    if (!m) return;
+    m.resolve(v); setM(null);
+    const from = opener.current;
+    setTimeout(() => { if (from && document.contains(from)) from.focus(); }, 0);
+  };
   useEffect(() => {
     if (!m) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && m.cancelLabel !== null) close(false); };
+    // A question belongs to the page it was asked on. When the address changes under it (Back, on a phone the usual
+    // way to dismiss a dialog), it closes as cancelled and does not stay over another page.
+    const onMove = () => { if (m.cancelLabel !== null) close(false); };
     window.addEventListener("keydown", onKey);
-    setTimeout(() => okRef.current?.focus(), 30);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("hashchange", onMove);
+    setTimeout(() => (m.safe && m.cancelLabel !== null ? cancelRef : okRef).current?.focus(), 30);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", onMove); };
   }, [m]);
   const blocked = !!m?.requireText && typed.trim() !== m.requireText;
   return (
@@ -40,7 +52,7 @@ export function ModalHost({ children }: { children: ReactNode }) {
               </label>
             )}
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 18, flexWrap: "wrap" }}>
-              {m.cancelLabel !== null && <button className="kit-btn kit-btn-quiet" onClick={() => close(false)}>{m.cancelLabel || "Cancel"}</button>}
+              {m.cancelLabel !== null && <button ref={cancelRef} className="kit-btn kit-btn-quiet" onClick={() => close(false)}>{m.cancelLabel || "Cancel"}</button>}
               <button ref={okRef} className={"kit-btn " + (m.danger ? "kit-btn-danger" : "kit-btn-primary")} disabled={blocked} onClick={() => close(true)}>{m.confirmLabel || "OK"}</button>
             </div>
           </div>

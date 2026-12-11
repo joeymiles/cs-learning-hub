@@ -3,6 +3,61 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 10 Dec 2026 · version 1.9.0: a text version an assistant can read, Back that returns to your place, and the fixes from a wide review
+
+A review of every page, the side menu, the puns and the code itself confirmed 88 points; each was found by one reviewer and checked by a second. This version holds the plain faults and what was safe to change. Points that change wording, colours or the look of a phone page wait for the owner's decision and are not in it. A second review, of these changes alone, confirmed 43 more points before anything was published, and this version holds their fixes too. Those fixes were then tested again by fresh reviewers, who found three of them incomplete and confirmed 23 further small points in the app and 12 in the text version; two last passes raised ten more. All of these are fixed in this version as well, except one that waits for the owner: lesson sentences that tell the reader to click something read oddly in the text version, where nothing can be clicked (the one that was false there, in the summary of lesson 1, has a wording of its own). A last check before publishing (a copy of the owner's own quiz history, phone widths with every fold open and every quiz question, and three more reviewers) found four faults older than this version: lesson 10 on a phone, lessons 5 and 8 in a quiz's lesson panel on a narrow phone, a long template id in the certificate decoder, and the stored start of a quiz. All four are fixed here. Two more wait for the owner: what counts as today when the app stays open past midnight, and the words "Expires today" in the decoder.
+
+New:
+
+- **A text version of the whole course.** The web copy now holds every lesson, the quiz bank and the pages beyond the lessons as plain pages with no script (`docs/text/`), and an index for AI assistants (`docs/llms.txt`). A lesson is written out with every fold open. A drawing is given by its labels, and an interactive part by the choices it offers and the text it shows; what the app works out from the reader's own input is not on the page.
+- **An assistant can quiz from it.** Each lesson has a question page with all its questions, the answers and the explanations, and a note on how to use it. A match question and an order question give their lists in a mixed order, so the page does not give the answer away.
+- **Links to it.** In the web copy the bar of every lesson has a "Text version" link beside the lesson count (under it where the bar is short of room, so the bar is no taller for it), and About and settings and Home link to its start page. The site's start page names it for a browser that runs no script.
+- **A lesson with every fold open.** `#/lesson/<n>?open=all` opens a lesson that way.
+- **Back and Forward return to where you were.** The page comes back at the same scroll position with the folds that were open, and with what you had shut still shut, also after several Backs in a row and after Back from the text version. A link, a menu choice or a typed address still starts a page at its top. A click on a menu entry whose address is already on screen changes nothing (on the mind map it returns to the full map). Home has one address, so that holds for Home from the start.
+- **Pages keep what you chose.** With Back, a solved incident case shows its explanation again, a Toolbox question shows the run you were studying, Key dates shows the range, the group and the date you had picked, a lesson shows its lesson map if it was open, and the glossary shows the list as you had filtered it. Each visit keeps its own choices, so this also holds between two visits to the same page.
+- **A quiz survives leaving it.** A quiz in progress is kept while the app is open: after a menu choice or a link, Back returns to the same question with the answers given. A finished quiz shows its results again and is not saved twice.
+
+Fixed:
+
+- **Links between lessons no longer trap Back.** The 137 links under "Related pages", "All pages" and "Study pages" went through an old address that sent the reader forward again on every Back. They now lead straight to the lesson.
+- **Expand all works after Collapse all.** It opened one level of folds per press. It now opens every level at once, and the two buttons also work on the glossary.
+- **"Find the broken link" can be answered from the keyboard.** Each certificate takes Tab, and Enter or Space picks it. Before, a quiz that held such a question could not be finished without a mouse.
+- **The side menu no longer folds a map under a click.** A map that was folded on one lesson opened by itself on the next and then shut when that first lesson was clicked, leaving nothing marked.
+- **The keyboard follows the page.** After a menu choice or a search result, the scroll keys and Tab act on the page and not on the menu.
+- **The phone menu takes the keyboard.** It starts on Close, Escape closes it (in the search box the first Escape empties the box), and the page behind it cannot be reached while it is open.
+- **The phone top bar shows the page's name.** The stage name and the About link give way on a narrow screen (About and settings is at the foot of the menu), and the level shows as its letter. A name too long for the bar takes a second line.
+- **Quiz setup counts.** The numbers on the level buttons now follow the mode and the format. "Quiz missed only" with nothing due says "Nothing due today" and when the next one is due, in place of "No questions match".
+- **Leave quiz** goes back to the page the quiz was started from, and its question opens with the keyboard on Cancel. A question that is open when the page under it changes (Back) closes as cancelled.
+- **Quiz results open at the top of the page**, with the keyboard on the page. Before, they kept the scroll position of the last question, which could leave the score out of view.
+- **Key dates on a phone** opens with today in the middle of the line and no longer on the past, and a line above it names the rows, whose names are out of sight there. One date is always ringed after a change of range.
+- **The due number counts what can be reviewed.** A saved missed question that is no longer in the bank is not offered for review, and it is no longer counted in the menu, on Home, on the Practice map or on the quiz setup. Nothing saved is deleted.
+- **Toolbox.** A page no longer warns about a box it does not have. In a comparison the left column carries the name of its own tab. The Tool map's legend lists only the levels on the map.
+- **Search** finds things by the names the menu shows: "lesson 12" and "cs 12" (the lesson comes first), a stage, a Toolbox group, the short name of a question or a case, and the pages Home, Mind map and About and settings.
+- **PKI puns.** "Another" goes through the whole pile before a line returns. Two lines carried doubled quote marks.
+- **Fold headings show the keyboard focus**, which an inline style had switched off on every folded section.
+- **The glossary's entries** fold with the same chevron as every other fold, and tell a screen reader whether they are open.
+- **Quiz history on a phone** shows the date of each attempt.
+- **A page that fails to draw** shows a message with a way Home, and no longer an empty window. An address the app does not have shows "Not found" (before: Home, under the wrong address), and a broken escape in an address no longer breaks the page.
+- **Lesson 10 on a phone stays inside the screen.** The browser cannot split a long Java call, so with its folds open the lesson could be pushed sideways (by 22 px on a phone 375 px wide). A piece of code longer than its line now breaks at the end of the line, in every lesson, and a long word in the caption under an animation stays inside the caption's box.
+- **The start of a quiz is stored in your own clock time**, like its finish. It was stored in UTC. The app shows only the finish, so nothing looked wrong, but the two times of one attempt in the history disagreed by the offset from UTC. Attempts saved before keep the start they have.
+- **Decode a certificate: a long template id stays inside its note.** A certificate from a Microsoft CA names its template by an id of about eighty digits and dots, which the browser cannot split. The note that quotes it pushed the page sideways on a phone (by 236 px on a phone 375 px wide) and could stick out of its card in a narrower window. The id now breaks at the end of the line.
+- **Lessons 5 and 8 fit the lesson panel of a quiz on a narrow phone.** The panel that opens a lesson beside a quiz answer is narrower than the page, and a block of two columns kept each column at 280 px or more, so on a phone 320 px wide the panel could be pushed sideways. A column is now never wider than the block that holds it.
+
+Safety:
+
+- **A preview or test copy refuses to uninstall.** A copy started without its window or with its data folder elsewhere (a preview, a test, a review) refuses and says why. A working copy opened by its launcher still uninstalls, the source with it.
+- **The server checks a file name before it touches the disk.** A request path with an empty part could make Windows try to reach another computer. Such a name is now refused as text, and so are a name that ends in a dot, the names Windows keeps for devices (`nul`, `com1`) and a name longer than 255 characters.
+
+For whoever changes the app:
+
+- **One build command**, `node tooling/build.cjs` (with `--web` for the site), the same on Windows, macOS and Linux. It runs every check before it writes the bundle and, for the site, refuses a release whose version is not named in the README and at the top of this file. The text version is checked as it is built: a link that leads nowhere stops the build.
+- **`AGENTS.md`** is a guide to the repository for a contributor or an AI agent: the layout, the commands, the generated files, the house rules and the traps.
+- **Generated files say so**, and the copies in `docs/` name their sources.
+- **Tests.** Two unit tests could not start in a folder with a space in its path. `tooling/test_all.cjs` runs the unit tests in a row, and `test_server_guards.py` is new.
+- **The question validator** reports every fault of every question and checks the three rules for ids.
+- **Line endings and ignore rules** are fixed in the repository (`.gitattributes`; `/data/` anchored to the root).
+- No lesson text changed in the app; still 21 lessons and 202 questions. The text version words five sentences its own way, where the app's sentence tells the reader to click something or shows the result of numbers typed in (lessons 1, 9, 18, 19 and 20).
+
 ## 10 Dec 2026 · version 1.8.2: the Tool map and the Practice map on a phone
 
 - **Both maps are drawn on a phone.** In a narrow window the Tool map and the Practice map used to give way to a note and a list or a line of links. Where the map gets less than 600px (a phone, or a narrow app window beside the side menu) they are now drawn in the same style as one column: the centre on top, then every branch in number order on a rail down the left side, each with its pills in their level colours. The map fits the width and scrolls with the page; its text stays at 11px or more down to a 320px phone. The colour legend of the Practice map is back on a phone, the line of links under it is gone, and the lists under the Tool map start folded on every screen, since the map is always there.

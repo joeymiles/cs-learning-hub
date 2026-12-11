@@ -1,5 +1,5 @@
 // Lesson 1. Ported from the Grok Page source (pki12) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, Input, BulletList, LinkCards, useGrokTheme, useNav, useState, useEffect, useRef, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -246,8 +246,12 @@ const P = "#/page/";
 export default function CryptoBasics() {
   const t = useGrokTheme();
   const [m, setM] = useState<"sym" | "asym" | "hyb">("hyb");
+  const nav = useNav();                       // nav.printAll: the page is being written for the text version
+  // The text version has no folds to open, so its summary says where the detail is. The app's summary is unchanged.
   return (
-    <Page title="CS 1 · Crypto basics: symmetric, asymmetric, hashes and key exchange" width="wide" summary="The building blocks under every certificate: two kinds of keys, hashes, MACs, signatures, key exchange, forward secrecy and randomness. Each section opens in plain English; click the ▸ lines to go deeper. Facts checked 4 Dec 2026.">
+    <Page title="CS 1 · Crypto basics: symmetric, asymmetric, hashes and key exchange" width="wide" summary={nav.printAll
+      ? "The building blocks under every certificate: two kinds of keys, hashes, MACs, signatures, key exchange, forward secrecy and randomness. Each section opens in plain English, and the detail follows under it. Facts checked 4 Dec 2026."
+      : "The building blocks under every certificate: two kinds of keys, hashes, MACs, signatures, key exchange, forward secrecy and randomness. Each section opens in plain English; click the ▸ lines to go deeper. Facts checked 4 Dec 2026."}>
 
       <Section heading="In plain English">
         <Text>Cryptography does four jobs: keep data secret (confidentiality), detect changes (integrity), prove who sent it (authentication), and make the sender unable to deny it later (non-repudiation). Three tools do almost all of it: symmetric encryption, public-key (asymmetric) cryptography, and hash functions.</Text>

@@ -7,10 +7,12 @@
 - **Quiz.** A quiz with a history and a spaced-repetition "missed" deck.
 - **Beyond the lessons.** Four pages put the lessons to work: **Toolbox** (the command for a question, with a simulated run), **Decode a certificate** (paste a real certificate and read every field), **Incident cases** (diagnose a failure from what the client sees) and **Key dates** (the main dated rules in the lessons on one line, with today marked).
 - **The side menu** is headed by the three maps, and each one unfolds to what it shows: Mind map to the lessons (the eight stages, then the Glossary), Tool map to the Toolbox (six groups that open to their questions, then Decode a certificate and Read your own output) and Practice map to the six groups of its branches (Quiz, Missed questions, and the incident cases by area), then the Incident cases page. The numbered groups under a map are collapsed when the app opens; the group holding the page on screen opens by itself. Quiz history is a section of About and settings.
+- **Back and Forward** return to where you were on a page: the same place, with the folds that were open, and the page as you left it (the lesson map, the glossary's filter, the Toolbox run, the incident case, the choice on Key dates). A quiz in progress is kept while the app is open, so leaving it by the menu does not lose it.
+- **A text version** of every lesson and of the quiz bank, as plain pages a screen reader or an AI assistant can read (web copy; see below).
 
 ![CS Learning Hub home screen: study stages in the side menu, the mind map entry and quiz practice tiles](docs/screenshot.png)
 
-Version: see `app/VERSION` (1.8.2).
+Version: see `app/VERSION` (1.9.0).
 
 ## Web version
 
@@ -18,15 +20,38 @@ The same lessons, mind map and quizzes are built as a static site in `docs/`. An
 
 The web site leaves out Quit, Uninstall, the Desktop shortcut and the restart-to-update notice. Those belong to the Windows app.
 
+### Text version, for a screen reader or an AI assistant
+
+The app draws its pages with JavaScript and keeps the detail in folds. A program that fetches the address without running the page gets almost none of it, and an assistant that does run the page still sees only what is unfolded. So the web copy also holds the same content as plain pages with no script, in `docs/text/`:
+
+- every lesson with every fold open. A drawing is given by its labels, and an interactive part by the choices it offers and the text it shows; what the app works out from your own input is not on the page;
+- the quiz bank, one page per lesson, each question with its answer and its explanation;
+- the incident cases with their solutions, the Toolbox questions with their commands and simulated runs, the key dates, the glossary, the PKI puns and an outline of the whole course.
+
+How to use it:
+
+- The start page is `https://joeymiles.github.io/cs-learning-hub/text/`, and `llms.txt` beside the site's start page is the index written for an assistant.
+- To be quizzed, give an assistant the start page, or the question page of one lesson, and ask it to quiz you. Each question page says how the questions and answers are laid out.
+- In the web copy the bar of every lesson has **Text version**, and About and settings links to the start page.
+- In the app itself, `#/lesson/<n>?open=all` opens a lesson with every fold open.
+
+`tooling/build_text.cjs` writes these pages from the same sources as the app, so the two cannot drift apart. They are part of the web copy only; the desktop app does not carry them.
+
 GitHub Pages can serve the committed `docs/` folder (Settings → Pages → Deploy from a branch → `main` → `/docs`) at `https://joeymiles.github.io/cs-learning-hub/`. Publishing is a repository setting. The build does not turn Pages on, and it does not use GitHub Actions.
 
-Node.js is needed to rebuild, not to open the site. Once, in `tooling/`, run `npm ci`. Then, from the app folder:
+Node.js and Python are needed to rebuild, not to open the site. Once, in `tooling/`, run `npm ci`. Then, from the app folder:
 
 ```bash
-bash tooling/build-web.sh
+node tooling/build.cjs --web
 ```
 
-That type-checks `app-src`, bundles the same sources into `app/static/app.js` and `docs/app.js`, copies `app/content/questions.json` plus the styles and icon into `docs/`, and validates the question bank. Commit the updated `docs/` files. `node tooling/test_webstore.mjs` checks the missed-deck schedule against the same rules as the desktop app.
+That runs the whole build first (see [Rebuilding](#rebuilding)) and then refreshes `docs/`:
+
+1. It copies `app.js`, `app.css`, the icons, the question bank and `web.css` into `docs/`.
+2. It writes `docs/index.html` from `tooling/web/index.html`, with the version in the addresses of its files, so a browser that holds an older copy fetches the new one.
+3. It writes the text version: `docs/text/` and `docs/llms.txt`.
+
+Commit the updated `docs/` files. One of the unit tests, `tooling/test_webstore.mjs`, checks the missed-deck schedule against the same rules as the desktop app.
 
 Preview with `python3 -m http.server -d docs 8080` and open `http://127.0.0.1:8080/`.
 
@@ -56,7 +81,7 @@ Everything the app writes goes in **`data\`** inside the app folder:
 | File | What |
 |---|---|
 | `data\history.sqlite3` | Quiz attempts, per-question results, the missed deck, settings (theme, how the mind map is coloured, which incident cases are solved). Version 1.1.0 renamed question ids to the new lesson order once, on first start (see the changelog); version 1.6.0 renames eight more, for the questions that moved from lesson 18 to the new lesson 21. Nothing is deleted. |
-| `data\logs\app.log` | App log, capped at 512 KB × 3 files |
+| `data\logs\app.log` | App log. The live file and three older ones (`app.log.1` to `app.log.3`), 512 KB each, so about 2 MB at most |
 | `data\last-launch-error.txt` | Written only when a start fails |
 | `data\run.json` | Port and process ID of the running app; removed on quit |
 | `data\edge-profile\` | The app window's private Edge profile, kept apart from your normal browsing |
@@ -118,6 +143,8 @@ The data lives in `app-src/content/`: `cases.json`, `dates.json`, `certlinks.jso
 
 It refuses to run if the folder is a link or isn't recognizably this app, and it never follows links while deleting. The app installs no extra tools, so there is nothing else to remove.
 
+A copy that was started without its window (`--no-window`, a preview or a test), or with its data folder somewhere else (`CSLH_DATA_DIR`), does not uninstall from the app: it says why and deletes nothing.
+
 Python and Edge are not touched. A log is written to `%TEMP%\CSLearningHub-uninstall.log`. Before deleting anything, the uninstaller checks that the folder contains `app\CSLH-APP-ROOT.txt`. You can also run `Uninstall-CSLearningHub.ps1` by hand; it asks you to type UNINSTALL.
 
 ## Folder layout
@@ -126,15 +153,17 @@ Python and Edge are not touched. A log is written to `%TEMP%\CSLearningHub-unins
 CS Learning Hub.cmd            double-click launcher (hidden console)
 start.ps1                      launcher: finds pythonw, starts the server, reports start errors
 Uninstall-CSLearningHub.ps1    uninstaller (used by the Uninstall… button)
-README.md, .gitignore
+README.md, LICENSE             this file; the MIT licence
+AGENTS.md, CLAUDE.md           guide for a contributor or an AI agent: layout, commands, generated files, house rules
+.gitignore, .gitattributes     what Git leaves out; line endings
 docs\                          static site (index.html, app.js, questions.json), changelog, screenshot
 app\server.py                  local server (Python standard library)
 app\VERSION, app\CSLH-APP-ROOT.txt
 app\static\                    index.html, app.js (prebuilt), app.css, icon.ico, icon.png
 app\content\questions.json     question bank
 app-src\                       lesson and app source (TypeScript): kit, shell, lessons, content (incident cases, key dates, certificate links, toolbox)
-tooling\                       build scripts, question validator, tests (run `npm ci` here before building)
-tooling\build-web.sh           rebuild the static site in docs\ (local; no GitHub Actions)
+tooling\                       build scripts, validators, tests (run `npm ci` here before building)
+tooling\build.cjs              the build; with --web it also rebuilds the static site in docs\ (local; no GitHub Actions)
 data\                          created on first run (your history, logs)
 ```
 
@@ -142,7 +171,23 @@ The app runs from `app\` alone: `app-src\` and `tooling\` are only needed to cha
 
 ## Rebuilding
 
-Node.js is needed to build, not to run the app. Once, in `tooling\`, run `npm ci` to install the build tools (they go in `tooling\node_modules\`, which is not in Git). Then, from the app folder, `bash tooling/build.sh` runs a TypeScript check, bundles `app/static/app.js` with esbuild (React included), checks that `tooling/e2e.mjs` parses, and runs four checks: the question bank, the mind map links, the glossary links and the data files in `app-src/content/` (key dates, incident cases, certificate links, toolbox). On Windows run it from Git Bash; the script calls `python3`, so if that name isn't on your PATH, run `python tooling\build_search_index.py` (it also writes the lesson map data and the question-id map for the web version), `python tooling\validate_questions.py`, `python tooling\validate_mindmap.py`, `python tooling\validate_glossary.py` and `python tooling\validate_data.py` yourself (`validate_data.py` calls Node for two helper scripts). The tests in `tooling\` were written on Linux.
+Node.js is needed to build, not to run the app. The build also uses Python. Both must be on the PATH. Once, in `tooling\`, run `npm ci` to install the build tools (they go in `tooling\node_modules\`, which is not in Git). Then, from the app folder, there are two commands:
+
+- `node tooling/build.cjs` builds the desktop app.
+- `node tooling/build.cjs --web` does the same and then refreshes the static site in `docs/` (see [Web version](#web-version)).
+
+The build does the following and stops at the first failure:
+
+- `tooling/build_search_index.py` writes the generated data files in `app-src/shell/`: the search index, the lesson map data and the question-id map for the web version.
+- TypeScript checks `app-src/`.
+- `tooling/e2e.mjs` must parse, and the four checks must pass: the question bank, the mind map links, the glossary links and the data files in `app-src/content/` (key dates, incident cases, certificate links, toolbox).
+- The text version must still build, with every link in it leading somewhere.
+- With `--web`: this file and the top of `docs/LESSON-CHANGELOG.md` must name the version in `app/VERSION`.
+- Last, esbuild bundles `app/static/app.js` (React included), with the version from `app/VERSION`. Every check comes before it, so a failed check leaves the old bundle in place.
+
+The script starts no shell and looks for Python as `python3`, then as `python`, so the same command is meant for Windows, macOS and Linux. `tooling/build.sh` and `tooling/build-web.sh` are thin wrappers around the two commands, for Git Bash. From `tooling\`, `npm run build` and `npm run build:web` start them too.
+
+`node tooling/test_all.cjs` runs the unit tests one after another and prints one line for each. The end-to-end script, `tooling/e2e.mjs`, drives a browser and holds Linux paths, so it is run on Linux. `AGENTS.md` lists what each test covers and which files are generated.
 
 ## Local-app standards this app follows
 

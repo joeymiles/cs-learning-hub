@@ -1,4 +1,5 @@
-/* CS Learning Hub shell styles. Lesson content styles itself from the theme tokens. */
+/* CS Learning Hub shell styles. Lesson content styles itself from the theme tokens.
+   Source: app/static/app.css. The build copies it to docs/app.css, so change the source and never the copy. */
 :root { --bg:#fff; --bg2:#F6F6F6; --ink:#0D0D0D; --ink2:rgba(13,13,13,.62); --ink3:rgba(13,13,13,.45); --line:rgba(13,13,13,.15); --line2:rgba(13,13,13,.06);
   --fill:rgba(13,13,13,.06); --fill2:rgba(13,13,13,.12); --accent:#1F6FE5; --accentSub:rgba(31,111,229,.09); --ok:#1E8E3E; --okSub:rgba(30,142,62,.09);
   --bad:#C5221F; --badSub:rgba(197,34,31,.09); --warn:#B26A00; --yellow:#E8A803; --cyan:#13A8BF; --blue:#2F7CF6; --side:#FAFAFA; }
@@ -25,12 +26,18 @@ a { color:var(--accent); }
 .badge { margin-left:auto; background:var(--yellow); color:#1a1a1a; border-radius:999px; font-size:11.5px; padding:1px 7px; font-weight:700; }
 .content { flex:1; min-width:0; display:flex; flex-direction:column; height:100vh; }
 .topbar { flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--line); }
-.topbar-title { font-size:13.5px; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.topbar-sep { margin:0 8px; } .topbar-here { color:var(--ink); font-weight:600; }
+/* When the bar is too narrow the quiet lead gives way first, so the name of the page stays readable. The lead's
+   share of the shortfall is this large on purpose: with a smaller one the name's own share reaches one layout step,
+   and the name is cut by a letter or two while the lead still has room. */
+.topbar-title { display:flex; flex:0 1 auto; min-width:0; font-size:13.5px; color:var(--ink3); white-space:nowrap; }
+.topbar-lead { flex:0 100000 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.topbar-sep { flex:0 0 auto; margin:0 8px; } .topbar-here { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--ink); font-weight:600; }
 .topbar-text { all:unset; box-sizing:border-box; cursor:pointer; font-size:13.5px; color:var(--ink2); padding:6px 8px; border-radius:8px; white-space:nowrap; }
 .topbar-text:hover { color:var(--ink); background:var(--fill); } .topbar-text:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .topbar-spacer { flex:1; }
 .main { flex:1; min-height:0; overflow-y:auto; overflow-anchor:none; scroll-behavior:auto; }
+/* The page area takes the keyboard after each move to another page (shell/main.tsx); it shows no ring for that. */
+.main:focus { outline:none; }
 .lesson-bar { position:sticky; top:0; z-index:5; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 28px; background:var(--bg); border-bottom:1px solid var(--line2); }
 .lesson-nav { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; max-width:1280px; margin:0 auto; padding:0 28px 48px; }
 .flash { animation: flash 2.2s ease; border-radius:12px; }
@@ -57,7 +64,10 @@ a { color:var(--accent); }
 .kit-field { font:inherit; font-size:14px; color:var(--ink); background:var(--fill); border:1px solid transparent; border-radius:10px; padding:8px 10px; min-width:0; }
 select.kit-field option { background:var(--bg); color:var(--ink); }
 .kit-linkcard:hover { background:var(--fill); }
-.kit-sec-toggle:focus-visible { outline:2px solid var(--accent); }
+/* The heading of a folded section is a button. Its reset is here and not in an inline style, which would also
+   switch off the focus ring below. */
+.kit-sec-toggle { all:unset; cursor:pointer; display:flex; align-items:baseline; gap:8px; }
+.kit-sec-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
 
 /* modal + toasts */
 .modal-scrim { position:fixed; inset:0; background:rgba(0,0,0,.42); display:grid; place-items:center; z-index:100; animation:fade .15s; }
@@ -138,7 +148,8 @@ select.kit-field option { background:var(--bg); color:var(--ink); }
 .leitner-box { border:2px solid var(--blue); border-radius:12px; padding:10px; font-weight:650; }
 .leitner-step:first-child .leitner-box { border-color:var(--bad); } .leitner-step:last-child .leitner-box { border-color:var(--ok); }
 .leitner-d { font-size:13px; color:var(--ink2); margin-top:4px; }
-@media (max-width: 760px) { .side { width:200px; flex-basis:200px; } .hist-row { grid-template-columns:1fr auto; } .hist-bar, .hist-date { display:none; } }
+/* narrow: the date of an attempt gets a line of its own, so two attempts with the same name can be told apart */
+@media (max-width: 760px) { .side { width:200px; flex-basis:200px; } .hist-row { grid-template-columns:1fr auto; } .hist-bar { display:none; } .hist-date { grid-column:1 / -1; font-size:12.5px; } }
 @media (prefers-reduced-motion: reduce) { .flash, .modal, .toast, .qcard { animation:none; } }
 /* order questions: drag and drop */
 .order-hint { font-size:13px; color:var(--ink2); margin:0 0 10px; position:relative; z-index:0; flex:0 0 auto; }
@@ -217,6 +228,8 @@ html[data-theme="dark"] { --lv-entry:#8FD16A; --lv-beginner:#4FC4BD; --lv-interm
 .side-level-toggle.has-cur .side-stage-n { background:var(--accentSub); }
 .side-lname { min-width:0; }
 .topbar .lv-chip { margin-left:4px; }
+/* the top bar's level chip also holds the level's first letter; only a phone shows it (tooling/web/web.css) */
+.lv-short { display:none; }
 .side-level-items { margin:2px 0 4px 15px; padding-left:7px; border-left:1px solid var(--line); display:flex; flex-direction:column; gap:1px; }
 .side-level .side-item.lesson { padding-left:9px; }
 /* 1.2.1 restyle: one drawn chevron everywhere, grey fold guides, home tiles and path links, settings rows */
@@ -294,7 +307,7 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .case-weight { font-size:12.5px; font-weight:600; } .case-weight.proof { color:var(--ok); } .case-weight.clue { color:var(--accent); } .case-weight.normal { color:var(--ink2); }
 .case-check-body { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
 .case-quip { margin:0; display:flex; gap:6px 14px; flex-wrap:wrap; align-items:baseline; font-size:15px; line-height:22px; font-style:italic; color:var(--ink2); }
-.case-quip .linkish, .case-quip-by { font-style:normal; font-size:12.5px; } .case-quip-by { color:var(--ink3); }
+.case-quip .linkish, .case-quip-by { font-style:normal; font-size:12.5px; } .case-quip-by { color:var(--ink2); }
 /* The maps drawn by shell/buzan.tsx. A medium window scrolls the wide map sideways; where the map gets less than 600px
    it is drawn as one column (.buzan-tall) that fits the width, down to 288px (a 320px phone), below which it scrolls sideways too. The
    focus ring is a shape of its own, so it shows on a pill of any colour. */
@@ -302,6 +315,8 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .buzan-map { display:block; min-width:860px; max-width:1180px; margin:0 auto; }
 .buzan-map.buzan-tall { min-width:288px; max-width:560px; }
 .buzan-node:focus { outline:none; } .buzan-node:focus-visible .buzan-ring { stroke:var(--accent); }
+/* the certificates of a "Find the broken link" question take the keyboard the same way */
+.chain-node:focus { outline:none; } .chain-node:focus-visible .chain-ring { stroke:var(--accent); }
 .buzan-node:hover .buzan-pill { opacity:.86; }
 .buzan-hint { margin:0 0 6px; font-size:13.5px; line-height:19px; color:var(--ink2); }
 /* mind map controls that do not apply right now: they keep their room in a wide window and give it up in a narrow one */
@@ -317,7 +332,7 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 /* PKI puns: one line at a time, large, and the whole pile in a fold */
 .pun-card { margin:0; padding:26px 28px; border:1px solid var(--line); border-radius:16px; background:var(--bg2); }
 .pun-card blockquote { margin:0; font-size:22px; line-height:31px; font-style:italic; color:var(--ink); }
-.pun-card figcaption { margin-top:10px; font-size:12.5px; color:var(--ink3); }
+.pun-card figcaption { margin-top:10px; font-size:12.5px; color:var(--ink2); }
 .pun-list { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; }
 .pun-list li { display:flex; gap:14px; align-items:baseline; justify-content:space-between; padding:10px 16px; border-top:1px solid var(--line2); font-size:15px; line-height:22px; }
 .pun-list li:first-child { border-top:0; }
@@ -334,6 +349,12 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .dates-dot.rule { border-color:var(--accent); background:var(--accent); } .dates-dot.plan { border-color:var(--accent); background:transparent; border-style:dashed; }
 .dates-line-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:16px; padding:8px 4px 4px; }
 .dates-line { display:block; min-width:860px; }
+/* The line is at least 860px wide. In a frame narrower than that it scrolls sideways, and the names of its rows can
+   be out of sight at the left: a phone opens on today, and in a wider frame Around today or a drag moves them out.
+   There the rows are named in one sentence above the line. */
+.dates-frame { container-type:inline-size; }
+.dates-rows { display:none; margin:0 0 6px; font-size:12.5px; line-height:18px; color:var(--ink2); }
+@container (max-width:869px) { .dates-rows { display:block; } }
 .dates-dotg:focus { outline:none; } .dates-dotg:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:50%; }
 .drawer-sections { display:flex; gap:4px 14px; flex-wrap:wrap; align-items:baseline; padding:10px 28px 0; font-size:13.5px; color:var(--ink2); }
 .dates-picked { border:1px solid var(--line); border-radius:12px; padding:0 14px; background:var(--bg2); }
@@ -354,7 +375,9 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .cert-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .cert-lesson { white-space:nowrap; font-size:.92em; }
 .cert-findings { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
-.cert-finding { display:grid; grid-template-columns:74px minmax(0,1fr); gap:12px; padding:10px 14px; border-radius:12px; background:var(--fill); font-size:15px; line-height:22px; }
+/* A note can quote a value that is one word to the browser, such as a template id of eighty digits and dots. It
+   breaks at the end of the line, and on a narrow screen the one column is as wide as the card and no wider. */
+.cert-finding { display:grid; grid-template-columns:74px minmax(0,1fr); gap:12px; padding:10px 14px; border-radius:12px; background:var(--fill); font-size:15px; line-height:22px; overflow-wrap:anywhere; }
 .cert-tone { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; line-height:22px; color:var(--ink2); }
 .cert-finding.danger { background:var(--badSub); } .cert-finding.danger .cert-tone { color:var(--bad); }
 .cert-finding.warning .cert-tone { color:var(--warn); }
@@ -387,7 +410,7 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .cert-tag { display:inline-block; margin-left:8px; font-size:11.5px; font-weight:600; color:var(--ink2); border:1px solid var(--line); border-radius:999px; padding:0 7px; vertical-align:1px; }
 .cert-fval { display:flex; flex-direction:column; gap:2px; font-family:"Cascadia Mono",Consolas,monospace; font-size:12.5px; line-height:19px; overflow-wrap:anywhere; }
 .cert-fmean { color:var(--ink); }
-@media (max-width: 900px) { .cert-row { grid-template-columns:1fr; gap:4px; } .cert-head { display:none; } .cert-finding { grid-template-columns:1fr; gap:2px; } .cert-link { grid-template-columns:1fr; } .cert-by { grid-column:1; } .cert-chain li + li, .cert-chain li + li + li, .cert-chain li + li + li + li { margin-left:10px; } }
+@media (max-width: 900px) { .cert-row { grid-template-columns:1fr; gap:4px; } .cert-head { display:none; } .cert-finding { grid-template-columns:minmax(0,1fr); gap:2px; } .cert-link { grid-template-columns:1fr; } .cert-by { grid-column:1; } .cert-chain li + li, .cert-chain li + li + li, .cert-chain li + li + li + li { margin-left:10px; } }
 
 /* ---- 1.7.0: Home, beyond the lessons ---- */
 .apply-next { font-size:19px; line-height:25px; font-weight:640; margin:2px 0 4px; }

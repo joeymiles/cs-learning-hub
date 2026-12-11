@@ -1,6 +1,6 @@
-# Runtime data (quiz history, logs, Edge profile)
-data/
-preview-data/
+# Runtime data (quiz history, logs, Edge profile). The leading slash keeps the rule to the root: a folder named data deeper in the tree is source.
+/data/
+/preview-data/
 
 # Build-time only
 tooling/node_modules/

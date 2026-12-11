@@ -16,7 +16,8 @@ import type { QBank } from "./quiz";
 /** What the legend says about a pill that is not tied to one level. */
 const EVERY_LEVEL = { name: "Every level", blurb: "A quiz draws on every lesson, so it has no single level." };
 
-export function PracticeMap({ boot, questions }: { boot: Boot; questions: QBank | null }) {
+/** quizTopic: the lesson last quizzed by itself, so that this map's pill and the menu's entry of the same name open the same page. */
+export function PracticeMap({ boot, questions, quizTopic = 1 }: { boot: Boot; questions: QBank | null; quizTopic?: number }) {
   const total = questions ? questions.questions.length : 0;
   const due = boot.deck?.dueCount || 0;
   const solved = solvedCount(boot);
@@ -25,7 +26,7 @@ export function PracticeMap({ boot, questions }: { boot: Boot; questions: QBank 
   const branches: BuzanBranch[] = [
     { id: "quiz", name: "Quiz", ask: "What do I remember?", items: [
       { id: "quiz-mixed", label: "Mixed quiz", color: EVERY_LEVEL_FILL, href: "#/quiz", aria: `Mixed quiz. Every level${total ? `, ${total} questions in the bank` : ""}. Open the quiz setup.` },
-      { id: "quiz-lesson", label: "Quiz one lesson", color: EVERY_LEVEL_FILL, href: "#/quiz?topic=1", aria: "Quiz one lesson. Every level. Open the quiz setup and pick the lesson." },
+      { id: "quiz-lesson", label: "Quiz one lesson", color: EVERY_LEVEL_FILL, href: `#/quiz?topic=${quizTopic}`, aria: "Quiz one lesson. Every level. Open the quiz setup and pick the lesson." },
       { id: "quiz-missed", label: "Quiz missed only", color: EVERY_LEVEL_FILL, href: "#/quiz?mode=missed", aria: "Quiz missed only. Every level. Open the quiz setup with only the questions you missed." },
     ] },
     { id: "missed", name: "Missed questions", ask: "What did I get wrong?", items: [

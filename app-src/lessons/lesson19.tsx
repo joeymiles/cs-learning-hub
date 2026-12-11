@@ -1,5 +1,5 @@
 // Lesson 19. Ported from the Grok Page source (pki17) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, useGrokTheme, useState, useEffect, Fold } from "../kit";
+import { Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, useGrokTheme, useNav, useState, useEffect, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -214,6 +214,7 @@ function PlaybookTimeline() {
 const P = "#/page/";
 
 export default function Agility() {
+  const nav = useNav();                       // nav.printAll: the page is being written for the text version
   return (
     <Page title="CS 19 · Crypto agility: inventory, automation and a post-quantum plan" width="wide" summary="What crypto agility means, how to build a cryptographic inventory (CBOM), how to prioritize with Mosca's theorem, what 47-day certificates cost a team that renews by hand, why automation comes first, and a phased post-quantum playbook. Facts checked 4 Dec 2026.">
 
@@ -326,7 +327,11 @@ export default function Agility() {
       </Section>
 
       <Section heading="A phased PQC playbook">
-        <Text>Seven overlapping phases. Click a phase to see what it involves and how you know it's done.</Text>
+        {/* The text version has no drawing to click: it lists every phase. The app's sentence stays first and whole,
+            because tooling/build_search_index.py reads the first plain Text of a section for the lesson map. */}
+        {!nav.printAll
+          ? <Text>Seven overlapping phases. Click a phase to see what it involves and how you know it's done.</Text>
+          : <Text>Seven overlapping phases. The list below says for each phase what it involves and how you know it's done.</Text>}
         <PlaybookTimeline />
         <Fold title="Official dates to anchor the plan" hint="full date table: CS 18">
           <Table columns={["Source", "What it says"]} rows={[

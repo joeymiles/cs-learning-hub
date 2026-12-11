@@ -1,6 +1,6 @@
 """Validate the data files behind the pages added in 1.7.0 and 1.8.0: app-src/content/dates.json (Key dates),
 cases.json (Incident cases), certlinks.json (Decode a certificate) and toolbox.json (Toolbox). Run from the repository
-root (tooling/build.sh does).
+root (tooling/build.cjs does).
 
 The four files point into the lessons by section id and fold chain. A renamed heading would quietly send the reader to
 the top of a lesson, so every link is checked against the lesson sources (tooling/anchors.cjs). The rest of the checks
@@ -58,6 +58,16 @@ def text_ok(where, value, limit=None, prose=False):
         errs.append(f"{where}: holds an emoji or pictograph")
     if limit and len(value.split()) > limit:
         errs.append(f"{where}: {len(value.split())} words, the limit is {limit}")
+
+
+DOUBLE_QUOTES = '"' + chr(0x201C) + chr(0x201D)     # the straight mark and the two curly ones
+
+
+def no_double_quote(where, value):
+    """For a dry line: a general saying or the closing line of a case. The pages set such a line in double quote
+    marks themselves, so a double quote inside it would show two marks in a row. Quote inside it with single quotes."""
+    if isinstance(value, str) and any(mark in value for mark in DOUBLE_QUOTES):
+        errs.append(f"{where}: holds a double quote mark; the page adds its own around the line, so use single quotes inside it")
 
 
 def load(name):
@@ -119,6 +129,7 @@ if not case_file.get("sayings"):
     errs.append("cases.json: sayings is empty")
 for i, line in enumerate(case_file.get("sayings", [])):
     text_ok(f"cases.json saying {i + 1}", line, 22)
+    no_double_quote(f"cases.json saying {i + 1}", line)
 seen = set()
 for c in cases:
     w = f"cases.json '{c.get('id')}'"
@@ -128,6 +139,7 @@ for c in cases:
     if c.get("area") not in case_areas:
         errs.append(f"{w}: area '{c.get('area')}' is not in areas")
     text_ok(f"{w} said", c.get("said"), 26)
+    no_double_quote(f"{w} said", c.get("said"))
     if not ID.match(str(c.get("id", ""))) or c["id"] in seen:
         errs.append(f"{w}: id missing, badly formed or used twice")
     seen.add(c.get("id"))

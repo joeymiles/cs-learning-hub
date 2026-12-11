@@ -4,11 +4,11 @@
    app-src/content/dates.json; tooling/validate_data.py checks its fields and links.
    An entry without an exact day (a quarter, "about April", "after 2030") has a stand-in date for sorting and may have
    from and until, the first and last day of the period it names. isPast() is the one rule for "has this passed". */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Page, Section, Text, Callout, Segmented, useGrokTheme } from "../kit";
 import { LESSONS } from "./registry";
-import { go } from "./nav";
+import { go, entryNote, noteOnEntry, cameByHistory } from "./nav";
 import type { Boot } from "./main";
 import DATA from "../content/dates.json";
 
@@ -57,8 +57,21 @@ const RANGES = { all: { name: "The whole line", from: "2023-01-01", to: "2036-12
 type RangeKey = keyof typeof RANGES;
 const W = 1200, LX = 196, PAD_R = 26, TOP = 44, LANE = 40, STEP = 16;
 
-function Line({ today, range, picked, onPick }: { today: string; range: RangeKey; picked: string; onPick: (id: string) => void }) {
+/** centre: changes when a link names a date. Together with the range it says when to bring the ringed dot to the middle. */
+function Line({ today, range, picked, onPick, centre }: { today: string; range: RangeKey; picked: string; onPick: (id: string) => void; centre: string }) {
   const t = useGrokTheme();
+  // On a narrow screen the line is wider than its frame and would open on the past. Bring the ringed dot, or Today,
+  // to the middle when the page opens, when the range changes and when a link names a date. Never on a tap on a dot:
+  // the line would move under the finger.
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const w = wrap.current;
+    if (!w || w.scrollWidth <= w.clientWidth + 1) return;
+    const el = w.querySelector('.dates-dotg[aria-pressed="true"]') || w.querySelector("[data-today]");
+    if (!el) return;
+    const b = el.getBoundingClientRect(), frame = w.getBoundingClientRect();
+    w.scrollLeft += b.left + b.width / 2 - (frame.left + frame.width / 2);
+  }, [range, centre]);
   const r = RANGES[range];
   const t0 = dayNo(r.from), t1 = dayNo(r.to);
   const x = (iso: string) => LX + ((dayNo(iso) - t0) / (t1 - t0)) * (W - LX - PAD_R);
@@ -86,7 +99,12 @@ function Line({ today, range, picked, onPick }: { today: string; range: RangeKey
   const tx = x(today);
   const key = (id: string) => (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(id); } };
   return (
-    <div className="dates-line-wrap">
+    <div className="dates-frame">
+    {/* In a frame narrower than the line the names of its rows can be out of sight at the left: a phone opens on
+        today, and in a wider frame Around today or a drag moves them out. The style sheet shows this sentence
+        there (app.css, .dates-rows). A no-break space keeps each number on one line with its name. */}
+    <p className="dates-rows">{`Rows, top to bottom: ${TRACKS.map((tr, i) => `${i + 1}\u00a0${tr.name}`).join(", ")}.`}</p>
+    <div className="dates-line-wrap" ref={wrap}>
       <svg className="dates-line" viewBox={`0 0 ${W} ${H}`} width="100%" role="group" aria-label="Time line of the dated rules. Each dot is a date; the list below the line gives the same dates as text.">
         {inRange(today) && <rect x={LX} y={TOP - 14} width={Math.max(0, tx - LX)} height={H - TOP - 8} fill={t.fill.secondary} opacity={0.6} />}
         {years.map(y => {
@@ -121,11 +139,12 @@ function Line({ today, range, picked, onPick }: { today: string; range: RangeKey
         ))}
         {inRange(today) && (
           <g aria-hidden="true">
-            <line x1={tx} y1={TOP - 30} x2={tx} y2={H - 20} stroke={t.text.primary} strokeWidth={2} />
+            <line data-today="" x1={tx} y1={TOP - 30} x2={tx} y2={H - 20} stroke={t.text.primary} strokeWidth={2} />
             <text x={tx + (tx > W - 190 ? -6 : 6)} y={H - 5} textAnchor={tx > W - 190 ? "end" : "start"} fontSize={15} fontWeight={600} fill={t.text.primary} fontFamily={t.font.family}>{`Today, ${showDay(today)}`}</text>
           </g>
         )}
       </svg>
+    </div>
     </div>
   );
 }
@@ -152,20 +171,52 @@ function Row({ it, today }: { it: DateItem; today: string }) {
   );
 }
 
+type KeptDates = { range: RangeKey; track: string; picked: string };
+/** What the history entry on screen remembers of this page (the range, the group and the date that is ringed). */
+function keptDates(): KeptDates | null {
+  const k = entryNote("dates") as Partial<KeptDates> | null | undefined;
+  if (!k || !(k.range === "all" || k.range === "near") || typeof k.track !== "string" || !DATE_ITEMS.some(it => it.id === k.picked)) return null;
+  return { range: k.range, track: k.track === "all" || TRACKS.some(tr => tr.key === k.track) ? k.track : "all", picked: String(k.picked) };
+}
+
 export function DatesPage({ boot, pick = "", nonce = 0 }: { boot: Boot; pick?: string; nonce?: number }) {
   const today: string = boot.today || (boot.deck && boot.deck.today) || new Date().toISOString().slice(0, 10);
   const next = nextDate(today);
-  const [range, setRange] = useState<RangeKey>("all");
-  const [track, setTrack] = useState("all");
-  const [picked, setPicked] = useState(next ? next.id : DATE_ITEMS[DATE_ITEMS.length - 1].id);
-  // A link from the side search names one date (#/dates?d=<id>): show that one, and bring it into view, each time the
-  // link is used (the nonce changes even when the address does not).
+  // What the reader chose is kept with the history entry (shell/nav.tsx), so Back and Forward show the page as it was.
+  const kept = useRef(keptDates()).current;
+  const linked = !!pick && DATE_ITEMS.some(it => it.id === pick);
+  const [range, setRangeTo] = useState<RangeKey>(kept ? kept.range : "all");
+  const [track, setTrack] = useState(kept ? kept.track : "all");
+  const [picked, setPicked] = useState(kept ? kept.picked : linked ? pick : next ? next.id : DATE_ITEMS[DATE_ITEMS.length - 1].id);
+  useEffect(() => { noteOnEntry("dates", { range, track, picked }); }, [range, track, picked]);
+  // A link from the side search names one date (#/dates?d=<id>): show that one each time the link is used (the nonce
+  // changes even when the address does not), and bring its card into view. The date is set while the page is drawn,
+  // so the line below centres on it in the same pass.
+  const linkKey = linked ? `${pick}|${nonce}` : "";
+  const [seenLink, setSeenLink] = useState(linkKey);
+  if (linkKey !== seenLink) {
+    setSeenLink(linkKey);
+    if (linked) {
+      setPicked(pick);
+      // a date outside the range on screen would be ringed nowhere: show the whole line
+      const it = DATE_ITEMS.find(x => x.id === pick), r = RANGES[range];
+      if (it && (it.date < r.from || it.date > r.to)) setRangeTo("all");
+    }
+  }
   useEffect(() => {
-    if (!pick || !DATE_ITEMS.some(it => it.id === pick)) return;
-    setPicked(pick);
+    if (!linked || cameByHistory()) return;            // after Back the shell returns to the reader's place
     const id = setTimeout(() => document.getElementById("dates-picked")?.scrollIntoView({ block: "center" }), 60);
     return () => clearTimeout(id);
   }, [pick, nonce]);
+  // One dot is always ringed: when the range changes and the ringed date is outside it, ring the next date in it.
+  const setRange = (v: RangeKey) => {
+    setRangeTo(v);
+    const r = RANGES[v], cur = DATE_ITEMS.find(it => it.id === picked);
+    if (cur && cur.date >= r.from && cur.date <= r.to) return;
+    const inside = DATE_ITEMS.filter(it => it.date >= r.from && it.date <= r.to);
+    const to = inside.find(it => !isPast(it, today)) || inside[inside.length - 1];
+    if (to) setPicked(to.id);
+  };
   const sel = DATE_ITEMS.find(it => it.id === picked);
   const shown = DATE_ITEMS.filter(it => track === "all" || it.track === track);
   const ahead = shown.filter(it => !isPast(it, today));
@@ -176,10 +227,10 @@ export function DatesPage({ boot, pick = "", nonce = 0 }: { boot: Boot; pick?: s
       <Section>
         {next && <Callout tone="info" lead={`Next: ${next.shown}, ${away(next, today)}`}>{`${next.title}. ${next.what}`}</Callout>}
         <div className="dates-controls">
-          <Segmented options={(Object.keys(RANGES) as RangeKey[]).map(k => ({ value: k, label: RANGES[k].name }))} value={range} onChange={v => setRange(v as RangeKey)} />
+          <Segmented<RangeKey> options={(Object.keys(RANGES) as RangeKey[]).map(k => ({ value: k, label: RANGES[k].name }))} value={range} onChange={setRange} />
           <span className="dates-key"><span className="dates-dot done" aria-hidden="true" />Past<span className="dates-dot rule" aria-hidden="true" />Coming, adopted<span className="dates-dot plan" aria-hidden="true" />A plan only</span>
         </div>
-        <Line today={today} range={range} picked={picked} onPick={setPicked} />
+        <Line today={today} range={range} picked={picked} onPick={setPicked} centre={linkKey} />
         {sel && (
           <div className="dates-picked" id="dates-picked" aria-live="polite">
             <ul className="dates-list"><Row it={sel} today={today} /></ul>

@@ -1,0 +1,43 @@
+# CS Learning Hub
+
+> This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and post-quantum cryptography with a quiz bank. The app itself is drawn in the browser and keeps detail in folds. These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.
+
+For an AI assistant: to quiz the learner on a lesson, open that lesson's quiz page. To explain a topic, open the lesson page. To run a troubleshooting exercise, open an incident case. Lesson pages are text/lesson-01.html to text/lesson-21.html and quiz pages are text/quiz-lesson-01.html and so on.
+
+## Lessons, in study order
+
+- [CS 3 · Foundations: keys, CAs and the chain of trust](text/lesson-03.html): Key pairs, signing vs encrypting, CAs, chain validation, trust stores. Entry level. Quiz: [9 questions](text/quiz-lesson-03.html).
+- [CS 1 · Crypto basics: symmetric, asymmetric, hashes and key exchange](text/lesson-01.html): Symmetric vs asymmetric, hashes, HMAC, Diffie-Hellman and forward secrecy. Beginner level. Quiz: [10 questions](text/quiz-lesson-01.html).
+- [CS 4 · Anatomy of an X.509 certificate](text/lesson-04.html): Every field and extension, plus PEM, DER, PFX, P7B and CSR formats. Beginner level. Quiz: [9 questions](text/quiz-lesson-04.html).
+- [CS 5 · TLS and mTLS handshakes](text/lesson-05.html): The handshake message by message, and what mutual TLS adds, plus TLS 1.2 vs TLS 1.3 step by step. Beginner level. Quiz: [10 questions](text/quiz-lesson-05.html).
+- [CS 2 · RSA vs ECC: how they work, key sizes and the quantum threat](text/lesson-02.html): How RSA and ECC work, equivalent strengths, speed and Shor's algorithm. Beginner level. Quiz: [8 questions](text/quiz-lesson-02.html).
+- [CS 6 · Validation: DV, OV and EV, domain control and CAA](text/lesson-06.html): Validation levels, the DNS, HTTP and email domain-control checks, and CAA records. Intermediate level. Quiz: [16 questions](text/quiz-lesson-06.html).
+- [CS 7 · Public CAs: how public trust works, DigiCert and Sectigo](text/lesson-07.html): Certificate Transparency, root programs and the CA/Browser Forum, then DigiCert, Sectigo, platforms such as Cloudflare and managed private PKI. Intermediate level. Quiz: [11 questions](text/quiz-lesson-07.html).
+- [CS 15 · X9 Financial PKI (via DigiCert)](text/lesson-15.html): The financial-industry PKI: policy, roots, issuance and renewal. Intermediate level. Quiz: [9 questions](text/quiz-lesson-15.html).
+- [CS 11 · The certificate lifecycle](text/lesson-11.html): Discover → issue → deploy → monitor → renew, expiry outages, 200/100/47-day limits. Beginner level. Quiz: [9 questions](text/quiz-lesson-11.html).
+- [CS 12 · Revocation: CRL vs OCSP vs stapling](text/lesson-12.html): Three revocation methods side by side and the move away from OCSP. Intermediate level. Quiz: [8 questions](text/quiz-lesson-12.html).
+- [CS 13 · Automation: ACME, CLM platforms, vendor-hosted names and load balancers](text/lesson-13.html): ACME challenges, auto-provisioning, CLM tools, a vendor-hosted subdomain, load balancer TLS settings. Intermediate level. Quiz: [13 questions](text/quiz-lesson-13.html).
+- [CS 9 · HSMs: where private keys live](text/lesson-09.html): Tamper-resistant key storage, key ceremonies, FIPS 140-3 and Common Criteria, PKCS#11, backup and cloud HSMs. Intermediate level. Quiz: [12 questions](text/quiz-lesson-09.html).
+- [CS 10 · Java and cryptography: JCA, JCE, keystores](text/lesson-10.html): Providers, engine classes, keystores, cacerts, keytool and renewing a certificate in a Java app. Intermediate level. Quiz: [9 questions](text/quiz-lesson-10.html).
+- [CS 16 · SSH keys and SSH certificates](text/lesson-16.html): Key login, SSH CAs, short-lived certs and key sprawl. Beginner level. Quiz: [9 questions](text/quiz-lesson-16.html).
+- [CS 17 · SSH key lifecycle deep dive](text/lesson-17.html): Generate → retire, orphaned keys, rotation, KRLs, key types, bastions, PQ SSH. Intermediate level. Quiz: [9 questions](text/quiz-lesson-17.html).
+- [CS 8 · Microsoft ADCS (private enterprise PKI)](text/lesson-08.html): Offline root, issuing CAs, templates, autoenrollment, CDP/AIA, NDES, ESC attacks. Intermediate level. Quiz: [9 questions](text/quiz-lesson-08.html).
+- [CS 14 · EJBCA: an open-source CA platform](text/lesson-14.html): CA, RA and VA roles, profiles, editions, enrolment protocols, HSMs and how it compares with ADCS. Advanced level. Quiz: [9 questions](text/quiz-lesson-14.html).
+- [CS 18 · Post-quantum cryptography: the threat, the algorithms, hybrid key exchange and timelines](text/lesson-18.html): Harvest now, decrypt later; ML-KEM, ML-DSA and SLH-DSA; hybrid key exchange; the NIST and NSA timelines. Intermediate level. Quiz: [8 questions](text/quiz-lesson-18.html).
+- [CS 19 · Crypto agility: inventory, automation and a post-quantum plan](text/lesson-19.html): Crypto agility, CBOM inventory, Mosca's theorem, what 47 days costs and a PQC playbook. Intermediate level. Quiz: [9 questions](text/quiz-lesson-19.html).
+- [CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures](text/lesson-21.html): Why post-quantum certificates are big, Merkle Tree Certificates, turducken certificates, and LMS and XMSS for firmware. Advanced level. Quiz: [9 questions](text/quiz-lesson-21.html).
+
+## More
+
+- [CS 20 · Acronym glossary](text/lesson-20.html): 109 acronyms with their meanings.
+- [Quiz on the glossary](text/quiz-lesson-20.html): 7 questions with answers.
+- [All quiz questions](text/quiz.html): All 202 questions in one page, with answers and explanations.
+- [Outline](text/outline.html): Every lesson with its keywords: the mind map as text.
+- [Incident cases](text/cases.html): 12 troubleshooting cases, each with its checks, cause and fix.
+- [Toolbox](text/toolbox.html): 23 questions with the command for each and simulated runs.
+- [Key dates](text/dates.html): 45 dated rules and milestones, in date order.
+- [PKI puns](text/puns.html): Dry lines from the field.
+
+Version 1.9.0.
+
+Generated by tooling/build_text.cjs. Do not edit.

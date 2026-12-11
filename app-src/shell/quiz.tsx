@@ -4,10 +4,11 @@ import type { ReactNode, PointerEvent as RPointerEvent } from "react";
 import { StableCaption, Page, Section, Text, Button, Segmented, Select, Callout, Table, useGrokTheme } from "../kit";
 import type { GrokTheme } from "../kit";
 import { LESSONS } from "./registry";
-import { go, swapTo, LessonView } from "./nav";
+import { go, swapTo, LessonView, cameByHistory } from "./nav";
 import { apiGet, apiPost } from "./api";
+import { localNow } from "./webstore";
 import { useModal } from "./modal";
-import type { Boot } from "./main";
+import type { Boot, DeckView } from "./main";
 
 /* ------------------------------------------------------------------ types */
 export type Difficulty = "easy" | "medium" | "hard";
@@ -24,6 +25,33 @@ export type Flow = { title: string; actors: { id: string; label: string; sub?: s
 export type QBank = { version: number; updated: string; flows: Record<string, Flow>; questions: Q[] };
 export type QuizConfig = { runId: number; label: string; mode: string; filters: Record<string, unknown>; qids: string[]; retakeOf?: number; practice?: boolean };
 type Given = number | boolean | number[] | null;
+type Retry = { n: number; given: Given; checked: boolean };
+type RunResult = { id: number; correct: number; total: number; deck: Record<string, string> };
+type RunState = { i: number; given: Given[]; checked: boolean[]; retry: (Retry | null)[]; result: RunResult | null; startedAt: string };
+
+/* The quiz in progress is kept here, outside the page, for as long as the app is open. Leaving the quiz by the menu,
+   a link or Back and coming back shows the same question with the answers given so far, and a finished quiz shows
+   its results again and is not saved a second time. One run is kept: a new quiz or a retake replaces it, and
+   "Leave quiz" drops it. Nothing of this is stored on disk. */
+let RUN: { id: number; state: RunState } | null = null;
+/** True once the quiz with this run id has been saved and shows its results. */
+export const runFinished = (runId: number): boolean => !!RUN && RUN.id === runId && !!RUN.state.result;
+/* The order in which a question's options are shown is drawn once for each run and kept while the run is, so a
+   question looks the same when the reader comes back to it. The key holds the run id. */
+type Orders = { order: number[]; termOrder: number[]; defOrder: number[] };
+const ORDERS = new Map<string, Orders>();
+/* A save that is under way or done, by run id. The reader can leave the quiz and come back before the server has
+   answered; the page drawn then waits for the same save and sends no second one. */
+const SAVES = new Map<number, Promise<RunResult>>();
+
+/** When the next question of the missed deck falls due, in words: "tomorrow" or a short date. "" when none waits. */
+export function nextDueText(deck: DeckView | undefined): string {
+  const later = (deck?.items || []).filter(i => !i.isDue).map(i => String(i.due)).sort();
+  if (!deck || !later.length) return "";
+  const noon = (d: string) => new Date(d + "T12:00:00");
+  const gap = deck.today ? Math.round((noon(later[0]).getTime() - noon(deck.today).getTime()) / 86400000) : 0;
+  return gap === 1 ? "tomorrow" : noon(later[0]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
 
 export const TYPE_LABEL: Record<Q["type"], string> = { mcq: "Multiple choice", tf: "True or false", next: "What happens next", chain: "Find the broken link", match: "Match the acronym", order: "Put in order" };
 
@@ -82,13 +110,17 @@ export function QuizHome({ questions, boot, q, lastTopic, start }: { questions: 
   const [len, setLen] = useState(String(boot.settings.quizLength || "10"));
   const [missedScope, setMissedScope] = useState<"due" | "all">("due");
   if (!questions) return <Page title="Quiz"><Text>Loading the question bank…</Text></Page>;
-  const deck: { qid: string; isDue: boolean }[] = boot.deck?.items || [];
+  const inBank = new Set(questions.questions.map(x => x.id));
+  const deck = (boot.deck?.items || []).filter(d => inBank.has(d.qid));
   const deckIds = new Set(deck.filter(d => missedScope === "all" || d.isDue).map(d => d.qid));
-  const pool = questions.questions.filter(x =>
-    (mode !== "topic" || x.topic === Number(topic)) && (mode !== "missed" || deckIds.has(x.id)) &&
-    (diff === "all" || x.difficulty === diff) && (fmt === "all" || x.type === fmt));
+  // base: what the mode, the deck and the format leave. A level button counts base, so it shows what pressing it gives.
+  const base = questions.questions.filter(x =>
+    (mode !== "topic" || x.topic === Number(topic)) && (mode !== "missed" || deckIds.has(x.id)) && (fmt === "all" || x.type === fmt));
+  const pool = base.filter(x => diff === "all" || x.difficulty === diff);
   const n = len === "all" ? pool.length : Math.min(Number(len), pool.length);
-  const counts = (d: Difficulty) => questions.questions.filter(x => (mode !== "topic" || x.topic === Number(topic)) && x.difficulty === d).length;
+  const counts = (d: Difficulty) => base.filter(x => x.difficulty === d).length;
+  // Missed only, with a deck but nothing due: the normal state on the day of a quiz, so say that and not "no match"
+  const noneDue = mode === "missed" && missedScope === "due" && deck.length > 0 && !deck.some(d => d.isDue);
   const go_ = () => {
     const picked = shuffle(pool).slice(0, n);
     const qids = runOrder(picked.map(p => p.id));
@@ -100,26 +132,27 @@ export function QuizHome({ questions, boot, q, lastTopic, start }: { questions: 
   return (
     <Page title="Quiz" summary="Pick what to practise. Every answer shows an explanation and a link to the exact lesson section.">
       <Section heading="Mode">
-        <Segmented options={[{ value: "topic", label: "By lesson" }, { value: "mixed", label: "Mixed" }, { value: "missed", label: `Missed only (${boot.deck?.dueCount || 0} due)` }]} value={mode} onChange={v => setMode(v as any)} />
+        <Segmented<"topic" | "mixed" | "missed"> options={[{ value: "topic", label: "By lesson" }, { value: "mixed", label: "Mixed" }, { value: "missed", label: `Missed only (${boot.deck?.dueCount || 0} due)` }]} value={mode} onChange={setMode} />
         {mode === "topic" && <Select label="Lesson" options={LESSONS.map(l => ({ value: String(l.n), label: `${l.n}. ${l.title} (${questions.questions.filter(x => x.topic === l.n).length})` }))} value={topic} onChange={setTopic} />}
-        {mode === "missed" && <>
-          <Segmented options={[{ value: "due", label: "Due now" }, { value: "all", label: `Practise whole deck (${deck.length})` }]} value={missedScope} onChange={v => setMissedScope(v as any)} />
+        {mode === "missed" && deck.length === 0 && <Callout tone="success" lead="Deck is empty">Questions you answer wrong in any quiz will show up here.</Callout>}
+        {mode === "missed" && deck.length > 0 && <>
+          <Segmented<"due" | "all"> options={[{ value: "due", label: "Due now" }, { value: "all", label: `Practise whole deck (${deck.length})` }]} value={missedScope} onChange={setMissedScope} />
           <Text>{missedScope === "due" ? "Correct answers on due questions move them up a box. Three spaced correct answers in a row (1, 3 and 7 days apart) and a question leaves the deck." : "Practice mode: answering early does not move a question up a box, but a wrong answer still resets it to box 1."}</Text>
         </>}
       </Section>
       <Section heading="Filters">
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <Segmented options={[{ value: "all", label: "All levels" }, { value: "easy", label: `Easy (${counts("easy")})` }, { value: "medium", label: `Medium (${counts("medium")})` }, { value: "hard", label: `Hard (${counts("hard")})` }]} value={diff} onChange={v => setDiff(v as any)} />
+          <Segmented<"all" | Difficulty> options={[{ value: "all", label: "All levels" }, { value: "easy", label: `Easy (${counts("easy")})` }, { value: "medium", label: `Medium (${counts("medium")})` }, { value: "hard", label: `Hard (${counts("hard")})` }]} value={diff} onChange={setDiff} />
         </div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ minWidth: 240 }}><Select label="Question format" options={[{ value: "all", label: "All formats" }, ...(Object.keys(TYPE_LABEL) as Q["type"][]).map(k => ({ value: k, label: TYPE_LABEL[k] }))]} value={fmt} onChange={v => setFmt(v as any)} /></div>
+          <div style={{ minWidth: 240 }}><Select label="Question format" options={[{ value: "all", label: "All formats" }, ...(Object.keys(TYPE_LABEL) as Q["type"][]).map(k => ({ value: k, label: TYPE_LABEL[k] }))]} value={fmt} onChange={v => setFmt(v as "all" | Q["type"])} /></div>
           <div style={{ minWidth: 160 }}><Select label="Length" options={[{ value: "5", label: "5 questions" }, { value: "10", label: "10 questions" }, { value: "20", label: "20 questions" }, { value: "all", label: "All matching" }]} value={len} onChange={setLen} /></div>
         </div>
       </Section>
       <Section>
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          <Button label={n ? `Start ${n} question${n === 1 ? "" : "s"}` : "No questions match"} variant="primary" disabled={!n} onClick={go_} />
-          <span style={{ ...t.font.label, color: t.text.secondary }}>{pool.length} match these filters</span>
+          <Button label={n ? `Start ${n} question${n === 1 ? "" : "s"}` : noneDue ? "Nothing due today" : "No questions match"} variant="primary" disabled={!n} onClick={go_} />
+          <span style={{ ...t.font.label, color: t.text.secondary }}>{noneDue ? `None due today, next due ${nextDueText(boot.deck)}` : `${pool.length} match these filters`}</span>
         </div>
       </Section>
     </Page>
@@ -135,7 +168,10 @@ function FlowMini({ flow, upto, reveal, t }: { flow: Flow; upto: number; reveal:
   const [replay, setReplay] = useState(0);
   useEffect(() => { setShown(reveal ? upto : 0); setP(0); }, [replay, flow]);
   useEffect(() => { if (reveal) { setShown(s => Math.min(s, upto)); setP(0); } }, [reveal]);
+  // once the answer is revealed and every step is drawn nothing moves any more, so the loop stops; Replay starts it again
+  const idle = reveal && shown >= total;
   useEffect(() => {
+    if (idle) return;
     let raf = 0; let last = performance.now();
     const tick = (now: number) => {
       const dt = Math.max(0, now - last); last = now;
@@ -145,7 +181,7 @@ function FlowMini({ flow, upto, reveal, t }: { flow: Flow; upto: number; reveal:
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [total]);
+  }, [total, idle]);
   const W = 1000, top = 16, boxH = 50, rows = flow.steps.length;
   const H = top + boxH + 30 + Math.min(rows, upto + 2) * 46;
   const xs = flow.actors.map((_, k) => 110 + k * ((W - 220) / Math.max(flow.actors.length - 1, 1)));
@@ -196,7 +232,7 @@ function FlowMini({ flow, upto, reveal, t }: { flow: Flow; upto: number; reveal:
       </svg>
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
         <Button label="Replay" onClick={() => setReplay(r => r + 1)} />
-        <span style={{ ...t.font.label, color: t.text.secondary }}>{flow.title} · paused before step {upto + 1}</span>
+        <span style={{ ...t.font.label, color: t.text.secondary }}>{reveal ? flow.title : `${flow.title} · paused before step ${upto + 1}`}</span>
       </div>
       <StableCaption index={active >= 0 ? active : shown - 1} style={{ marginTop: 8, padding: 12, ...t.font.body2 }} items={flow.steps.slice(0, total).map(st => <><b>{st.label}.</b> {st.detail}</>)} />
     </div>
@@ -206,7 +242,8 @@ function FlowMini({ flow, upto, reveal, t }: { flow: Flow; upto: number; reveal:
 /* ------------------------------------------------------------------ chain picker */
 function ChainPick({ q, value, onPick, checked, t }: { q: Extract<Q, { type: "chain" }>; value: number | null; onPick: (i: number) => void; checked: boolean; t: GrokTheme }) {
   const [ph, setPh] = useState(0);
-  useEffect(() => { let raf = 0; const s = performance.now(); const tick = (n: number) => { setPh((Math.max(0, n - s) / 4200) % 1); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, []);
+  // the dot walks only while there is something to pick
+  useEffect(() => { if (checked) return; let raf = 0; const s = performance.now(); const tick = (n: number) => { setPh((Math.max(0, n - s) / 4200) % 1); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, [checked]);
   const n = q.chain.length; const W = 760, rowH = 92, H = n * rowH + 20;
   // chain[0] is the leaf (bottom); last is the trust anchor (top)
   const yOf = (i: number) => H - 20 - i * rowH - 56;
@@ -221,18 +258,21 @@ function ChainPick({ q, value, onPick, checked, t }: { q: Extract<Q, { type: "ch
           const reached = !checked && pulseIdx >= i;
           const stroke = bad ? t.text.danger : sel ? t.text.accent : good ? t.text.success : cat[i % 3];
           return (
-            <g key={i} style={{ cursor: checked ? "default" : "pointer" }} onClick={() => !checked && onPick(i)} role="button" aria-label={c.label}>
+            <g key={i} className="chain-node" data-link={i} style={{ cursor: checked ? "default" : "pointer" }} role="button" tabIndex={checked ? -1 : 0} aria-pressed={sel} aria-disabled={checked || undefined}
+              aria-label={`${c.label}. ${c.detail}` + (checked ? `. ${sel ? "Your answer. " : ""}${bad ? "Broken here" : "Valid"}` : "")}
+              onClick={() => !checked && onPick(i)} onKeyDown={e => { if (!checked && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onPick(i); } }}>
+              <rect className="chain-ring" x={53} y={y - 7} width={W - 106} height={70} rx={17} fill="none" stroke="transparent" strokeWidth={2} />
               {i < n - 1 && <line x1={W / 2} y1={y} x2={W / 2} y2={y - rowH + 56} stroke={t.border.strong} strokeWidth={3} strokeDasharray="5 5" />}
               <rect x={60} y={y} width={W - 120} height={56} rx={12} fill={sel || bad ? (bad ? t.fill.dangerSubtle : t.fill.accentSubtle) : t.fill.secondary} stroke={stroke} strokeWidth={sel || bad ? 3 : 2} opacity={reached || checked || sel ? 1 : 0.75} />
               <text x={84} y={y + 24} fill={t.text.primary} fontSize={16} fontWeight={600} fontFamily={t.font.family}>{c.label}</text>
               <text x={84} y={y + 44} fill={t.text.secondary} fontSize={13} fontFamily={t.font.family}>{c.detail}</text>
-              {checked && <text x={W - 84} y={y + 33} textAnchor="end" fontSize={14} fontWeight={600} fontFamily={t.font.family} fill={bad ? t.text.danger : t.text.success}>{bad ? "Broken here" : "Valid"}</text>}
+              {checked && <text x={W - 84} y={y + 33} textAnchor="end" fontSize={14} fontWeight={600} fontFamily={t.font.family} fill={bad ? t.text.danger : t.text.success}>{(sel ? "Your answer · " : "") + (bad ? "Broken here" : "Valid")}</text>}
             </g>
           );
         })}
         {!checked && (() => { const i = Math.min(n - 1, Math.floor(pulseIdx)); const fr = pulseIdx - i; const y = yOf(i) + 28 - fr * (i < n - 1 ? rowH : 0); return <circle cx={W / 2 + (W / 2 - 80)} cy={y} r={8} fill={t.text.accent} opacity={0.85} />; })()}
       </svg>
-      <div style={{ ...t.font.label, color: t.text.secondary }}>The dot walks the chain from the leaf up to the trust anchor. Click the certificate where validation fails.</div>
+      <div style={{ ...t.font.label, color: t.text.secondary }}>The dot walks the chain from the leaf up to the trust anchor. Pick the certificate where validation fails.</div>
     </div>
   );
 }
@@ -305,13 +345,23 @@ function OrderList({ q, given, setGiven, checked }: { q: Extract<Q, { type: "ord
 }
 
 /* ------------------------------------------------------------------ question card */
-function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAgain, practice, firstOk }: { q: Q; bank: QBank; given: Given; setGiven: (g: Given) => void; checked: boolean; onOpenLesson: (q: Q) => void; onTryAgain?: () => void; practice?: number; firstOk?: boolean }) {
+function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAgain, practice, firstOk, orderKey }: { q: Q; bank: QBank; given: Given; setGiven: (g: Given) => void; checked: boolean; onOpenLesson: (q: Q) => void; onTryAgain?: () => void; practice?: number; firstOk?: boolean; orderKey: string }) {
   const t = useGrokTheme();
-  // Options are shown in a fresh random order every time a question card mounts (each quiz start or retake);
-  // the stored answer is always the ORIGINAL index, so scoring and the quiz history never depend on positions.
-  const order = useMemo(() => (q.type === "mcq" || q.type === "next" ? shuffle(q.choices.map((_, i) => i)) : []), [q.id]);
-  const termOrder = useMemo(() => (q.type === "match" ? shuffle(q.pairs.map((_, i) => i)) : []), [q.id]);
-  const defOrder = useMemo(() => (q.type === "match" ? shuffleAvoiding(q.pairs.map((_, i) => i), termOrder) : []), [q.id]);
+  // Options are shown in a fresh random order for every quiz start, retake and practice retry (orderKey names the
+  // one this card belongs to). The stored answer is always the ORIGINAL index, so scoring and the quiz history
+  // never depend on positions.
+  const { order, termOrder, defOrder } = useMemo(() => {
+    const had = ORDERS.get(orderKey);
+    if (had) return had;
+    const terms = q.type === "match" ? shuffle(q.pairs.map((_, i) => i)) : [];
+    const made: Orders = {
+      order: q.type === "mcq" || q.type === "next" ? shuffle(q.choices.map((_, i) => i)) : [],
+      termOrder: terms,
+      defOrder: q.type === "match" ? shuffleAvoiding(q.pairs.map((_, i) => i), terms) : [],
+    };
+    ORDERS.set(orderKey, made);
+    return made;
+  }, [orderKey]);
   useEffect(() => {
     if (q.type === "order" && given === null) setGiven(startingOrder(q.items.length));
     if (q.type === "match" && given === null) setGiven(q.pairs.map(() => -1));
@@ -321,7 +371,7 @@ function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAg
     const sel = given === idx;
     const right = checked && ((q.type === "tf" && q.answer === idx) || ((q.type === "mcq" || q.type === "next") && q.answer === idx));
     const wrong = checked && sel && !right;
-    return <button key={key} className={"choice" + (sel ? " sel" : "") + (right ? " right" : "") + (wrong ? " wrong" : "")} disabled={checked} onClick={() => setGiven(idx as any)}><span>{label}</span>{right && <span className="choice-tag ok">{sel ? "Your answer · correct" : "Correct answer"}</span>}{wrong && <span className="choice-tag bad">Your answer</span>}</button>;
+    return <button key={key} type="button" aria-pressed={sel} className={"choice" + (sel ? " sel" : "") + (right ? " right" : "") + (wrong ? " wrong" : "")} disabled={checked} onClick={() => setGiven(idx)}><span>{label}</span>{right && <span className="choice-tag ok">{sel ? "Your answer · correct" : "Correct answer"}</span>}{wrong && <span className="choice-tag bad">Your answer</span>}</button>;
   };
   return (
     <div className={"qcard" + (practice ? " practice" : "")}>
@@ -343,7 +393,7 @@ function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAg
             return (
               <div key={i} className={"match-row" + (rowOk === true ? " right" : rowOk === false ? " wrong" : "")}>
                 <span className="match-term">{p[0]}</span>
-                <select className="kit-field" data-pair={i} disabled={checked} value={v} onChange={e => { const g = (given as number[]).slice(); g[i] = Number(e.target.value); setGiven(g); }}>
+                <select className="kit-field" aria-label={p[0]} data-pair={i} disabled={checked} value={v} onChange={e => { const g = (given as number[]).slice(); g[i] = Number(e.target.value); setGiven(g); }}>
                   <option value={-1}>Choose the meaning…</option>
                   {defOrder.map(d => <option key={d} value={d}>{q.pairs[d][1]}</option>)}
                 </select>
@@ -355,7 +405,7 @@ function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAg
       )}
       {q.type === "order" && Array.isArray(given) && <OrderList q={q} given={given as number[]} setGiven={setGiven} checked={checked} />}
       {checked && (
-        <div className={"feedback " + (ok ? "ok" : "bad")}>
+        <div className={"feedback " + (ok ? "ok" : "bad")} role="status">
           <div className="fb-head">{ok ? "Correct" : "Not quite"}{practice ? <span className="fb-practice"> (practice retry)</span> : null}</div>
           {!ok && <div className="fb-correct"><b>Answer:</b> {describeCorrect(q)}</div>}
           <div>{q.explanation}</div>
@@ -380,11 +430,19 @@ export function LessonDrawer({ q, onClose }: { q: Q | null; onClose: () => void 
   const [nonce, setNonce] = useState(0);
   useEffect(() => { if (q) setNonce(n => n + 1); }, [q?.id]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const bar = useRef<HTMLDivElement>(null);
+  const shown = !!q;
+  useEffect(() => {
+    if (!shown) return;
+    const from = document.activeElement as HTMLElement | null;
+    bar.current?.querySelector("button")?.focus();
+    return () => { if (from && document.contains(from)) from.focus(); };
+  }, [shown]);
   if (!q) return null;
   return (
     <div className="drawer-scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="drawer" role="dialog" aria-label="Lesson section">
-        <div className="drawer-bar">
+      <div className="drawer" role="dialog" aria-modal="true" aria-label="Lesson section">
+        <div className="drawer-bar" ref={bar}>
           <Button label="← Back to the quiz" variant="primary" onClick={onClose} />
           <Button label="Open full lesson (leaves the quiz)" onClick={() => { onClose(); go(lessonHref(q)); }} />
         </div>
@@ -397,44 +455,94 @@ export function LessonDrawer({ q, onClose }: { q: Q | null; onClose: () => void 
 }
 
 /* ------------------------------------------------------------------ quiz run */
-export function QuizRun({ cfg, questions, onDone, setCfg }: { cfg: QuizConfig; questions: QBank | null; onDone: () => void; setCfg: (c: QuizConfig) => void }) {
+export function QuizRun({ cfg, questions, onDone, setCfg }: { cfg: QuizConfig; questions: QBank | null; onDone: () => void; setCfg: (c: QuizConfig | null) => void }) {
   const t = useGrokTheme();
   const { confirm, toast } = useModal();
   const list = useMemo(() => (questions ? cfg.qids.map(id => questions.questions.find(q => q.id === id)).filter(Boolean) as Q[] : []), [questions, cfg.runId]);
-  const [i, setI] = useState(0);
-  const [given, setGiven] = useState<Given[]>(() => cfg.qids.map(() => null));
-  const [checked, setChecked] = useState<boolean[]>(() => cfg.qids.map(() => false));
+  // The shell mounts this page again each time the reader comes back to the quiz; it then starts from what RUN kept.
+  const kept = RUN && RUN.id === cfg.runId ? RUN.state : null;
+  const [i, setI] = useState(kept ? kept.i : 0);
+  const [given, setGiven] = useState<Given[]>(() => (kept ? kept.given : cfg.qids.map(() => null)));
+  const [checked, setChecked] = useState<boolean[]>(() => (kept ? kept.checked : cfg.qids.map(() => false)));
   // Practice retries: only the FIRST checked answer (given/checked above) is scored and saved.
-  const [retry, setRetry] = useState<({ n: number; given: Given; checked: boolean } | null)[]>(() => cfg.qids.map(() => null));
-  const [result, setResult] = useState<{ id: number; correct: number; total: number; deck: Record<string, string> } | null>(null);
+  const [retry, setRetry] = useState<(Retry | null)[]>(() => (kept ? kept.retry : cfg.qids.map(() => null)));
+  const [result, setResult] = useState<RunResult | null>(kept ? kept.result : null);
   const [drawer, setDrawer] = useState<Q | null>(null);
-  const startedAt = useRef(new Date().toISOString().slice(0, 19));
+  // The start is the reader's own clock time with no zone, written the way the finish is (the server's now_iso
+  // and the web copy's localNow). toISOString would give UTC, and the two times of one attempt would disagree.
+  const startedAt = useRef(kept ? kept.startedAt : localNow());
   const saving = useRef(false);
+  // Drawn again while the save of this run is under way (the reader left the quiz and came back before the server
+  // had answered): wait for that save and show its result. Until it is in, See results does nothing more.
+  useEffect(() => {
+    const save = SAVES.get(cfg.runId);
+    if (!save || result) return;
+    let here = true;
+    saving.current = true;
+    save.then(r => { if (here) setResult(r); }, () => { saving.current = false; });
+    return () => { here = false; };
+  }, []);
+  // A run opens at the top of the page with the keyboard on the page area, and so do its results. The button that
+  // was pressed is gone with its question, and the results would otherwise stand at the last question's scroll
+  // position, with the score out of view. After Back the shell then returns to the reader's place.
+  useEffect(() => {
+    const m = document.querySelector<HTMLElement>(".main");
+    m?.scrollTo({ top: 0 });
+    m?.focus({ preventScroll: true });
+  }, [!!result]);
+  useEffect(() => {
+    if (!RUN || RUN.id !== cfg.runId) {
+      for (const k of Array.from(ORDERS.keys())) if (!k.includes(String(cfg.runId))) ORDERS.delete(k);
+      for (const k of Array.from(SAVES.keys())) if (k !== cfg.runId) SAVES.delete(k);
+    }
+    RUN = { id: cfg.runId, state: { i, given, checked, retry, result, startedAt: startedAt.current } };
+  }, [i, given, checked, retry, result]);
   if (!questions) return <Page title="Quiz"><Text>Loading…</Text></Page>;
   if (!list.length) return <Page title="Quiz"><Text>No questions in this quiz.</Text><Button label="Back to quiz setup" onClick={() => go("#/quiz")} /></Page>;
   const q = list[i];
   const setG = (g: Given) => setGiven(a => { const b = a.slice(); b[i] = g; return b; });
   const check = () => setChecked(a => { const b = a.slice(); b[i] = true; return b; });
   const r = retry[i];
-  const setR = (v: { n: number; given: Given; checked: boolean } | null) => setRetry(a => { const b = a.slice(); b[i] = v; return b; });
+  const setR = (v: Retry | null) => setRetry(a => { const b = a.slice(); b[i] = v; return b; });
   const tryAgain = () => setR({ n: (r?.n || 0) + 1, given: null, checked: false });
   const finish = async () => {
     if (saving.current) return; saving.current = true;
     const items = list.map((qq, k) => ({ qid: qq.id, correct: isCorrect(qq, given[k]), given: given[k] }));
     try {
-      const r = await apiPost("/api/attempts", { mode: cfg.mode, label: cfg.label, filters: cfg.filters, startedAt: startedAt.current, retakeOf: cfg.retakeOf ?? null, items });
+      // one save for one run, also when this page was left and drawn again while the save was under way
+      let save = SAVES.get(cfg.runId);
+      if (!save) {
+        save = apiPost("/api/attempts", { mode: cfg.mode, label: cfg.label, filters: cfg.filters, startedAt: startedAt.current, retakeOf: cfg.retakeOf ?? null, items }) as Promise<RunResult>;
+        SAVES.set(cfg.runId, save);
+      }
+      const r = await save;
+      // Keep the result with the run before the page is told. The shell reads it while it draws (the page's name in
+      // the top bar), and this page may have been left by now.
+      if (RUN && RUN.id === cfg.runId) RUN = { id: RUN.id, state: { ...RUN.state, result: r } };
       setResult(r); onDone();
-    } catch (e) { toast("Could not save this attempt: " + (e as Error).message, "danger"); saving.current = false; }
+    } catch (e) { SAVES.delete(cfg.runId); toast("Could not save this attempt: " + (e as Error).message, "danger"); saving.current = false; }
   };
   const leave = async () => {
     if (checked.some(Boolean) && !result) {
-      const ok = await confirm({ title: "Leave this quiz?", confirmLabel: "Leave without saving", body: <span>Answers so far will not be saved to your history or missed deck.</span> });
+      const ok = await confirm({ title: "Leave this quiz?", confirmLabel: "Leave without saving", safe: true, body: <span>Answers so far will not be saved to your history or missed deck.</span> });
       if (!ok) return;
     }
-    go("#/quiz");
+    RUN = null;
+    // Only when the address has already changed: "Leave without saving" was pressed in the moment between a Back
+    // and its hashchange. The quiz is dropped and the page on screen stays. Ordinarily a Back under the open
+    // question closes it as cancelled (modal.tsx), and the quiz is kept.
+    if (!location.hash.startsWith("#/quiz/run")) { setCfg(null); return; }
+    // Go back to the page the quiz was started from (the setup page, Missed questions, the mind map), and forget the
+    // quiz once that page has arrived. Forgetting it first would draw this address with no quiz in it, and the shell
+    // would turn the entry into a second setup page (noRun in main.tsx).
+    const gone = () => { window.removeEventListener("hashchange", gone); if (!location.hash.startsWith("#/quiz/run")) setCfg(null); };
+    window.addEventListener("hashchange", gone);
+    history.back();
   };
   if (result) return <Results cfg={cfg} list={list} given={given} result={result} setCfg={setCfg} openLesson={setDrawer} drawer={drawer} closeDrawer={() => setDrawer(null)} />;
-  const done = checked.filter(Boolean).length;
+  // counted over the questions that exist: a saved id that has left the bank must not keep the results shut
+  const allChecked = list.every((_, k) => checked[k]);
+  const done = list.filter((_, k) => checked[k]).length;
   const score = list.filter((qq, k) => checked[k] && isCorrect(qq, given[k])).length;
   return (
     <Page title={cfg.label} summary={cfg.practice ? "Practice run: early correct answers don't move questions up a box." : undefined}>
@@ -446,16 +554,16 @@ export function QuizRun({ cfg, questions, onDone, setCfg }: { cfg: QuizConfig; q
         </div>
       </Section>
       <Section>
-        {r ? <QuestionCard key={q.id + cfg.runId + "-retry" + r.n} q={q} bank={questions} given={r.given} setGiven={g => setRetry(a => { const b = a.slice(); const cur = b[i]; if (cur) b[i] = { ...cur, given: g }; return b; })} checked={r.checked} onOpenLesson={setDrawer} onTryAgain={tryAgain} practice={r.n} firstOk={isCorrect(q, given[i])} />
-          : <QuestionCard key={q.id + cfg.runId} q={q} bank={questions} given={given[i]} setGiven={setG} checked={checked[i]} onOpenLesson={setDrawer} onTryAgain={checked[i] ? tryAgain : undefined} />}
+        {r ? <QuestionCard key={q.id + cfg.runId + "-retry" + r.n} orderKey={q.id + cfg.runId + "-retry" + r.n} q={q} bank={questions} given={r.given} setGiven={g => setRetry(a => { const b = a.slice(); const cur = b[i]; if (cur) b[i] = { ...cur, given: g }; return b; })} checked={r.checked} onOpenLesson={setDrawer} onTryAgain={tryAgain} practice={r.n} firstOk={isCorrect(q, given[i])} />
+          : <QuestionCard key={q.id + cfg.runId} orderKey={q.id + cfg.runId} q={q} bank={questions} given={given[i]} setGiven={setG} checked={checked[i]} onOpenLesson={setDrawer} onTryAgain={checked[i] ? tryAgain : undefined} />}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
           <Button label="← Previous" disabled={i === 0} onClick={() => setI(i - 1)} />
           {r && !r.checked ? <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Button label="Back to my first answer" onClick={() => setR(null)} /><Button label="Check practice answer" variant="primary" disabled={!answered(q, r.given)} onClick={() => setR({ ...r, checked: true })} /></span>
             : !checked[i] ? <Button label="Check answer" variant="primary" disabled={!answered(q, given[i])} onClick={check} />
             : i < list.length - 1 ? <Button label="Next question →" variant="primary" onClick={() => setI(i + 1)} />
-            : <Button label="See results" variant="primary" disabled={!checked.every(Boolean)} onClick={finish} />}
+            : <Button label="See results" variant="primary" disabled={!allChecked} onClick={finish} />}
         </div>
-        {checked[i] && i === list.length - 1 && !checked.every(Boolean) && <Callout tone="warning" lead="Unanswered questions">Go back and answer every question to see your results.</Callout>}
+        {checked[i] && i === list.length - 1 && !allChecked && <Callout tone="warning" lead="Unanswered questions">Go back and answer every question to see your results.</Callout>}
       </Section>
       <LessonDrawer q={drawer} onClose={() => setDrawer(null)} />
     </Page>
@@ -467,7 +575,7 @@ export function QuizRun({ cfg, questions, onDone, setCfg }: { cfg: QuizConfig; q
 function AnswerCompare({ q, g }: { q: Q; g: Given }) {
   if (q.type === "order" && Array.isArray(g) && g.length === q.items.length) {
     return (
-      <div className="cmp" role="table" aria-label="Your order next to the correct order">
+      <div className="cmp" role="group" aria-label="Your order next to the correct order">
         <span className="cmp-h" /><span className="cmp-h">Your order</span><span className="cmp-h">Correct order</span>
         {(g as number[]).map((idx, pos) => [
           <span key={"n" + pos} className="cmp-n">{pos + 1}</span>,
@@ -479,7 +587,7 @@ function AnswerCompare({ q, g }: { q: Q; g: Given }) {
   }
   if (q.type === "match" && Array.isArray(g) && g.length === q.pairs.length) {
     return (
-      <div className="cmp cmp-match" role="table" aria-label="Your matches next to the correct ones">
+      <div className="cmp cmp-match" role="group" aria-label="Your matches next to the correct ones">
         <span className="cmp-h" /><span className="cmp-h">Your match</span><span className="cmp-h">Correct match</span>
         {q.pairs.map((p, i) => { const d = (g as number[])[i]; return [
           <span key={"n" + i} className="cmp-term">{p[0]}</span>,
@@ -494,7 +602,7 @@ function AnswerCompare({ q, g }: { q: Q; g: Given }) {
 
 const OUTCOME: Record<string, string> = { added: "added to the missed deck (due tomorrow)", reset: "back to box 1 of the missed deck (due tomorrow)", box2: "moved to box 2 (next review in 3 days)", box3: "moved to box 3 (next review in 7 days)", graduated: "mastered and left the missed deck", early: "practised early (no box change)", none: "" };
 
-function Results({ cfg, list, given, result, setCfg, openLesson, drawer, closeDrawer }: { cfg: QuizConfig; list: Q[]; given: Given[]; result: { id: number; correct: number; total: number; deck: Record<string, string> }; setCfg: (c: QuizConfig) => void; openLesson: (q: Q) => void; drawer: Q | null; closeDrawer: () => void }) {
+function Results({ cfg, list, given, result, setCfg, openLesson, drawer, closeDrawer }: { cfg: QuizConfig; list: Q[]; given: Given[]; result: RunResult; setCfg: (c: QuizConfig) => void; openLesson: (q: Q) => void; drawer: Q | null; closeDrawer: () => void }) {
   const t = useGrokTheme();
   const pct = Math.round((result.correct / result.total) * 100);
   const missed = list.filter((q, k) => !isCorrect(q, given[k]));
@@ -542,11 +650,12 @@ function Results({ cfg, list, given, result, setCfg, openLesson, drawer, closeDr
 /* ------------------------------------------------------------------ missed deck */
 export function MissedDeck({ questions, boot, refresh, start }: { questions: QBank | null; boot: Boot; refresh: () => void; start: (c: QuizConfig) => void }) {
   const t = useGrokTheme();
-  const [deck, setDeck] = useState<any>(boot.deck);
-  useEffect(() => { apiGet("/api/deck").then(setDeck).catch(() => {}); refresh(); }, []);
+  const [deck, setDeck] = useState<DeckView>(boot.deck);
+  useEffect(() => { apiGet<DeckView>("/api/deck").then(setDeck).catch(() => {}); refresh(); }, []);
   if (!questions || !deck) return <Page title="Missed questions"><Text>Loading…</Text></Page>;
-  const items: { qid: string; box: number; due: string; misses: number; isDue: boolean; added_at: string }[] = deck.items;
   const byId = new Map(questions.questions.map(q => [q.id, q] as [string, Q]));
+  // a saved id that has left the bank can never be answered, so it is not offered for review
+  const items = deck.items.filter(x => byId.has(x.qid));
   const due = items.filter(x => x.isDue);
   const run = (ids: string[], practice: boolean) => start({ runId: Date.now(), label: practice ? "Missed questions · practice all" : "Missed questions · due", mode: "missed", filters: { missedScope: practice ? "all" : "due" }, qids: runOrder(ids), practice });
   const fmtDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -590,7 +699,7 @@ export function HistorySection({ focus }: { focus?: boolean }) {
   useEffect(() => { apiGet("/api/attempts").then(r => setRows(r.attempts)).catch(() => setRows([])); }, []);
   // Scroll the page area only. A bare scrollIntoView() also moves every scrollable ancestor, and took the top bar with it.
   useEffect(() => {
-    if (!focus || !rows) return;
+    if (!focus || !rows || cameByHistory()) return;      // after Back the shell returns to the reader's place
     const el = document.getElementById("quiz-history"), sc = el?.closest<HTMLElement>(".main");
     if (el && sc) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
   }, [focus, !!rows]);
@@ -632,7 +741,8 @@ export function HistoryDetail({ id, questions, start }: { id: number; questions:
   const pct = Math.round((a.correct / a.total) * 100);
   const qids = items.map(x => x.qid).filter(x => byId.has(x));
   const missed = items.filter(x => !x.correct).map(x => x.qid).filter(x => byId.has(x));
-  const filters = JSON.parse(a.filters || "{}");
+  let filters: Record<string, unknown> = {};
+  try { const f = JSON.parse(a.filters || "{}"); if (f && typeof f === "object") filters = f; } catch { /* keep {} */ }
   return (
     <Page title={`${a.label}`} summary={`${new Date(a.finished_at).toLocaleString()} · ${a.correct} of ${a.total} correct (${pct}%)`}>
       <Section>

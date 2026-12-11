@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Page, Section, Text, Grid, Rows, Button, Callout, useGrokTheme } from "../kit";
 import { LESSONS, STAGES, lessonsInStage, LEVEL_INFO, LEVEL_KEYS, GLOSSARY_N } from "./registry";
 import { go } from "./nav";
-import { apiGet } from "./api";
+import { apiGet, isWebPage } from "./api";
 import type { Boot } from "./main";
 import type { QBank } from "./quiz";
+import { nextDueText } from "./quiz";
 import { CASES, solvedCount } from "./cases";
 import { nextDate, away } from "./dates";
 import { TOOL_TASKS } from "./toolbox";
@@ -24,26 +25,35 @@ function PathCard({ title, detail, views }: { title: string; detail: string; vie
         <div style={{ ...t.font.body1, fontWeight: 620 }}>{name}</div>
       </div>
       <div style={{ ...t.font.body2, color: t.text.secondary }}>{detail}</div>
-      <div className="path-links">{views.map(v => { const lv = num(v) ? LESSONS[Number(v) - 1].level : null; return <a key={v} className="path-link" href={href(v)} onClick={e => { e.preventDefault(); go(href(v)); }}><span className="path-num">{num(v)}</span><span>{label(v)}</span>{lv && <span className="lv-chip" data-level={lv}>{LEVEL_INFO[lv].name}</span>}</a>; })}</div>
+      <div className="path-links">{views.map(v => { const lv = num(v) ? LESSONS[Number(v) - 1].level : null; return <a key={v} className="path-link" href={href(v)} onClick={e => { if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(href(v)); }}><span className="path-num">{num(v)}</span><span>{label(v)}</span>{lv && <span className="lv-chip" data-level={lv}>{LEVEL_INFO[lv].name}</span>}</a>; })}</div>
     </>
+  );
+}
+
+/** The small drawing in the hero. It keeps its own animation state, so each frame redraws this drawing only and not
+    the whole Home page around it. */
+function HeroArt() {
+  const t = useGrokTheme();
+  const [p, setP] = useState(0);
+  useEffect(() => { let raf = 0; const s = performance.now(); const tick = (n: number) => { setP((Math.max(0, n - s) / 4000) % 1); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, []);
+  const cat = t.dataviz.categorical;
+  return (
+    <svg viewBox="0 0 200 120" width="100%" style={{ maxWidth: 220, flex: "0 0 auto" }}>
+      {Array.from({ length: LESSONS.length }).map((_, i) => { const a = (i / LESSONS.length) * Math.PI * 2 + p * 0.6; const r = 44 + 4 * Math.sin(p * Math.PI * 2 + i); const x = 100 + Math.cos(a) * r * 1.6, y = 60 + Math.sin(a) * r * 0.9; return <g key={i}><path d={`M100,60 Q${100 + Math.cos(a - 0.4) * 30},${60 + Math.sin(a - 0.4) * 20} ${x},${y}`} stroke={cat[i % cat.length]} strokeWidth={3.5} fill="none" strokeLinecap="round" /><circle cx={x} cy={y} r={3.5} fill={cat[i % cat.length]} /></g>; })}
+      <ellipse cx={100} cy={60} rx={22} ry={13} fill={t.fill.accent} />
+    </svg>
   );
 }
 
 export function Home({ boot, questions }: { boot: Boot; questions: QBank | null }) {
   const t = useGrokTheme();
-  const [p, setP] = useState(0);
-  useEffect(() => { let raf = 0; const s = performance.now(); const tick = (n: number) => { setP((Math.max(0, n - s) / 4000) % 1); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, []);
-  const cat = t.dataviz.categorical;
   const seen = Object.keys(boot.stats || {}).length;
   const due = boot.deck?.dueCount || 0;
   const inDeck = boot.deck?.items?.length || 0;
   const [taken, setTaken] = useState<number | null>(null);
   useEffect(() => { apiGet("/api/attempts").then(r => setTaken((r.attempts || []).length)).catch(() => setTaken(null)); }, []);
   const today: string = boot.deck?.today || "";
-  const later: string[] = (boot.deck?.items || []).filter((i: any) => !i.isDue).map((i: any) => String(i.due)).sort();
-  const noon = (d: string) => new Date(d + "T12:00:00");
-  const dayGap = today && later.length ? Math.round((noon(later[0]).getTime() - noon(today).getTime()) / 86400000) : 0;
-  const nextDue = !later.length ? "" : dayGap === 1 ? "tomorrow" : noon(later[0]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const nextDue = nextDueText(boot.deck);
   const deckDetail = !inDeck ? "Questions you miss land here" : due ? `${due} due today` + (nextDue ? `, more ${nextDue}` : "") : `None due today, next due ${nextDue}`;
   const takenText = taken === null ? "" : `${taken} ${taken === 1 ? "quiz" : "quizzes"} taken · `;
   const solved = solvedCount(boot);
@@ -51,18 +61,16 @@ export function Home({ boot, questions }: { boot: Boot; questions: QBank | null 
   return (
     <Page title="CS Learning Hub" width="wide" summary="Cryptographic Services Learning Hub: certificates, PKI, SSH keys and post-quantum crypto in 21 animated lessons, with quizzes and spaced review of the questions you miss.">
       <Section>
-        <div role="button" tabIndex={0} onClick={() => go("#/map")} onKeyDown={e => { if (e.key === "Enter") go("#/map"); }} className="home-hero" style={{ cursor: "pointer", borderRadius: 16, border: `1px solid ${t.border.default}`, background: t.fill.accentSubtle, padding: 16 }}>
+        <div role="button" tabIndex={0} onClick={() => go("#/map")} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("#/map"); } }} className="home-hero" style={{ cursor: "pointer", borderRadius: 16, border: `1px solid ${t.border.default}`, background: t.fill.accentSubtle, padding: 16 }}>
           <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-            <svg viewBox="0 0 200 120" width="100%" style={{ maxWidth: 220, flex: "0 0 auto" }}>
-              {Array.from({ length: LESSONS.length }).map((_, i) => { const a = (i / LESSONS.length) * Math.PI * 2 + p * 0.6; const r = 44 + 4 * Math.sin(p * Math.PI * 2 + i); const x = 100 + Math.cos(a) * r * 1.6, y = 60 + Math.sin(a) * r * 0.9; return <g key={i}><path d={`M100,60 Q${100 + Math.cos(a - 0.4) * 30},${60 + Math.sin(a - 0.4) * 20} ${x},${y}`} stroke={cat[i % cat.length]} strokeWidth={3.5} fill="none" strokeLinecap="round" /><circle cx={x} cy={y} r={3.5} fill={cat[i % cat.length]} /></g>; })}
-              <ellipse cx={100} cy={60} rx={22} ry={13} fill={t.fill.accent} />
-            </svg>
+            <HeroArt />
             <div style={{ flex: "1 1 260px" }}>
               <div style={{ color: t.text.primary, fontSize: 20, fontWeight: 600, lineHeight: "26px" }}>Start here: the mind map →</div>
               <div style={{ color: t.text.secondary, fontSize: 15, lineHeight: "22px", marginTop: 4 }}>The whole field on one view. Click a branch to zoom in, then open its lesson.</div>
             </div>
           </div>
         </div>
+        {isWebPage() && <p className="tb-note" id="home-text-version" style={{ margin: 0 }}><a href="text/index.html">Text version</a>: every lesson and the quiz bank as plain pages, for screen readers and AI assistants.</p>}
       </Section>
       <Section heading="Your practice">
         <Grid columns={3}>

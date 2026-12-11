@@ -2,8 +2,10 @@
 import { buildSync } from "esbuild";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+// fileURLToPath, not URL.pathname: the pathname keeps %20 for a space and has no drive form on Windows.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cslh-web-")), "webstore.cjs");
 buildSync({
   entryPoints: [path.join(root, "app-src/shell/webstore.ts")],

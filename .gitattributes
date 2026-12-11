@@ -1,0 +1,11 @@
+# Line endings. Text files are stored with LF and checked out with LF on every system,
+# whatever core.autocrlf says on the computer that clones the repository.
+* text=auto eol=lf
+
+# The Windows scripts are stored with CRLF. Git leaves them exactly as they are.
+*.cmd -text
+*.ps1 -text
+
+# Binary files
+*.png binary
+*.ico binary

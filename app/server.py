@@ -122,12 +122,11 @@ def db() -> sqlite3.Connection:
     return con
 
 
-QID_SCHEME = 4                                   # 4 = 21 lessons from 2026-12-09 v1.6.0 (lesson 18 split; part of it is lesson 21)
 # Each step renames ids from the previous scheme. Steps run in order, once, inside one transaction.
 QID_STEPS = [(2, CONTENT_DIR / "qid-map-v2.json"),   # 2 = 18 lessons, HSM is lesson 9 (2026-12-05 phase 2)
              (3, CONTENT_DIR / "qid-map-v3.json"),   # 3 = 20 lessons: Java is lesson 10, EJBCA lesson 14 (2026-12-05 v1.2.0)
-             (4, CONTENT_DIR / "qid-map-v4.json")]
-QID_MAP_FILE = QID_STEPS[-1][1]
+             (4, CONTENT_DIR / "qid-map-v4.json")]   # 4 = 21 lessons from 2026-12-09 v1.6.0 (lesson 18 split; part of it is lesson 21)
+QID_SCHEME = QID_STEPS[-1][0]                    # the scheme of the newest step, so a rename adds one line above and nothing here
 
 
 def init_db() -> dict:
@@ -433,6 +432,7 @@ class AppState:
     def __init__(self) -> None:
         self.token = secrets.token_urlsafe(32)
         self.port = 0
+        self.no_window = False          # --no-window: a serve-only preview or test run
         self.server: ThreadingHTTPServer | None = None
         self.edge: subprocess.Popen | None = None
         self.stopping = threading.Event()
@@ -470,6 +470,32 @@ MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=ut
         ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
        "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+_STATIC_PART = re.compile(r"[A-Za-z0-9_](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?")
+# The names Windows keeps for devices, with or without an extension: opening one reaches the device, not a file.
+_DEVICE_NAME = re.compile(r"(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?")
+
+
+def static_target(name: str) -> Path | None:
+    """The file under app/static that the request /static/<name> means, or None when the name is
+    refused. The name is checked as text BEFORE any file-system call: on Windows a part that
+    starts with two slashes is a network path, and resolve() on it would make Windows try to
+    reach that computer. So every part between slashes must be a plain name: no empty part, no
+    backslash, no colon, no '..', no dot at the end (Windows drops it, which would give a file a
+    second name) and no device name such as nul or com1 (opening one reaches the device). A
+    name longer than 255 characters is refused before any of that: resolve() walks a path of
+    thousands of parts that do not exist one part at a time, which kept a thread busy for
+    seconds. The resolve() test stays as a second line of defence."""
+    if len(name) > 255:
+        return None
+    parts = name.split("/")
+    if any(not _STATIC_PART.fullmatch(x) or _DEVICE_NAME.fullmatch(x) for x in parts):
+        return None
+    target = STATIC_DIR.joinpath(*parts).resolve()
+    if STATIC_DIR.resolve() not in target.parents:
+        return None
+    return target
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -549,8 +575,8 @@ class Handler(BaseHTTPRequestHandler):
                 html = (STATIC_DIR / "index.html").read_text(encoding="utf-8").replace("__CSLH_TOKEN__", STATE.token)
                 return self._send(200, html.encode("utf-8"), MIME[".html"])
             if p.startswith("/static/"):
-                target = (STATIC_DIR / p[len("/static/"):]).resolve()
-                if STATIC_DIR.resolve() not in target.parents:
+                target = static_target(p[len("/static/"):])
+                if target is None:
                     return self._send(404, b"not found", MIME[".txt"])
                 return self._file(target)
             if p == "/favicon.ico":
@@ -610,6 +636,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": str(e)}, 500)
 
 
+def uninstall_blocker(no_window: bool, root: Path, data: Path) -> str:
+    """Why this run must not hand its folder to the uninstaller; "" when it may.
+    A serve-only run (--no-window) is a preview or a test, never an installed copy in use. And
+    when the data folder is not <root>/data (CSLH_DATA_DIR is set) the dialog's promise to delete
+    the history would be false: the uninstaller removes the app folder only."""
+    if no_window:
+        return "This copy was started without its own window (a preview or a test run), so nothing was deleted."
+    if data != (root / "data").resolve():
+        return ("The data folder is not the app's own data folder (CSLH_DATA_DIR is set), so nothing was deleted. "
+                "Close the app and remove the folders yourself.")
+    return ""
+
+
 def start_uninstall() -> dict:
     """Hand off to Uninstall-CSLearningHub.ps1 (copied to %TEMP%) which waits for this process to
     exit, then removes the Desktop shortcut we created and the whole app folder, data included."""
@@ -617,6 +656,10 @@ def start_uninstall() -> dict:
     if not IS_WINDOWS:
         log.warning("uninstall requested on a non-Windows preview: nothing deleted")
         return {"ok": True, "preview": True, "message": "Preview run: uninstall is Windows-only, nothing was deleted."}
+    why = uninstall_blocker(STATE.no_window, ROOT_DIR, DATA_DIR)
+    if why:
+        log.warning("uninstall refused: %s", why)
+        return {"ok": True, "preview": True, "message": why}
     if not script.is_file():
         raise RuntimeError("Uninstall-CSLearningHub.ps1 is missing")
     tmp = Path(tempfile.gettempdir()) / f"CSLH-uninstall-{secrets.token_hex(4)}.ps1"
@@ -734,6 +777,7 @@ def main() -> int:
     ap.add_argument("--no-window", action="store_true", help="serve only; do not open the Edge app window (box preview)")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args()
+    STATE.no_window = a.no_window
     try:
         setup_logging(a.verbose)
     except Exception:  # noqa: BLE001

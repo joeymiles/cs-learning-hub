@@ -1,16 +1,18 @@
 /* Sidebar topic search: lessons, section headings, glossary entries, mind map keywords, and the pages beyond the
    lessons with what they hold: incident cases, key dates and the Toolbox questions.
+   An entry is also found by the name the side menu gives it: a lesson by "lesson 12" or "cs 12" and by its stage, a
+   Toolbox question and an incident case by its short name and its group.
    Everything is matched in the browser from data the bundle already holds; nothing is sent anywhere. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { LESSONS, GLOSSARY_N } from "./registry";
+import { LESSONS, GLOSSARY_N, stageOf } from "./registry";
 import { SECTION_INDEX } from "./searchdata";
 import { GLOSSARY } from "../lessons/lesson20";
 import { BRANCHES, leafHref } from "../lessons/mindmap";
 import { go } from "./nav";
-import { CASES } from "./cases";
+import { CASES, areaName } from "./cases";
 import { DATE_ITEMS } from "./dates";
-import { TOOL_TASKS, toolsOf } from "./toolbox";
+import { TOOL_TASKS, TOOL_GROUPS, toolsOf } from "./toolbox";
 
 export type Kind = "Lessons" | "Sections" | "Glossary" | "Mind map" | "Pages" | "Incident cases" | "Toolbox" | "Key dates";
 export type Item = { kind: Kind; title: string; detail: string; href: string; more: string };
@@ -19,7 +21,7 @@ type Indexed = Item & { pt: string[]; pc: string; st: string[] };
 const PER_GROUP = 5;
 
 export function tokens(s: string): string[] {
-  return s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+  return s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
 }
 
 /* Edit distance that counts a swap of two neighbouring letters as one step ("merkel" -> "merkle"). */
@@ -83,7 +85,7 @@ function lessonOf(page: string): number {
 function buildIndex(): Indexed[] {
   const short = (n: number) => LESSONS.find(l => l.n === n)?.short || "";
   const items: Item[] = [];
-  for (const l of LESSONS) items.push({ kind: "Lessons", title: l.title, detail: `Lesson ${l.n} · ${l.blurb}`, href: `#/lesson/${l.n}`, more: `${l.short} ${l.blurb}` });
+  for (const l of LESSONS) { const st = stageOf(l.n); items.push({ kind: "Lessons", title: l.title, detail: `Lesson ${l.n} · ${l.blurb}`, href: `#/lesson/${l.n}`, more: `${l.short} ${l.blurb} lesson ${l.n} cs ${l.n} ${st ? st.name : ""}` }); }
   for (const r of SECTION_INDEX) items.push({ kind: "Sections", title: r.h, detail: `CS ${r.n} · ${short(r.n)}`, href: `#/lesson/${r.n}?s=${encodeURIComponent(r.s)}`, more: "" });
   for (const e of GLOSSARY) items.push({ kind: "Glossary", title: e.a, detail: e.x, href: `#/lesson/${GLOSSARY_N}?s=search-the-glossary&g=${encodeURIComponent(e.a)}`, more: `${e.x} ${e.m}` });
   for (const b of BRANCHES) {
@@ -91,19 +93,24 @@ function buildIndex(): Indexed[] {
     if (!n) continue;
     for (const leaf of b.leaves) items.push({ kind: "Mind map", title: leaf.k, detail: `CS ${n} · ${leaf.d}`, href: leafHref(n - 1, leaf), more: `${leaf.d} ${b.name}` });
   }
+  items.push({ kind: "Pages", title: "Home", detail: "The study path and your progress", href: "#/home", more: "start overview study path progress stages" });
+  items.push({ kind: "Pages", title: "Mind map", detail: "The whole field at a glance: eight stages and their lessons", href: "#/map", more: "mindmap map overview stages lessons keywords" });
+  items.push({ kind: "Pages", title: "About and settings", detail: "Version, theme and quiz history", href: "#/about", more: "about settings version theme dark light" });
   items.push({ kind: "Pages", title: "Decode a certificate", detail: "Paste a real certificate and read every field", href: "#/cert", more: "decode decoder explain explained paste your own certificate X.509 PEM fields chain" });
   items.push({ kind: "Pages", title: "Incident cases", detail: "Diagnose a failure from what the client sees", href: "#/cases", more: "troubleshooting diagnose outage practice broken" });
   items.push({ kind: "Pages", title: "Key dates", detail: "The main dated rules in the lessons on one line", href: "#/dates", more: "calendar timeline deadlines dates schedule" });
-  items.push({ kind: "Pages", title: "PKI puns", detail: "Dry lines from the field, to flip through", href: "#/puns", more: "puns jokes humour humor funny sayings quotes" });
+  items.push({ kind: "Pages", title: "PKI puns", detail: "Dry lines from the field, to flip through", href: "#/puns", more: "puns jokes humour humor funny sayings quotes dry lines one-liners" });
   items.push({ kind: "Pages", title: "Practice map", detail: "Quiz, missed questions and incident cases on one map", href: "#/practice", more: "practice quiz missed cases map overview" });
   items.push({ kind: "Pages", title: "Tool map", detail: "The Toolbox: commands with simulated runs, and public sites", href: "#/toolbox", more: "toolbox commands tools openssl curl dig nslookup keytool certutil ssh-keygen whois rdap crt.sh terminal lookup" });
   items.push({ kind: "Pages", title: "Read your own output", detail: "Paste what a command printed and read it line by line", href: "#/toolbox/read", more: "paste output explain openssl curl dig keytool certutil error" });
-  items.push({ kind: "Pages", title: "Quiz", detail: "Pick lessons and a difficulty, then answer", href: "#/quiz", more: "questions test practice mixed" });
+  items.push({ kind: "Pages", title: "Quiz", detail: "Pick lessons and a difficulty, then answer", href: "#/quiz", more: "questions test practice mixed quiz one lesson missed only" });
   items.push({ kind: "Pages", title: "Missed questions", detail: "The questions you got wrong, on a review schedule", href: "#/missed", more: "missed deck review spaced repetition due" });
   items.push({ kind: "Pages", title: "Quiz history", detail: "Every attempt, in About and settings", href: "#/history", more: "history attempts past results scores retake" });
-  for (const t of TOOL_TASKS) items.push({ kind: "Toolbox", title: t.question, detail: toolsOf(t), href: `#/toolbox/${t.id}`, more: `${t.why} ${t.commands.map(c => c.cmd).join(" ")} ${t.runs.map(r => r.label).join(" ")}` });
-  // A case is found by its headline and its error text only, so the search never gives the cause away.
-  for (const c of CASES) items.push({ kind: "Incident cases", title: c.title, detail: c.symptom.text.split("\n")[0].slice(0, 90), href: `#/cases/${c.id}`, more: c.symptom.text });
+  const groupName = (id: string) => (TOOL_GROUPS.find(g => g.id === id) || { name: "" }).name;
+  for (const t of TOOL_TASKS) items.push({ kind: "Toolbox", title: t.question, detail: toolsOf(t), href: `#/toolbox/${t.id}`, more: `${t.short} ${groupName(t.group)} ${t.why} ${t.commands.map(c => c.cmd).join(" ")} ${t.runs.map(r => r.label).join(" ")}` });
+  // A case is found by its headline, the short name and area the menu prints, and its error text. None of them names
+  // the cause, so the search never gives it away.
+  for (const c of CASES) items.push({ kind: "Incident cases", title: c.title, detail: c.symptom.text.split("\n")[0].slice(0, 90), href: `#/cases/${c.id}`, more: `${c.short} ${areaName(c.area)} ${c.symptom.text}` });
   for (const d of DATE_ITEMS) items.push({ kind: "Key dates", title: d.title, detail: `${d.shown} · ${d.who}`, href: `#/dates?d=${d.id}`, more: `${d.what} ${d.shown}` });
   return items.map(it => { const pt = tokens(it.title); return { ...it, pt, pc: pt.join(""), st: tokens(it.more) }; });
 }
@@ -112,9 +119,14 @@ export function searchItems(index: Indexed[], query: string): { kind: Kind; item
   const qt = tokens(query);
   const qc = qt.join("");
   if (qc.length < 2) return [];
+  // "lesson 12" and "cs 12" are names of that lesson: it comes first, whatever else holds the number. No other score
+  // reaches 2, so nothing else moves.
+  const named = /^(?:lesson|cs)(\d{1,2})$/.exec(qc);
+  const namedHref = named ? `#/lesson/${Number(named[1])}` : "";
   const groups = new Map<Kind, { s: number; it: Item }[]>();
   for (const it of index) {
-    const s = score(qt, qc, it);
+    let s = score(qt, qc, it);
+    if (namedHref && it.kind === "Lessons" && it.href === namedHref) s = Math.max(s, 0) + 2;
     if (!s) continue;
     const g = groups.get(it.kind) || [];
     g.push({ s, it });
@@ -161,7 +173,8 @@ export function SideSearch() {
     document.getElementById(`side-search-opt-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [active, show]);
 
-  const pick = (it: Item) => { setQ(""); setOpen(false); input.current?.blur(); go(it.href); };
+  // after a pick the keyboard goes to the page area, also when the result is a part of the page already on screen
+  const pick = (it: Item) => { setQ(""); setOpen(false); input.current?.blur(); go(it.href); document.querySelector<HTMLElement>(".main")?.focus({ preventScroll: true }); };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") { if (q) setQ(""); else input.current?.blur(); setOpen(false); return; }
     if (!show || !flat.length) return;

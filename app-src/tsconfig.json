@@ -3,7 +3,7 @@
     "target": "ES2020", "module": "ESNext", "moduleResolution": "Bundler", "jsx": "react-jsx",
     "strict": true, "noEmit": true, "skipLibCheck": true, "resolveJsonModule": true, "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "typeRoots": ["../tooling/node_modules/@types"], "types": ["react", "react-dom"],
-    "baseUrl": ".", "paths": { "react": ["../tooling/node_modules/@types/react"], "react/jsx-runtime": ["../tooling/node_modules/@types/react/jsx-runtime"], "react-dom/client": ["../tooling/node_modules/@types/react-dom/client"] }
+    "baseUrl": ".", "paths": { "react": ["../tooling/node_modules/@types/react"], "react/jsx-runtime": ["../tooling/node_modules/@types/react/jsx-runtime"], "react-dom/client": ["../tooling/node_modules/@types/react-dom/client"], "react-dom/server": ["../tooling/node_modules/@types/react-dom/server"] }
   },
   "include": ["**/*.tsx", "**/*.ts"]
 }

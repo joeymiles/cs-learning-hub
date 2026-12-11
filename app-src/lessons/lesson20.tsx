@@ -1,6 +1,7 @@
 // Lesson 20. Ported from the Grok Page source (pki15) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Button, Input, Segmented, BulletList, LinkCards, useGrokTheme, useState, useEffect } from "../kit";
+import { Page, Section, Text, Button, Input, Segmented, BulletList, LinkCards, useGrokTheme, useNav, useState, useEffect } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
+import { cameByHistory, entryNote, noteOnEntry } from "../shell/nav";
 
 const P = "#/page/";
 const PAGES: Record<number, { id: string; t: string }> = {
@@ -143,13 +144,20 @@ export const GLOSSARY: E[] = [
 
 function Entry({ e, startOpen = false }: { e: E; startOpen?: boolean }) {
   const t = useGrokTheme();
-  const [open, setOpen] = useState(startOpen);
+  // An entry is a fold like any other: it obeys Expand all and Collapse all (the button pressed last, see LessonView)
+  // and is part of the reader's place, so Back finds the entries that were open.
+  const nav = useNav();
+  const key = "term:" + e.a;
+  const [open, setOpen] = useState(startOpen || nav.openFolds.includes(key) || nav.expandAll > nav.collapseAll);
+  useEffect(() => { if (nav.expandAll > nav.collapseAll) setOpen(true); }, [nav.expandAll]);
+  useEffect(() => { if (nav.collapseAll > nav.expandAll) setOpen(false); }, [nav.collapseAll]);
+  useEffect(() => { if (nav.onFold) nav.onFold(key, open); }, [open]);
   const toggle = () => setOpen(!open);
   return (
     <div style={{ borderBottom: `1px solid ${t.border.subtle}`, padding: "10px 4px" }}>
-      <div role="button" tabIndex={0} onClick={toggle} onKeyDown={(k: KeyboardEvent<HTMLDivElement>) => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); toggle(); } }}
+      <div role="button" tabIndex={0} aria-expanded={open} onClick={toggle} onKeyDown={(k: KeyboardEvent<HTMLDivElement>) => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); toggle(); } }}
         style={{ cursor: "pointer", display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap", fontFamily: t.font.family }}>
-        <span style={{ display: "inline-block", width: 12, transform: open ? "rotate(90deg)" : "none", transition: "transform .2s", color: t.text.secondary }}>▸</span>
+        <span className={"chev" + (open ? " open" : "")} aria-hidden="true" />
         <span style={{ fontWeight: 700, color: t.text.primary, minWidth: 110, fontSize: 16 }}>{e.a}</span>
         <span style={{ color: t.text.secondary, fontSize: 15 }}>{e.x}</span>
       </div>
@@ -199,33 +207,64 @@ function FlashCard({ pool }: { pool: E[] }) {
   );
 }
 
+const CATS = ["All", "PKI", "Crypto", "Protocol", "Format", "Policy"];
+type KeptFilter = { q: string; cat: string; letter: string };
+/** What the history entry on screen remembers of the glossary's own filter, when the reader came back to it with
+    Back or Forward. The text build draws this page with no browser, so nothing here touches the history unless
+    cameByHistory says so. */
+function keptFilter(): KeptFilter | null {
+  if (!cameByHistory()) return null;
+  const k = entryNote("glossary") as Partial<KeptFilter> | null | undefined;
+  if (!k || typeof k.q !== "string" || typeof k.cat !== "string" || typeof k.letter !== "string") return null;
+  return { q: k.q.slice(0, 80), cat: CATS.includes(k.cat) ? k.cat : "All", letter: k.letter.slice(0, 1) };
+}
+
 export default function Glossary() {
   const t = useGrokTheme();
+  const nav = useNav();
   // The sidebar search opens this page with the picked acronym in the address (g=...); the page is
   // remounted on every visit, so reading it once here is enough.
   const [picked] = useState(() => new URLSearchParams(location.hash.split("?")[1] || "").get("g") || "");
-  const [q, setQ] = useState(picked);
-  const [cat, setCat] = useState<string>("All");
-  const [letter, setLetter] = useState<string>("");
+  // The text in the box, the category and the letter are kept with the history entry (shell/nav.tsx): the reader's
+  // place is a place in the list they had filtered, so Back and Forward show that list again. The note is written a
+  // moment after the last key, and at once on a click, which may be about to leave the page. Not in the quiz
+  // drawer, which has no entry of its own (it gives no onFold).
+  const [kept] = useState(keptFilter);
+  const [q, setQ] = useState(kept ? kept.q : picked);
+  const [cat, setCat] = useState<string>(kept ? kept.cat : "All");
+  const [letter, setLetter] = useState<string>(kept ? kept.letter : "");
+  useEffect(() => {
+    if (!nav.onFold) return;
+    let waiting: KeptFilter | null = { q, cat, letter };
+    const write = () => { if (waiting) { noteOnEntry("glossary", waiting); waiting = null; } };
+    const id = setTimeout(write, 300);
+    document.addEventListener("click", write, true);
+    return () => { clearTimeout(id); document.removeEventListener("click", write, true); };
+  }, [q, cat, letter]);
   const sorted = [...GLOSSARY].sort((x, y) => x.a.localeCompare(y.a));
   const filtered = sorted.filter(e => (cat === "All" || e.c === cat) && (!letter || e.a.toUpperCase().startsWith(letter)) && (!q || (e.a + " " + e.x + " " + e.m).toLowerCase().includes(q.toLowerCase())));
   const letters = Array.from(new Set(sorted.map(e => e.a[0].toUpperCase())));
   return (
     <Page title="CS 20 · Acronym glossary A–Z" width="wide" summary="The main acronyms used across the lessons: what they stand for, what they mean in one line, and which lesson explains each. Search, filter, or drill into any entry. Doubles as a flashcard deck.">
       <Section heading="In plain English">
-        <Text>PKI talk is mostly acronyms. Type in the box or tap a letter, then click an entry to see its one-line meaning and a link to the page that covers it. The flashcards at the bottom draw from whatever you've filtered.</Text>
+        {/* The text version has no box, no letters and no flashcards: it says what its list holds. The app's sentence
+            is unchanged and stands first, in the same form as in lesson 19. (The glossary has no lesson map card,
+            so nothing reads this sentence from the source.) */}
+        {!nav.printAll
+          ? <Text>PKI talk is mostly acronyms. Type in the box or tap a letter, then click an entry to see its one-line meaning and a link to the page that covers it. The flashcards at the bottom draw from whatever you've filtered.</Text>
+          : <Text>PKI talk is mostly acronyms. The list on this page gives each one with what it stands for, its meaning in one line and the lessons that explain it.</Text>}
       </Section>
 
       <Section heading="Search the glossary">
         <Input label="Search acronyms, expansions or meanings" value={q} onChange={v => setQ(v)} placeholder="e.g. OCSP, revocation, lattice" />
-        <Segmented options={["All", "PKI", "Crypto", "Protocol", "Format", "Policy"].map(v => ({ value: v, label: v }))} value={cat} onChange={v => setCat(v)} />
+        <Segmented options={CATS.map(v => ({ value: v, label: v }))} value={cat} onChange={v => setCat(v)} />
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {["", ...letters].map(L => (
             <button key={L || "all"} onClick={() => setLetter(L)} style={{ border: `1px solid ${letter === L ? t.text.accent : t.border.default}`, background: letter === L ? t.fill.accentSubtle : "transparent", color: t.text.primary, borderRadius: 8, padding: "4px 10px", cursor: "pointer", fontFamily: t.font.family, fontSize: 14 }}>{L || "All"}</button>
           ))}
         </div>
         <Text>{`${filtered.length} of ${GLOSSARY.length} entries`}</Text>
-        <div>{filtered.map(e => <Entry key={e.a} e={e} startOpen={!!picked && e.a === picked} />)}</div>
+        <div>{filtered.map(e => <Entry key={e.a} e={e} startOpen={!nav.restored && !!picked && e.a === picked} />)}</div>
       </Section>
 
       <Section heading="Flashcards">

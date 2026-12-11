@@ -423,7 +423,7 @@ async function answerCurrent(correct, shotName, practice = false) {
     const want = correct ? q.answer : !q.answer; await clickText(want ? "True" : "False", ".choices .choice");
   } else if (q.type === "chain") {
     const idx = correct ? q.answer : (q.answer + 1) % q.chain.length;
-    await page.evaluate(l => { [...document.querySelectorAll('.qcard g[role="button"]')].find(g => g.getAttribute("aria-label") === l).dispatchEvent(new MouseEvent("click", { bubbles: true })); }, q.chain[idx].label);
+    await page.evaluate(i => { document.querySelector(`.qcard .chain-node[data-link="${i}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true })); }, idx);
   } else if (q.type === "match") {
     const sels = await page.$$(".match-row select");
     const pairIdx = await page.$$eval(".match-row select", els => els.map(e => +e.getAttribute("data-pair")));
@@ -668,9 +668,269 @@ await runQuiz({ mode: "Missed only", missedScope: "Practise whole deck", len: "a
 dk = await (await fetch(BASE + "api/deck")).json();
 ok("practising before the due date does not move a question up", dk.items.length === 1 && dk.items[0].box === 1 && dk.items[0].qid === newQ.qid);
 
+// ---------------- 1.9.0: links between lessons and Back, the reader's place, Expand all, the chain by keyboard, a quiz that survives leaving
+// One page script, so that a slip in it shows as failed checks below and does not stop the run. Nothing is saved:
+// the quiz is left unfinished.
+{
+  let r190 = {};
+  try {
+    r190 = await page.evaluate(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const main = () => document.querySelector(".main");
+      const btn = (t, sel = ".main button") => [...document.querySelectorAll(sel)].find(b => b.textContent.trim().startsWith(t));
+      const out = {};
+      // a link between lessons still carries the old page address
+      location.hash = "#/lesson/5"; await sleep(900);
+      const cards = [...document.querySelectorAll(".main a.kit-linkcard")].filter(a => (a.getAttribute("href") || "").startsWith("#/page/"));
+      out.oldLinks = cards.length;
+      if (cards.length) { cards[0].click(); await sleep(900); }
+      out.linkLands = location.hash;
+      history.back(); await sleep(900);
+      out.backFromLink = location.hash;
+      // the reader's place: two folds open and the page scrolled, then away by the menu and Back
+      location.hash = "#/lesson/12"; await sleep(900);
+      const heads = [...document.querySelectorAll('.main .kit-fold > [role="button"]')];
+      if (heads[0]) heads[0].click();
+      if (heads[2]) heads[2].click();
+      await sleep(300);
+      out.openBefore = [...document.querySelectorAll('.main .kit-fold[data-open="true"]')].map(f => f.getAttribute("data-fold")).join("|");
+      out.wantY = Math.max(0, Math.min(1400, main().scrollHeight - main().clientHeight - 40));
+      main().scrollTop = out.wantY; await sleep(500);
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      out.focusAfterMenu = document.activeElement === main();
+      history.back(); await sleep(1100);
+      out.backY = main().scrollTop;
+      out.openAfter = [...document.querySelectorAll('.main .kit-fold[data-open="true"]')].map(f => f.getAttribute("data-fold")).join("|");
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(700);
+      location.hash = "#/lesson/12"; await sleep(900);
+      out.freshY = main().scrollTop;
+      out.freshOpen = document.querySelectorAll('.main .kit-fold[data-open="true"]').length;
+      // Expand all after Collapse all opens every level at one press
+      location.hash = "#/lesson/9"; await sleep(1200);
+      const folds = () => ({ open: document.querySelectorAll('.main .kit-fold[data-open="true"]').length, all: document.querySelectorAll(".main .kit-fold").length });
+      btn("Expand all", ".lesson-bar button").click(); await sleep(600); out.expand1 = folds();
+      btn("Collapse all", ".lesson-bar button").click(); await sleep(600); out.collapse = folds();
+      btn("Expand all", ".lesson-bar button").click(); await sleep(600); out.expand2 = folds();
+      // a quiz of "Find the broken link" questions, answered from the keyboard
+      // started from the setup page of one lesson (lesson 15 has three such questions), so that "Leave quiz" has a
+      // page to return to that is not the plain setup page
+      location.hash = "#/quiz?topic=15"; await sleep(900);
+      const fmt = [...document.querySelectorAll(".main select")].find(s => [...s.options].some(o => o.value === "chain"));
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(fmt, "chain");
+      fmt.dispatchEvent(new Event("change", { bubbles: true })); await sleep(300);
+      btn("Start").click(); await sleep(1200);
+      const nodes = () => [...document.querySelectorAll(".qcard .chain-node")];
+      out.chainStops = nodes().length > 1 && nodes().every(g => g.getAttribute("tabindex") === "0");
+      nodes()[1].focus();
+      out.chainFocus = document.activeElement === nodes()[1];
+      nodes()[1].dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await sleep(300);
+      out.chainPicked = nodes().map(g => g.getAttribute("aria-pressed")).join(",");
+      out.chainPickedOne = nodes()[1].getAttribute("aria-pressed") === "true" && nodes().filter(g => g.getAttribute("aria-pressed") === "true").length === 1;
+      btn("Check answer").click(); await sleep(500);
+      out.progress = document.querySelector(".quiz-top span").textContent;
+      // away by the menu and Back: the same question, still checked
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      history.back(); await sleep(1100);
+      out.resumedAt = location.hash;
+      out.resumedProgress = (document.querySelector(".quiz-top span") || { textContent: "" }).textContent;
+      out.resumedChecked = !!document.querySelector(".qcard .feedback");
+      out.resumedPicked = nodes().map(g => g.getAttribute("aria-pressed")).join(",");
+      // Leave quiz goes back to the page the quiz was started from, and the dialog opens on Cancel
+      btn("Leave quiz").click(); await sleep(500);
+      out.leaveFocus = (document.activeElement && document.activeElement.textContent) || "";
+      const leave = [...document.querySelectorAll(".modal button")].find(b => /Leave without saving/.test(b.textContent));
+      if (leave) leave.click();
+      await sleep(1100);
+      out.afterLeave = location.hash;
+      // the address of a quiz with no quiz in memory shows the setup page under its own address
+      location.hash = "#/quiz/run"; await sleep(900);
+      out.noRun = location.hash;
+      return out;
+    });
+  } catch (e) { r190 = { failed: String(e) }; }
+  const j190 = JSON.stringify(r190);
+  ok("a link between lessons lands on the lesson, and Back returns to the lesson it came from", r190.oldLinks > 0 && /^#\/lesson\/\d+$/.test(r190.linkLands || "") && r190.linkLands !== "#/lesson/5" && r190.backFromLink === "#/lesson/5", j190);
+  ok("after a menu choice the keyboard is in the page area", r190.focusAfterMenu === true, j190);
+  ok("Back returns to the reader's place: the same folds open and the same scroll position", !!r190.openBefore && r190.openAfter === r190.openBefore && Math.abs(r190.backY - r190.wantY) <= 2, j190);
+  ok("a new visit to the same lesson starts at the top with its folds shut", r190.freshY === 0 && r190.freshOpen === 0, j190);
+  ok("Expand all opens every fold at one press, also after Collapse all", !!r190.expand1 && r190.expand1.all > 20 && r190.expand1.open === r190.expand1.all && r190.collapse.open === 0 && r190.expand2.open === r190.expand2.all && r190.expand2.all === r190.expand1.all, j190);
+  ok("the certificates of a broken-link question take the keyboard: Tab reaches each one and Enter picks it", r190.chainStops === true && r190.chainFocus === true && r190.chainPickedOne === true, j190);
+  ok("a quiz left by the menu comes back with Back at the same question, still checked", r190.resumedAt === "#/quiz/run" && !!r190.progress && r190.resumedProgress === r190.progress && r190.resumedChecked === true && r190.resumedPicked === r190.chainPicked, j190);
+  ok("Leave quiz opens its question on Cancel and returns to the page the quiz was started from", r190.leaveFocus === "Cancel" && r190.afterLeave === "#/quiz?topic=15", j190);
+  ok("the quiz address with no quiz in memory shows the setup page under its own address", r190.noRun === "#/quiz", j190);
+}
+
+// ---------------- 1.9.0, after its second review: two Backs together, a page per history entry, the lesson map panel and the glossary's filter as part of the place
+// A page script of its own, so a slip in it leaves the checks above alone.
+{
+  let r190b = {};
+  try {
+    r190b = await page.evaluate(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const main = () => document.querySelector(".main");
+      const openFolds = () => [...document.querySelectorAll('.main .kit-fold[data-open="true"]')].map(f => f.getAttribute("data-fold")).join("|");
+      const typeIn = (el, text) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, text); el.dispatchEvent(new Event("input", { bubbles: true })); };
+      const out = {};
+      // two Backs sent together still end on the reader's place
+      location.hash = "#/lesson/12"; await sleep(900);
+      const heads = [...document.querySelectorAll('.main .kit-fold > [role="button"]')];
+      if (heads[0]) heads[0].click();
+      await sleep(300);
+      out.openBefore = openFolds();
+      out.wantY = Math.max(0, Math.min(1000, main().scrollHeight - main().clientHeight - 40));
+      main().scrollTop = out.wantY; await sleep(500);
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      location.hash = "#/lesson/3"; await sleep(900);
+      // Keep the page busy for a moment, so that both steps reach it before the first hashchange is sent: the
+      // order the fault showed in.
+      history.back(); history.back(); { const until = performance.now() + 400; while (performance.now() < until) {} } await sleep(1500);
+      out.twoBacksAt = location.hash;
+      out.twoBacksY = main().scrollTop;
+      out.twoBacksOpen = openFolds();
+      // Key dates keeps what was chosen with each visit, also between two visits to the page
+      location.hash = "#/dates"; await sleep(900);
+      const ringed = () => { const d = document.querySelector('.dates-dotg[aria-pressed="true"]'); return d ? d.getAttribute("data-date") : ""; };
+      const dots = [...document.querySelectorAll(".dates-dotg")];
+      const mine = dots.find(d => d.getAttribute("aria-pressed") !== "true");
+      mine.dispatchEvent(new MouseEvent("click", { bubbles: true })); await sleep(300);
+      out.datePicked = ringed();
+      const other = dots.map(d => d.getAttribute("data-date")).find(id => id !== out.datePicked);
+      location.hash = "#/dates?d=" + other; await sleep(900);
+      out.dateLinked = ringed() === other;
+      history.back(); await sleep(900);
+      out.dateBack = ringed();
+      // the lesson map panel is part of the reader's place
+      location.hash = "#/lesson/5"; await sleep(900);
+      document.getElementById("lesson-map-toggle").click(); await sleep(500);
+      main().scrollTop = 1200; await sleep(500);
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      history.back(); await sleep(1100);
+      out.panelBack = !!document.getElementById("lesson-map");
+      out.panelY = main().scrollTop;
+      // the glossary's own filter is part of the reader's place
+      location.hash = "#/lesson/20"; await sleep(900);
+      const count = () => [...document.querySelectorAll(".main p, .main div")].map(e => e.textContent).find(t => /^\d+ of \d+ entries$/.test(t)) || "";
+      typeIn([...document.querySelectorAll(".main input")].find(i => /OCSP/.test(i.placeholder || "")), "ocsp"); await sleep(600);
+      out.glossFiltered = count();
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      history.back(); await sleep(1100);
+      out.glossBack = count();
+      // the search lists a lesson first when it is asked for by its number
+      const box = document.getElementById("side-search");
+      typeIn(box, "lesson 3"); await sleep(300);
+      out.searchFirst = (document.querySelector("#side-search-opt-0 .side-search-detail") || { textContent: "" }).textContent;
+      typeIn(box, ""); await sleep(200);
+      // an old address that leads nowhere is named Not found, and a broken escape does not break the page
+      location.hash = "#/page/nope"; await sleep(700);
+      out.unknownOld = document.querySelector(".topbar-here").textContent;
+      location.hash = "#/lesson/%E0%A4%A"; await sleep(700);
+      out.brokenEscape = (document.querySelector(".main h1") || { textContent: "" }).textContent;
+      location.hash = "#/home"; await sleep(700);
+      return out;
+    });
+  } catch (e) { r190b = { failed: String(e) }; }
+  const j190b = JSON.stringify(r190b);
+  const filtered = /^(\d+) of (\d+) entries$/.exec(r190b.glossFiltered || "");
+  ok("two Backs sent together end on the reader's place", r190b.twoBacksAt === "#/lesson/12" && !!r190b.openBefore && r190b.twoBacksOpen === r190b.openBefore && Math.abs(r190b.twoBacksY - r190b.wantY) <= 2, j190b);
+  ok("Key dates shows each visit's own date: a link starts with its date, and Back returns to the date picked before", !!r190b.datePicked && r190b.dateLinked === true && r190b.dateBack === r190b.datePicked, j190b);
+  ok("Back draws a lesson with its lesson map panel, at the same scroll position", r190b.panelBack === true && Math.abs(r190b.panelY - 1200) <= 2, j190b);
+  ok("Back returns to the glossary as it was filtered", !!filtered && Number(filtered[1]) < Number(filtered[2]) && r190b.glossBack === r190b.glossFiltered, j190b);
+  ok("the search lists a lesson first when it is asked for by its number", /^Lesson 3 ·/.test(r190b.searchFirst || ""), j190b);
+  ok("an unknown old address is named Not found, and a broken escape in an address shows a page", r190b.unknownOld === "Not found" && r190b.brokenEscape === "Lesson not found", j190b);
+
+  // The same version, after the fixes were tested again: one address for Home, the reader's place alone says what
+  // is open after Back, and another visit to the page on screen starts at its top.
+  let r190c = {};
+  try {
+    r190c = await page.evaluate(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const main = () => document.querySelector(".main");
+      const out = {};
+      // Home has one address: an empty one becomes #/home on the same entry, and the menu's Home entry adds no step
+      location.hash = "#/dates"; await sleep(900);
+      location.hash = ""; await sleep(900);
+      out.homeAt = location.hash;
+      // the number of the history entry, not history.length: a browser stops counting entries at a limit
+      const homeEntry = history.state && history.state.cslh;
+      document.querySelector('.side-nav a[href="#/home"]').click(); await sleep(500);
+      out.homeSameEntry = !!homeEntry && (history.state && history.state.cslh) === homeEntry;
+      // a section that starts open stays shut after Back when the reader had shut it
+      const allLessons = () => document.querySelector("#all-lessons .kit-sec-toggle");
+      out.sectionStarts = allLessons().getAttribute("aria-expanded");
+      allLessons().click(); await sleep(500);
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      history.back(); await sleep(1100);
+      out.sectionBack = allLessons().getAttribute("aria-expanded");
+      // ... and so does the glossary entry that the address opened
+      location.hash = "#/lesson/20?s=search-the-glossary&g=OCSP"; await sleep(1200);
+      const entry = () => [...document.querySelectorAll('.main [role="button"][aria-expanded]')].find(b => b.children[1] && b.children[1].textContent === "OCSP");
+      out.entryStarts = entry() ? entry().getAttribute("aria-expanded") : "none";
+      if (entry()) entry().click();
+      await sleep(500);
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      history.back(); await sleep(1100);
+      out.entryBack = entry() ? entry().getAttribute("aria-expanded") : "none";
+      // another visit to the page on screen (the menu entry, from an address with a date in it) starts at the top
+      location.hash = "#/dates"; await sleep(900);
+      const some = document.querySelector(".dates-dotg").getAttribute("data-date");
+      location.hash = "#/dates?d=" + some; await sleep(900);
+      out.sameFrom = Math.max(0, Math.min(300, main().scrollHeight - main().clientHeight));
+      main().scrollTop = out.sameFrom; await sleep(500);
+      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      out.sameAt = location.hash;
+      out.sameY = main().scrollTop;
+      // an address the app does not have is named Not found (before: drawn as Home)
+      location.hash = "#/nosuchpage"; await sleep(700);
+      out.unknownFirst = document.querySelector(".topbar-here").textContent + " / " + (document.querySelector(".main h1") || { textContent: "" }).textContent;
+      location.hash = "#/home"; await sleep(700);
+      return out;
+    });
+  } catch (e) { r190c = { failed: String(e) }; }
+  const j190c = JSON.stringify(r190c);
+  ok("Home has one address: an empty address becomes #/home, and the menu's Home entry stays on the same history entry", r190c.homeAt === "#/home" && r190c.homeSameEntry === true, j190c);
+  ok("a section that starts open stays shut after Back when the reader had shut it", r190c.sectionStarts === "true" && r190c.sectionBack === "false", j190c);
+  ok("a glossary entry that the address opened stays shut after Back when the reader had shut it", r190c.entryStarts === "true" && r190c.entryBack === "false", j190c);
+  ok("another visit to the page on screen starts at its top", r190c.sameAt === "#/dates" && r190c.sameFrom > 0 && r190c.sameY === 0, j190c);
+  ok("an address the app does not have is named Not found", r190c.unknownFirst === "Not found / Not found", j190c);
+
+  // Found on a phone: a piece of code longer than its line stuck out past the edge, and so did a long word in the
+  // caption under an animation, so lesson 10 could be pushed sideways. In a window this narrow the page area
+  // beside the side menu is as narrow as a small phone.
+  // a test certificate with example names and a Microsoft version-2 template id (no key belongs to it)
+  const templateCert = "MIIB8TCCAZegAwIBAgIUK9cTFNL7AxsAjbHPIwm3/xG1cZkwCgYIKoZIzj0EAwIwOzEVMBMGA1UECgwMRXhhbXBsZSBDb3JwMSIwIAYDVQQDDBlFeGFtcGxlIENvcnAgSXNzdWluZyBDQSAxMB4XDTI2MTEwMTEyMDAwMFoXDTI3MTEwMTEyMDAwMFowIDEeMBwGA1UEAwwVZGMwMS5jb3JwLmV4YW1wbGUuY29tMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgE06x2/XeohYVECHyFs2h1lGqgZpS/b02hH/nRUG9qG+vMs+0CqsNrEvYp01QZ5Jgpmzeind9oj2YznritgTr6OBkzCBkDAgBgNVHREEGTAXghVkYzAxLmNvcnAuZXhhbXBsZS5jb20wHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB/wQEAwIHgDA9BgkrBgEEAYI3FQcEMDAuBiYrBgEEAYI3FQiF3Y0MhsuPGoKp80aC6vU0gdTsViaC3/JagbicTgIBZAIBBTAKBggqhkjOPQQDAgNIADBFAiEAyTYtgpzbr2SzypRj3o7s0Rit/6yeuF0laLW/mbiReeYCICEKL5jFEe8WTifw8ZJDbOBHB+w1I+wuqAKOAtLojkYV";
+  let r190d = {};
+  try {
+    await page.setViewport({ width: 500, height: 800 }); await nav("#/lesson/10?open=all", 1500);
+    r190d = await page.evaluate(() => {
+      const main = document.querySelector(".main");
+      const codes = [...main.querySelectorAll("code")];
+      const past = codes.filter(c => { const edge = c.parentElement.getBoundingClientRect().right; return [...c.getClientRects()].some(r => r.right > edge + 1); }).length;
+      const cap = [...main.querySelectorAll("div")].find(x => x.style.gridArea && (x.textContent || "").includes("Cipher.getInstance"));
+      const box = cap ? cap.parentElement : null;
+      const inner = box ? box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight) : 0;
+      // the cell can be as narrow as its box while its words still stick out of it: scrollWidth sees the words
+      return { codes: codes.length, past, caption: !!cap, captionPast: cap ? Math.max(0, Math.round(cap.getBoundingClientRect().right - inner)) : -1, captionOver: cap ? cap.scrollWidth - cap.clientWidth : -1 };
+    });
+    // a block of two columns keeps each column at 280px or more; here the fold that holds it is narrower than that
+    await nav("#/lesson/5?open=all", 1500);
+    r190d.grid = await page.evaluate(() => { const gs = [...document.querySelectorAll(".main .kit-grid")]; return { grids: gs.length, wide: gs.filter(g => [...g.children].some(c => c.getBoundingClientRect().right > g.getBoundingClientRect().right + 1)).length }; });
+    // a certificate from a Microsoft CA names its template by an id of about eighty digits and dots, one word to the browser
+    await nav("#/cert", 900);
+    await page.evaluate(body => { const ta = document.querySelector("#cert-input"); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; const d = "-".repeat(5); set.call(ta, d + "BEGIN CERTIFICATE" + d + "\n" + body + "\n" + d + "END CERTIFICATE" + d + "\n"); ta.dispatchEvent(new Event("input", { bubbles: true })); }, templateCert);
+    await sleep(200); await clickText("Decode it"); await sleep(900);
+    r190d.cert = await page.evaluate(() => { const main = document.querySelector(".main"); const li = [...main.querySelectorAll(".cert-finding")].find(x => (x.textContent || "").includes("Template 1.3.6.1.4.1.311.21.8.")); if (!li) return { found: false }; const rg = document.createRange(); rg.selectNodeContents(li.querySelector("div")); const inner = li.getBoundingClientRect().right - parseFloat(getComputedStyle(li).paddingRight); return { found: true, past: Math.max(0, Math.round(rg.getBoundingClientRect().right - inner)), sideways: main.scrollWidth - main.clientWidth }; });
+  } catch (e) { r190d = { ...r190d, failed: String(e) }; }
+  await page.setViewport({ width: 1440, height: 960 }); await nav("#/home", 600);
+  const j190d = JSON.stringify(r190d);
+  ok("in a narrow window a piece of code longer than its line breaks and stays inside its paragraph", r190d.codes >= 10 && r190d.past === 0, j190d);
+  ok("in a narrow window a long word in the caption under an animation stays inside the caption's box", r190d.caption === true && r190d.captionPast === 0 && r190d.captionOver === 0, j190d);
+  ok("in a narrow window a column of a two-column block is never wider than the block", !!r190d.grid && r190d.grid.grids >= 1 && r190d.grid.wide === 0, j190d);
+  ok("in a narrow window a certificate's long template id breaks inside its note", !!r190d.cert && r190d.cert.found === true && r190d.cert.past === 0, j190d);
+}
+
 // ---------------- dark mode
 await nav("#/lesson/14", 1500);
-await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /☾|☀|dark|light/i.test(x.textContent + (x.getAttribute("aria-label") || "") + (x.title || ""))); b?.click(); });
+await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /dark|light/i.test(x.textContent + (x.getAttribute("aria-label") || "") + (x.title || ""))); b?.click(); });
 await sleep(1200);
 const theme = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
 ok("light/dark toggle switches theme", theme === "dark" || theme === "light", theme);
@@ -679,7 +939,7 @@ await nav("#/map", 3800); await shot("51-dark-mindmap");
 await nav("#/home", 2500); await shot("52-dark-home");
 const settings = (await (await fetch(BASE + "api/bootstrap")).json()).settings;
 ok("theme choice is saved", settings.theme === theme, JSON.stringify(settings.theme));
-await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /☾|☀|dark|light/i.test(x.textContent + (x.getAttribute("aria-label") || "") + (x.title || ""))); b?.click(); });
+await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /dark|light/i.test(x.textContent + (x.getAttribute("aria-label") || "") + (x.title || ""))); b?.click(); });
 await sleep(600);
 
 // ---------------- about + uninstall preview (Linux: nothing deleted) + custom modal

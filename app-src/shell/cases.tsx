@@ -7,12 +7,12 @@
    names appear only afterwards. The same holds for the Practice map (practice.tsx), the one map of the cases: its
    case branches say where a failure shows, never why. A case's dry closing line is shown only once it is solved.
    This page is the list of the cases; it has no map of its own. */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Page, Section, Text, Callout, BulletList, NumberedList, LinkCards, Button, Fold } from "../kit";
 import { LESSONS, LEVEL_INFO } from "./registry";
 import type { LevelKey } from "./registry";
-import { go } from "./nav";
+import { go, entryNote, noteOnEntry } from "./nav";
 import { apiPost } from "./api";
 import { shuffle } from "./shuffle";
 import { useModal } from "./modal";
@@ -34,6 +34,8 @@ type Mark = { solved: boolean; checks: number; tries: number; proven?: boolean }
 const BANK = DATA as unknown as { areas: Area[]; sayings: string[]; cases: Case[] };
 export const CASES = BANK.cases;
 const AREAS = BANK.areas;
+/** The name of a case's area (where the failure shows), as the side menu and the Practice map print it. */
+export const areaName = (id: string): string => (AREAS.find(a => a.id === id) || { name: "" }).name;
 export const SAYINGS = BANK.sayings;
 const LEVEL_RANK: Record<string, number> = { entry: 0, beginner: 1, intermediate: 2, advanced: 3 };
 const byLevel = (list: Case[]) => list.map((c, i) => ({ c, i })).sort((a, b) => (LEVEL_RANK[a.c.level] - LEVEL_RANK[b.c.level]) || a.i - b.i).map(x => x.c);
@@ -78,7 +80,7 @@ export function CasesHome({ boot, refresh }: { boot: Boot; refresh: () => void }
   // one dry line a day; "Another" moves on
   const [turn, setTurn] = useState(() => Math.floor((Date.parse(boot.today || "") || Date.now()) / 86_400_000));
   const reset = async () => {
-    const ok = await confirm({ title: "Start all cases again?", confirmLabel: "Start again", body: <span>{`This clears the solved mark on ${plural(done, "case")}. Quiz history is not affected.`}</span> });
+    const ok = await confirm({ title: "Start all cases again?", confirmLabel: "Start again", safe: true, body: <span>{`This clears the solved mark on ${plural(done, "case")}. Quiz history is not affected.`}</span> });
     if (ok) apiPost("/api/settings", { cases: {} }).then(refresh).catch(() => {});
   };
   return (
@@ -114,15 +116,29 @@ export function CasesHome({ boot, refresh }: { boot: Boot; refresh: () => void }
   );
 }
 
-/** One case. The shell gives it key={id}, so a move to another case starts from clean state. */
+type KeptCase = { id: string; opened: string[]; shown: string[]; pick: string; answered: string; tries: number };
+/** What the history entry on screen remembers of this case, when it holds a sound note for it. */
+function keptCase(id: string): KeptCase | null {
+  const k = entryNote("case") as Partial<KeptCase> | null | undefined;
+  const strs = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === "string");
+  if (!k || k.id !== id || !strs(k.opened) || !strs(k.shown) || typeof k.pick !== "string" || typeof k.answered !== "string" || typeof k.tries !== "number") return null;
+  return { id, opened: k.opened, shown: k.shown, pick: k.pick, answered: k.answered, tries: k.tries };
+}
+
+/** One case. The shell gives it key={id} and draws every page anew for each history entry (main.tsx), so a move to
+    another case starts from clean state, and another entry of the same case from the note of that entry.
+    The run is kept with the history entry (shell/nav.tsx): Back, Forward and a reload show the case as it was left,
+    the solved page with its explanation included. A visit from the menu or the map is a new entry and starts clean. */
 export function CaseRun({ id, boot, refresh }: { id: string; boot: Boot; refresh: () => void }) {
   const c = CASES.find(x => x.id === id);
-  const [opened, setOpened] = useState<string[]>([]);       // checks that count: opened before the case was solved
-  const [shown, setShown] = useState<string[]>([]);         // checks unfolded on screen right now
-  const [pick, setPick] = useState("");
-  const [answered, setAnswered] = useState("");     // the cause last submitted
-  const [tries, setTries] = useState(0);
+  const kept = useRef(keptCase(id)).current;
+  const [opened, setOpened] = useState<string[]>(kept ? kept.opened : []);   // checks that count: opened before the case was solved
+  const [shown, setShown] = useState<string[]>(kept ? kept.shown : []);      // checks unfolded on screen right now
+  const [pick, setPick] = useState(kept ? kept.pick : "");
+  const [answered, setAnswered] = useState(kept ? kept.answered : "");       // the cause last submitted
+  const [tries, setTries] = useState(kept ? kept.tries : 0);
   const [round, setRound] = useState(0);            // counts "try this case again"
+  useEffect(() => { if (c) noteOnEntry("case", { id, opened, shown, pick, answered, tries }); }, [opened, shown, pick, answered, tries]);
   // The causes are in a new order on every run, so the place of the right one cannot be learned.
   const causes = useMemo(() => (c ? shuffle(c.causes) : []), [id, round]);
   if (!c) return <Page title="Case not found"><Text>That case is not part of this app.</Text><div><Button label="All cases" onClick={() => go("#/cases")} /></div></Page>;

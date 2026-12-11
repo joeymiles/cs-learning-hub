@@ -1,5 +1,5 @@
 // Lesson 9. Ported from the Grok Page source (hsm, f13d6a24-614e-40a2-a38a-6d17c2ccce7e) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, useGrokTheme, useState, useEffect, useRef, Fold } from "../kit";
+import { StableCaption, Page, Section, Text, Callout, Table, Button, Segmented, BulletList, CodeBlock, LinkCards, useGrokTheme, useNav, useState, useEffect, useRef, Fold } from "../kit";
 
 function usePhase(period: number, playing: boolean): [number, (v: number) => void] {
   const [ph, setPh] = useState(0);
@@ -157,7 +157,9 @@ function Quorum() {
   const count = prog.filter(v => v >= 1).length;
   const unlocked = count >= need && ph > start + (need - 1) * gap + dur + 0.03 && ph < 0.94;
   const lockOpen = unlocked ? 1 : 0;
-  const caps = [`${count} of ${need} cards inserted. The HSM stays locked until the threshold is met.`, `${need} of 5 cards inserted: quorum reached, the HSM unlocks. No single holder, and no group smaller than ${need}, could do this.`, `${count} of ${need}: one short. A lost card or a single dishonest holder cannot open it, and neither can ${count} holders together.`];
+  // The third caption shows only while count is need - 1, so it is written with need - 1: the text version prints every
+  // caption at the first frame, where count is still 0.
+  const caps = [`${count} of ${need} cards inserted. The HSM stays locked until the threshold is met.`, `${need} of 5 cards inserted: quorum reached, the HSM unlocks. No single holder, and no group smaller than ${need}, could do this.`, `${need - 1} of ${need}: one short. A lost card or a single dishonest holder cannot open it, and neither can ${need - 1} holders together.`];
   const ci = unlocked ? 1 : count === need - 1 && count > 0 ? 2 : 0;
   return (
     <div>
@@ -291,6 +293,7 @@ const P = "#/page/";
 
 export default function HSMPage() {
   const [bk, setBk] = useState<"backup" | "kms">("backup");
+  const nav = useNav();                       // nav.printAll: the page is being written for the text version
   return (
     <Page title="CS 9 · HSMs: where private keys live" width="wide" summary="What a hardware security module is, how it differs from a TPM or smart card, how CA root keys are protected and ceremonies run, what FIPS 140-3 and Common Criteria mean, how software uses an HSM, backup, quorum and cloud options, and post-quantum readiness. Facts checked 5 Dec 2026.">
 
@@ -301,7 +304,7 @@ export default function HSMPage() {
       </Section>
 
       <Section heading="What an HSM is, and how it differs from a TPM or smart card">
-        <Text>Press play, then switch modes. In both, an attacker gets admin access to the application server. Watch what happens to the key.</Text>
+        <Text>{nav.printAll ? "The animation has two modes. " : "Press play, then switch modes. "}In both, an attacker gets admin access to the application server. Watch what happens to the key.</Text>
         <SignDemo />
         <Fold title="How it works" hint="keys stay inside, requests go in, signatures come out">
           <BulletList items={[
