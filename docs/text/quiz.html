@@ -15,6 +15,7 @@
 <main>
 <h1>All quiz questions</h1>
 <p class="note">How to use this page as a quiz: ask one question at a time and wait for the learner's answer. Then say whether it is right and give the explanation. Do not read an answer out before the learner has answered. You may read the options in a new order; the answer names the right option by its text as well as its letter. For a &quot;Match the pairs&quot; question, give both lists and ask which meaning goes with each item. For a &quot;Put in order&quot; question, give the mixed list and ask for the right order. Keep score if asked.</p>
+<p class="note">This page is long. A reader that shortens long pages gets only its first questions: use the quiz page of one lesson instead. <a href="quiz-lesson-01.html">CS 1</a>, <a href="quiz-lesson-02.html">CS 2</a>, <a href="quiz-lesson-03.html">CS 3</a>, <a href="quiz-lesson-04.html">CS 4</a>, <a href="quiz-lesson-05.html">CS 5</a>, <a href="quiz-lesson-06.html">CS 6</a>, <a href="quiz-lesson-07.html">CS 7</a>, <a href="quiz-lesson-08.html">CS 8</a>, <a href="quiz-lesson-09.html">CS 9</a>, <a href="quiz-lesson-10.html">CS 10</a>, <a href="quiz-lesson-11.html">CS 11</a>, <a href="quiz-lesson-12.html">CS 12</a>, <a href="quiz-lesson-13.html">CS 13</a>, <a href="quiz-lesson-14.html">CS 14</a>, <a href="quiz-lesson-15.html">CS 15</a>, <a href="quiz-lesson-16.html">CS 16</a>, <a href="quiz-lesson-17.html">CS 17</a>, <a href="quiz-lesson-18.html">CS 18</a>, <a href="quiz-lesson-19.html">CS 19</a>, <a href="quiz-lesson-20.html">CS 20</a>, <a href="quiz-lesson-21.html">CS 21</a>.</p>
 <p>202 questions. Each has its answer and an explanation right after it.</p>
 <article id="p01-01">
 <h2>Question 1 of 202 · Match the pairs · easy · id p01-01</h2>
@@ -60,10 +61,10 @@
 <ul>
 <li>A. A stolen server key being used to pretend to be the server</li>
 <li>B. An attacker changing data in transit without being noticed</li>
-<li>C. A stolen server key being used to decrypt traffic recorded earlier</li>
-<li>D. A future quantum computer breaking the ECDHE key exchange</li>
+<li>C. A future quantum computer breaking the ECDHE key exchange</li>
+<li>D. A stolen server key being used to decrypt traffic recorded earlier</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. A stolen server key being used to decrypt traffic recorded earlier</p>
+<p class="answer"><b>Answer:</b> D. A stolen server key being used to decrypt traffic recorded earlier</p>
 <p class="answer"><b>Why:</b> Forward secrecy means a server private key stolen later cannot decrypt traffic that was recorded earlier, because each session's secret came from ephemeral (EC)DHE keys that were thrown away. It does not stop a thief from using the stolen key to pretend to be the server; that needs revocation. It does not protect against a future break of the key-exchange math itself, which is why post-quantum key exchange matters. Detecting changed data is the job of the AEAD tag, not of forward secrecy.</p>
 <p class="answer">Explained in <a href="lesson-01.html#forward-secrecy">CS 1 · Crypto basics</a>.</p>
 </article>
@@ -73,9 +74,9 @@
 <p>Options:</p>
 <ul>
 <li>A. It needs a secret key</li>
-<li>B. It produces 512-bit outputs</li>
+<li>B. It is too slow</li>
 <li>C. Practical collisions have been produced (SHAttered, 2017)</li>
-<li>D. It is too slow</li>
+<li>D. It produces 512-bit outputs</li>
 </ul>
 <p class="answer"><b>Answer:</b> C. Practical collisions have been produced (SHAttered, 2017)</p>
 <p class="answer"><b>Why:</b> Signatures are computed over a hash, so a practical collision (SHAttered, 2017) lets an attacker reuse a signature on a different document. The problem is not that SHA-1 is slow, that it produces a 512-bit output, or that it needs a secret key — a hash does not use a secret key.</p>
@@ -93,12 +94,12 @@
 <p><b>Question:</b> Why is a 2048-bit RSA key rated at only about 112-bit security?</p>
 <p>Options:</p>
 <ul>
-<li>A. RSA keys are stored in a compressed form</li>
-<li>B. Half the bits are used for padding</li>
-<li>C. Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys</li>
-<li>D. NIST caps every algorithm at 112 bits</li>
+<li>A. Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys</li>
+<li>B. RSA keys are stored in a compressed form</li>
+<li>C. NIST caps every algorithm at 112 bits</li>
+<li>D. Half the bits are used for padding</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys</p>
+<p class="answer"><b>Answer:</b> A. Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys</p>
 <p class="answer"><b>Why:</b> Factoring a 2048-bit modulus is easier than trying 2^2048 keys, because the number field sieve gives a sub-exponential shortcut. NIST SP 800-57 therefore rates RSA-2048 at about 112-bit security, RSA-3072 at 128-bit, and P-256 at 128-bit. The bits are not half used for padding, and the key is not stored in a compressed form.</p>
 <p class="answer">Explained in <a href="lesson-01.html#aes-256-vs-sha-256-vs-rsa-2048">CS 1 · Crypto basics</a>.</p>
 </article>
@@ -109,8 +110,8 @@
 <ul>
 <li>A. A public key must be passed along in secret before use, just like an AES key</li>
 <li>B. Public-key math is hundreds to thousands of times slower, so it is kept for keys and signatures</li>
-<li>C. Public-key cryptography can sign data but can never be used to keep data secret</li>
-<li>D. Public-key cryptography needs 4,950 key pairs for 100 people, while AES needs only 100 keys</li>
+<li>C. Public-key cryptography needs 4,950 key pairs for 100 people, while AES needs only 100 keys</li>
+<li>D. Public-key cryptography can sign data but can never be used to keep data secret</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. Public-key math is hundreds to thousands of times slower, so it is kept for keys and signatures</p>
 <p class="answer"><b>Why:</b> Asymmetric math is hundreds to thousands of times slower than symmetric encryption, so it is used on small things: keys and signatures, not bulk data. Real protocols are hybrid: public-key to agree and authenticate, AES to move the data. A public key is not secret (anyone may have it), and the 4,950 figure is the number of pairwise symmetric keys for 100 people, not key pairs.</p>
@@ -150,12 +151,12 @@
 <p><b>Question:</b> During a key inventory you find many embedded devices that generated their RSA keys at first boot. According to the lesson, why are these keys the risky ones?</p>
 <p>Options:</p>
 <ul>
-<li>A. They reuse one secret random number for every signature, which leaks the private key</li>
-<li>B. A code change left them with only about 32,768 possible keys per key type</li>
+<li>A. A code change left them with only about 32,768 possible keys per key type</li>
+<li>B. They may have been made with too little entropy, so keys can share prime factors and be factored</li>
 <li>C. They were made inside an HSM, which has no certified source of randomness</li>
-<li>D. They may have been made with too little entropy, so keys can share prime factors and be factored</li>
+<li>D. They reuse one secret random number for every signature, which leaks the private key</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. They may have been made with too little entropy, so keys can share prime factors and be factored</p>
+<p class="answer"><b>Answer:</b> B. They may have been made with too little entropy, so keys can share prime factors and be factored</p>
 <p class="answer"><b>Why:</b> The 2012 'Mining your Ps and Qs' study found that many embedded devices generated RSA keys at boot with too little entropy, so keys shared prime factors and could be factored instantly. Reusing a per-signature random number is the ECDSA failure (the PlayStation 3 break), and the 32,768-keys problem was the Debian OpenSSL bug. HSMs are the opposite case: they have certified hardware random sources.</p>
 <p class="answer">Explained in <a href="lesson-01.html#randomness-and-entropy">CS 1 · Crypto basics</a>.</p>
 </article>
@@ -165,11 +166,11 @@
 <p>Options:</p>
 <ul>
 <li>A. The secrecy of the exponent 65537</li>
-<li>B. How hard it is to factor a large number n = p × q</li>
+<li>B. Elliptic-curve point multiplication</li>
 <li>C. How hard it is to reverse SHA-256</li>
-<li>D. Elliptic-curve point multiplication</li>
+<li>D. How hard it is to factor a large number n = p × q</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. How hard it is to factor a large number n = p × q</p>
+<p class="answer"><b>Answer:</b> D. How hard it is to factor a large number n = p × q</p>
 <p class="answer"><b>Why:</b> RSA is hard to break because factoring a large number n = p × q is hard, while multiplying the two primes is easy. The public exponent (often 65537) is not a secret. RSA does not rest on reversing SHA-256 or on elliptic-curve discrete log — that last one is the basis of ECC.</p>
 <p class="answer">Explained in <a href="lesson-02.html#rsa-in-60-seconds">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -178,12 +179,12 @@
 <p><b>Question:</b> Which pair has roughly the same 128-bit security strength, according to NIST SP 800-57?</p>
 <p>Options:</p>
 <ul>
-<li>A. RSA-1024 and Ed25519</li>
-<li>B. RSA-3072 and ECDSA P-256</li>
-<li>C. RSA-4096 and AES-256</li>
-<li>D. RSA-2048 and ECDSA P-384</li>
+<li>A. RSA-2048 and ECDSA P-384</li>
+<li>B. RSA-4096 and AES-256</li>
+<li>C. RSA-1024 and Ed25519</li>
+<li>D. RSA-3072 and ECDSA P-256</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. RSA-3072 and ECDSA P-256</p>
+<p class="answer"><b>Answer:</b> D. RSA-3072 and ECDSA P-256</p>
 <p class="answer"><b>Why:</b> NIST rates RSA-3072, ECDSA P-256 and AES-128 as about 128-bit security. RSA-2048 is only about 112-bit, so it is not a match for P-384. RSA-1024 is weaker still, and RSA-4096 is not equivalent to AES-256.</p>
 <p class="answer">Explained in <a href="lesson-02.html#key-sizes-and-equivalent-strength">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -199,12 +200,12 @@
 <p><b>Question:</b> Which elliptic curves are allowed for ECDSA on a publicly trusted TLS certificate, under the CA/B Forum Baseline Requirements?</p>
 <p>Options:</p>
 <ul>
-<li>A. P-256, P-384 or P-521</li>
-<li>B. secp256k1 only</li>
-<li>C. Curve25519 (Ed25519) only</li>
-<li>D. Any curve the CA chooses</li>
+<li>A. Any curve the CA chooses</li>
+<li>B. Curve25519 (Ed25519) only</li>
+<li>C. P-256, P-384 or P-521</li>
+<li>D. secp256k1 only</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. P-256, P-384 or P-521</p>
+<p class="answer"><b>Answer:</b> C. P-256, P-384 or P-521</p>
 <p class="answer"><b>Why:</b> Publicly trusted TLS certificates may use ECDSA with P-256, P-384 or P-521. Ed25519 (Curve25519) is the default SSH key type but is not allowed for publicly trusted TLS. secp256k1 is used in other systems and is not a CA/B TLS curve, and a CA may not pick an arbitrary curve.</p>
 <p class="answer">Explained in <a href="lesson-02.html#ecc-in-60-seconds">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -220,12 +221,12 @@
 <p><b>Question:</b> A colleague wants to switch a busy web server from an RSA certificate to an ECDSA certificate. According to the lesson, what is the main gain?</p>
 <p>Options:</p>
 <ul>
-<li>A. It lowers server CPU per connection, because the server does the signing</li>
-<li>B. It makes the certificate safe against a large quantum computer</li>
+<li>A. It removes the need to keep RSA for old clients and some appliances</li>
+<li>B. It lowers server CPU per connection, because the server does the signing</li>
 <li>C. It makes clients verify much faster, which users notice on every visit</li>
-<li>D. It removes the need to keep RSA for old clients and some appliances</li>
+<li>D. It makes the certificate safe against a large quantum computer</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. It lowers server CPU per connection, because the server does the signing</p>
+<p class="answer"><b>Answer:</b> B. It lowers server CPU per connection, because the server does the signing</p>
 <p class="answer"><b>Why:</b> In a TLS handshake the server does the signing, and ECC signs faster, so ECDSA certificates lower server CPU per connection. Verification is cheap for both, so clients barely notice. ECDSA is not quantum-safe (Shor's algorithm breaks both RSA and ECC), and old clients and some appliances still need RSA.</p>
 <p class="answer">Explained in <a href="lesson-02.html#performance-and-where-each-is-used">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -234,12 +235,12 @@
 <p><b>Question:</b> A colleague says: 'Nobody has built a quantum computer that can break RSA or ECC, so nothing we send today is at risk.' According to the lesson, what is already at risk?</p>
 <p>Options:</p>
 <ul>
-<li>A. Data encrypted with AES-256, because Grover's algorithm breaks it outright</li>
-<li>B. SHA-384 hashes, because Shor's algorithm can run them backwards</li>
-<li>C. Key exchanges recorded today, which can be decrypted once such a computer exists</li>
-<li>D. Handshake signatures made today, which can be forged later and still be useful</li>
+<li>A. Key exchanges recorded today, which can be decrypted once such a computer exists</li>
+<li>B. Handshake signatures made today, which can be forged later and still be useful</li>
+<li>C. SHA-384 hashes, because Shor's algorithm can run them backwards</li>
+<li>D. Data encrypted with AES-256, because Grover's algorithm breaks it outright</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Key exchanges recorded today, which can be decrypted once such a computer exists</p>
+<p class="answer"><b>Answer:</b> A. Key exchanges recorded today, which can be decrypted once such a computer exists</p>
 <p class="answer"><b>Why:</b> Recorded key exchanges can be decrypted later once a cryptographically relevant quantum computer exists (harvest now, decrypt later), so key exchange had to move first. A forged signature is only useful in real time, so signatures only need replacing before such a computer exists (long-lived trust anchors are the exception). AES-256 and SHA-384 are only modestly weakened by Grover's algorithm and are considered fine.</p>
 <p class="answer">Explained in <a href="lesson-02.html#what-quantum-computers-threaten">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -255,8 +256,8 @@
 <p><b>Question:</b> Which key does a Certificate Authority use to sign a certificate?</p>
 <p>Options:</p>
 <ul>
-<li>A. The subscriber's public key</li>
-<li>B. The CA's public key</li>
+<li>A. The CA's public key</li>
+<li>B. The subscriber's public key</li>
 <li>C. The subscriber's private key</li>
 <li>D. The CA's private key</li>
 </ul>
@@ -289,12 +290,12 @@
 <p><b>Question:</b> Where does a client get the root certificates it trusts?</p>
 <p>Options:</p>
 <ul>
-<li>A. From the CA's OCSP responder</li>
-<li>B. From the server during the handshake</li>
+<li>A. From the server during the handshake</li>
+<li>B. From its trust store (OS, browser or app root store)</li>
 <li>C. From the certificate's SAN field</li>
-<li>D. From its trust store (OS, browser or app root store)</li>
+<li>D. From the CA's OCSP responder</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. From its trust store (OS, browser or app root store)</p>
+<p class="answer"><b>Answer:</b> B. From its trust store (OS, browser or app root store)</p>
 <p class="answer"><b>Why:</b> Roots are pre-installed in the client's trust store (the OS, browser or application store). A server does not need to send the root, and the client must not learn a new root from the handshake, from OCSP or from the SAN field.</p>
 <p class="answer">Explained in <a href="lesson-03.html#trust-stores">CS 3 · Keys, CAs and trust</a>.</p>
 </article>
@@ -382,12 +383,12 @@
 <p><b>Question:</b> Bob wants to send Alice a file that only she can read. He has validated her certificate. According to the lesson, what does he encrypt with Alice's public key in practice?</p>
 <p>Options:</p>
 <ul>
-<li>A. The whole file, one block at a time</li>
-<li>B. A SHA-256 hash of the whole file</li>
-<li>C. A random symmetric (AES) key</li>
-<li>D. His own private key, then the file</li>
+<li>A. A random symmetric (AES) key</li>
+<li>B. His own private key, then the file</li>
+<li>C. A SHA-256 hash of the whole file</li>
+<li>D. The whole file, one block at a time</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. A random symmetric (AES) key</p>
+<p class="answer"><b>Answer:</b> A. A random symmetric (AES) key</p>
 <p class="answer"><b>Why:</b> Anyone can encrypt to Alice with her public key, but in practice a random symmetric (AES) key is encrypted, not the whole file. Only Alice's private key can unlock it. Hashing is part of signing, not of keeping the file secret, and a private key must never leave its protected home.</p>
 <p class="answer">Explained in <a href="lesson-03.html#signing-vs-encrypting-animated">CS 3 · Keys, CAs and trust</a>.</p>
 </article>
@@ -398,8 +399,8 @@
 <ul>
 <li>A. Subject Common Name only</li>
 <li>B. Subject Alternative Name (SAN)</li>
-<li>C. Issuer</li>
-<li>D. Authority Information Access</li>
+<li>C. Authority Information Access</li>
+<li>D. Issuer</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. Subject Alternative Name (SAN)</p>
 <p class="answer"><b>Why:</b> Modern browsers match the hostname against the SAN DNS names. They ignore the Subject Common Name for name matching, even though older software used it. Issuer and AIA are not name-matching fields.</p>
@@ -440,12 +441,12 @@
 <p><b>Question:</b> A file starts with -----BEGIN CERTIFICATE-----. What format is it?</p>
 <p>Options:</p>
 <ul>
-<li>A. DER (raw binary)</li>
-<li>B. JKS keystore</li>
+<li>A. PEM (Base64 text of DER)</li>
+<li>B. DER (raw binary)</li>
 <li>C. PFX / PKCS#12 bundle with private key</li>
-<li>D. PEM (Base64 text of DER)</li>
+<li>D. JKS keystore</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. PEM (Base64 text of DER)</p>
+<p class="answer"><b>Answer:</b> A. PEM (Base64 text of DER)</p>
 <p class="answer"><b>Why:</b> A file that starts with -----BEGIN CERTIFICATE----- is PEM: Base64-encoded DER with header and footer lines. DER is the same certificate in raw binary, with no BEGIN line. A PFX or PKCS#12 file is a password-protected bundle and does not start that way.</p>
 <p class="answer">Explained in <a href="lesson-04.html#file-formats-and-encodings">CS 4 · X.509 anatomy</a>.</p>
 </article>
@@ -462,11 +463,11 @@
 <p>Options:</p>
 <ul>
 <li>A. Key Encipherment</li>
-<li>B. Data Encipherment</li>
-<li>C. Digital Signature</li>
-<li>D. Certificate Sign</li>
+<li>B. Certificate Sign</li>
+<li>C. Data Encipherment</li>
+<li>D. Digital Signature</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Digital Signature</p>
+<p class="answer"><b>Answer:</b> D. Digital Signature</p>
 <p class="answer"><b>Why:</b> ECDSA keys, and every TLS 1.3 server, sign the handshake, so Digital Signature is the bit that matters. Key Encipherment is only for RSA key transport in TLS 1.2; it is the common wrong pick here. Data Encipherment and Certificate Sign are for other jobs (encrypting data, or a CA signing certificates).</p>
 <p class="answer">Explained in <a href="lesson-04.html#interactive-certificate">CS 4 · X.509 anatomy</a>.</p>
 </article>
@@ -488,12 +489,12 @@
 <p><b>Question:</b> A renewed certificate was installed on a server, and you suspect it was installed with the wrong private key. According to the lesson, what do you compare?</p>
 <p>Options:</p>
 <ul>
-<li>A. The modulus or public key hashes of the certificate and the key</li>
-<li>B. The serial number of the certificate and the CRL Distribution Point</li>
-<li>C. The names in the SAN and the Common Name in the Subject</li>
-<li>D. The EKU of the certificate and the Key Usage of the issuer</li>
+<li>A. The serial number of the certificate and the CRL Distribution Point</li>
+<li>B. The EKU of the certificate and the Key Usage of the issuer</li>
+<li>C. The modulus or public key hashes of the certificate and the key</li>
+<li>D. The names in the SAN and the Common Name in the Subject</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The modulus or public key hashes of the certificate and the key</p>
+<p class="answer"><b>Answer:</b> C. The modulus or public key hashes of the certificate and the key</p>
 <p class="answer"><b>Why:</b> A key mismatch means the certificate was installed with the wrong private key. The lesson's check is to compare the modulus or public key hash of the certificate with that of the key. Comparing the SAN with the Common Name is about names. The EKU and Key Usage are about purpose. The serial number and the CRL Distribution Point are about revocation. None of those shows which key belongs to the certificate.</p>
 <p class="answer">Explained in <a href="lesson-04.html#common-mistakes">CS 4 · X.509 anatomy</a>.</p>
 </article>
@@ -502,12 +503,12 @@
 <p><b>Question:</b> A certificate's SAN lists www.example.com, example.com and *.api.example.com. A user reports name errors on several hosts. Which of these hostnames does the certificate cover?</p>
 <p>Options:</p>
 <ul>
-<li>A. a.b.api.example.com</li>
-<li>B. mail.example.com</li>
-<li>C. shop.example.com</li>
-<li>D. shop.api.example.com</li>
+<li>A. shop.api.example.com</li>
+<li>B. shop.example.com</li>
+<li>C. mail.example.com</li>
+<li>D. a.b.api.example.com</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. shop.api.example.com</p>
+<p class="answer"><b>Answer:</b> A. shop.api.example.com</p>
 <p class="answer"><b>Why:</b> A wildcard covers exactly one label, so *.api.example.com matches shop.api.example.com. It does not match a.b.api.example.com, which has two labels in front of api.example.com. mail.example.com and shop.example.com are not in the SAN at all, because the wildcard is under api.example.com, not under example.com.</p>
 <p class="answer">Explained in <a href="lesson-04.html#interactive-certificate">CS 4 · X.509 anatomy</a>.</p>
 </article>
@@ -551,12 +552,12 @@
 <p><b>Question:</b> TLS 1.3: the server has sent ServerHello and its key share. Which of these does the server send next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Certificate (leaf + intermediates)</li>
-<li>B. CRL download</li>
-<li>C. ChangeCipherSpec + ServerKeyExchange</li>
-<li>D. Client Certificate</li>
+<li>A. CRL download</li>
+<li>B. Certificate (leaf + intermediates)</li>
+<li>C. Client Certificate</li>
+<li>D. ChangeCipherSpec + ServerKeyExchange</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Certificate (leaf + intermediates)</p>
+<p class="answer"><b>Answer:</b> B. Certificate (leaf + intermediates)</p>
 <p class="answer"><b>Why:</b> Of the four, only the Certificate (leaf plus intermediates) comes next: it follows ServerHello in the same flight and is already encrypted. Strictly, a small EncryptedExtensions message is sent between the two; the lesson and this question leave it out. ServerKeyExchange is a TLS 1.2 message and is not used in 1.3. A client certificate appears only in mTLS, after a CertificateRequest. The client does not download a CRL as the next handshake message.</p>
 <p class="answer">Explained in <a href="lesson-05.html#animated-handshake">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -571,12 +572,12 @@
 <p><b>Question:</b> TLS 1.3: the server has sent its certificate chain. What proves it actually holds the private key?</p>
 <p>Options:</p>
 <ul>
-<li>A. CertificateVerify + Finished</li>
-<li>B. The client downloads the CRL</li>
-<li>C. The CA sends a confirmation to the client</li>
-<li>D. The client checks the certificate's serial number</li>
+<li>A. The client downloads the CRL</li>
+<li>B. The client checks the certificate's serial number</li>
+<li>C. CertificateVerify + Finished</li>
+<li>D. The CA sends a confirmation to the client</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. CertificateVerify + Finished</p>
+<p class="answer"><b>Answer:</b> C. CertificateVerify + Finished</p>
 <p class="answer"><b>Why:</b> CertificateVerify is a signature over the handshake transcript made with the certificate's private key, which proves the server holds that key. Finished then authenticates the whole handshake. Checking the serial number, downloading a CRL or waiting for a message from the CA does not prove possession of the private key.</p>
 <p class="answer">Explained in <a href="lesson-05.html#animated-handshake">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -591,8 +592,8 @@
 <p>Options:</p>
 <ul>
 <li>A. OCSP request</li>
-<li>B. Session ticket</li>
-<li>C. Client Finished</li>
+<li>B. Client Finished</li>
+<li>C. Session ticket</li>
 <li>D. CertificateRequest</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. CertificateRequest</p>
@@ -614,8 +615,8 @@
 <p>Options:</p>
 <ul>
 <li>A. Sends a second CertificateRequest</li>
-<li>B. Asks the CA to sign the client's key</li>
-<li>C. Skips checks because the client already validated the server</li>
+<li>B. Skips checks because the client already validated the server</li>
+<li>C. Asks the CA to sign the client's key</li>
 <li>D. Server validates client cert</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. Server validates client cert</p>
@@ -636,8 +637,8 @@
 <ul>
 <li>A. openssl s_client -connect host:443 -servername host -showcerts</li>
 <li>B. openssl genrsa 2048</li>
-<li>C. certutil -dspublish</li>
-<li>D. ssh-keygen -l -f host</li>
+<li>C. ssh-keygen -l -f host</li>
+<li>D. certutil -dspublish</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. openssl s_client -connect host:443 -servername host -showcerts</p>
 <p class="answer"><b>Why:</b> openssl s_client opens a TLS connection to the server. -servername sets the SNI name the server should use, and -showcerts prints every certificate the server sends. genrsa only creates a key, certutil -dspublish is an ADCS publishing command, and ssh-keygen does not speak TLS.</p>
@@ -649,11 +650,11 @@
 <p>Options:</p>
 <ul>
 <li>A. CBC cipher suites are still allowed</li>
-<li>B. It needs two round trips before application data</li>
+<li>B. The server certificate is sent encrypted</li>
 <li>C. RSA key transport is still allowed</li>
-<li>D. The server certificate is sent encrypted</li>
+<li>D. It needs two round trips before application data</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. The server certificate is sent encrypted</p>
+<p class="answer"><b>Answer:</b> B. The server certificate is sent encrypted</p>
 <p class="answer"><b>Why:</b> TLS 1.3 finishes in one round trip, allows only AEAD ciphers, so CBC suites are gone, removes RSA key transport and static Diffie-Hellman so forward secrecy is mandatory, and encrypts the server certificate. The other choices describe TLS 1.2, not 1.3.</p>
 <p class="answer">Explained in <a href="lesson-05.html#tls-1-2-vs-tls-1-3">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -670,11 +671,11 @@
 <p>Options:</p>
 <ul>
 <li>A. openssl s_client -connect host:443 -servername host -showcerts</li>
-<li>B. curl --cert client.pem --key client.key --cacert ca.pem https://api.example</li>
-<li>C. openssl s_client -connect host:443 -groups X25519MLKEM768</li>
+<li>B. openssl s_client -connect host:443 -groups X25519MLKEM768</li>
+<li>C. curl --cert client.pem --key client.key --cacert ca.pem https://api.example</li>
 <li>D. The Security tab in Chrome DevTools, opened on the API address</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. curl --cert client.pem --key client.key --cacert ca.pem https://api.example</p>
+<p class="answer"><b>Answer:</b> C. curl --cert client.pem --key client.key --cacert ca.pem https://api.example</p>
 <p class="answer"><b>Why:</b> The curl command with --cert and --key presents a client certificate, so it is the lesson's test for mTLS. openssl s_client with -showcerts answers a different question: which chain the server sends. The -groups X25519MLKEM768 option and the Chrome DevTools Security tab are about the key exchange, not about client certificates.</p>
 <p class="answer">Explained in <a href="lesson-05.html#troubleshooting-toolbox">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -683,12 +684,12 @@
 <p><b>Question:</b> After a service moves from TLS 1.2 to TLS 1.3, a monitoring middlebox that passively reads server certificates stops working. What is the most likely cause?</p>
 <p>Options:</p>
 <ul>
-<li>A. TLS 1.3 needs two round trips, so the middlebox gives up too early</li>
-<li>B. TLS 1.3 drops the server certificate from the handshake completely</li>
-<li>C. TLS 1.3 encrypts the server certificate, so a box on the path cannot read it</li>
-<li>D. TLS 1.3 sends the server certificate only after application data starts</li>
+<li>A. TLS 1.3 encrypts the server certificate, so a box on the path cannot read it</li>
+<li>B. TLS 1.3 sends the server certificate only after application data starts</li>
+<li>C. TLS 1.3 drops the server certificate from the handshake completely</li>
+<li>D. TLS 1.3 needs two round trips, so the middlebox gives up too early</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. TLS 1.3 encrypts the server certificate, so a box on the path cannot read it</p>
+<p class="answer"><b>Answer:</b> A. TLS 1.3 encrypts the server certificate, so a box on the path cannot read it</p>
 <p class="answer"><b>Why:</b> In TLS 1.2 the server certificate is sent in the clear, so anyone on the path can read it. In TLS 1.3 it is encrypted, and the lesson warns that middleboxes that rely on reading the certificate break with TLS 1.3. The server still sends its certificate during the handshake, and TLS 1.3 needs one round trip, not two.</p>
 <p class="answer">Explained in <a href="lesson-05.html#tls-1-2-vs-tls-1-3">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -727,12 +728,12 @@
 <p><b>Question:</b> DNS domain control validation: the requester has published the TXT record and asked the CA to check. What does the CA do next?</p>
 <p>Options:</p>
 <ul>
-<li>A. CA queries DNS from multiple perspectives</li>
+<li>A. CA issues at once without checking</li>
 <li>B. CA emails the WHOIS contact</li>
 <li>C. CA asks the browser to confirm</li>
-<li>D. CA issues at once without checking</li>
+<li>D. CA queries DNS from multiple perspectives</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. CA queries DNS from multiple perspectives</p>
+<p class="answer"><b>Answer:</b> D. CA queries DNS from multiple perspectives</p>
 <p class="answer"><b>Why:</b> The CA queries DNS from several networks (multi-perspective issuance corroboration, or MPIC) before it accepts the validation. It does not issue immediately without checking, and since mid-2025 it must not use a WHOIS email contact for this.</p>
 <p class="answer">Explained in <a href="lesson-06.html#domain-control-validation-animated">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -748,12 +749,12 @@
 <p><b>Question:</b> From 15 March 2029, for how long may a CA reuse a completed domain control validation?</p>
 <p>Options:</p>
 <ul>
-<li>A. 47 days</li>
-<li>B. 200 days</li>
-<li>C. 398 days</li>
-<li>D. 10 days</li>
+<li>A. 398 days</li>
+<li>B. 10 days</li>
+<li>C. 47 days</li>
+<li>D. 200 days</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. 10 days</p>
+<p class="answer"><b>Answer:</b> B. 10 days</p>
 <p class="answer"><b>Why:</b> SC-081v3 also shrinks how long a CA may reuse a completed domain control validation: 200 days from 2026, 100 days from 2027, and 10 days from 15 March 2029. 47 days is the certificate lifetime cap in 2029, not the DCV reuse window. 398 days is the older organization-data reuse period, not DCV.</p>
 <p class="answer">Explained in <a href="lesson-06.html#domain-control-validation-animated">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -762,12 +763,12 @@
 <p><b>Question:</b> What does a DNS CAA record do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Stores the TLS private key</li>
-<li>B. Points browsers to CT logs</li>
-<li>C. Lists which CAs may issue certificates for the domain</li>
-<li>D. Publishes the domain's revocation list</li>
+<li>A. Publishes the domain's revocation list</li>
+<li>B. Stores the TLS private key</li>
+<li>C. Points browsers to CT logs</li>
+<li>D. Lists which CAs may issue certificates for the domain</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Lists which CAs may issue certificates for the domain</p>
+<p class="answer"><b>Answer:</b> D. Lists which CAs may issue certificates for the domain</p>
 <p class="answer"><b>Why:</b> A CAA record lists which CAs may issue certificates for the domain. Every public CA must check it before issuing. If you use two CAs, list both, or the second one will refuse. CAA does not store the private key, point browsers at CT logs or publish a revocation list.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -783,12 +784,12 @@
 <p><b>Question:</b> www.example.com has no CAA record of its own, but example.com has one. Which record does a public CA use for a certificate request for www.example.com?</p>
 <p>Options:</p>
 <ul>
-<li>A. The record at example.com</li>
-<li>B. None, so any public CA may issue</li>
-<li>C. The record at the top-level name, com</li>
-<li>D. The CA's own list of allowed domains</li>
+<li>A. The CA's own list of allowed domains</li>
+<li>B. The record at example.com</li>
+<li>C. None, so any public CA may issue</li>
+<li>D. The record at the top-level name, com</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The record at example.com</p>
+<p class="answer"><b>Answer:</b> B. The record at example.com</p>
 <p class="answer"><b>Why:</b> The CA starts at the exact name on the request and climbs one label at a time until it finds a CAA record set, then uses that one. Only when no record exists anywhere on the way up may any public CA issue. It stops at the first record set it finds, so it never reaches com, and it does not use a list of its own.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -797,12 +798,12 @@
 <p><b>Question:</b> example.com publishes two CAA lines: issue &quot;ca-a.example&quot; and issuewild &quot;ca-b.example&quot;. Which CA may issue *.example.com?</p>
 <p>Options:</p>
 <ul>
-<li>A. Only CA A</li>
-<li>B. Only CA B</li>
-<li>C. Both CA A and CA B</li>
-<li>D. Neither CA</li>
+<li>A. Both CA A and CA B</li>
+<li>B. Only CA A</li>
+<li>C. Neither CA</li>
+<li>D. Only CA B</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Only CA B</p>
+<p class="answer"><b>Answer:</b> D. Only CA B</p>
 <p class="answer"><b>Why:</b> For a wildcard request, an issuewild line replaces every issue line in the same record set, so only CA B may issue the wildcard. CA A may still issue ordinary single names under that record. The two lines are not added together for wildcards.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -832,12 +833,12 @@
 <p><b>Question:</b> What does the value of a persistent TXT validation record contain?</p>
 <p>Options:</p>
 <ul>
-<li>A. A random token the CA created for this one check</li>
-<li>B. The serial number of the certificate being renewed</li>
-<li>C. A hash of the certificate signing request</li>
-<li>D. The CA's name and your account with that CA</li>
+<li>A. The CA's name and your account with that CA</li>
+<li>B. A random token the CA created for this one check</li>
+<li>C. The serial number of the certificate being renewed</li>
+<li>D. A hash of the certificate signing request</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. The CA's name and your account with that CA</p>
+<p class="answer"><b>Answer:</b> A. The CA's name and your account with that CA</p>
 <p class="answer"><b>Why:</b> The persistent record names the CA and, through accounturi, your account with that CA. It has no random token, which is why it can stay in place. A token belongs to the ordinary DNS TXT method, and the record has nothing to do with a serial number or the CSR.</p>
 <p class="answer">Explained in <a href="lesson-06.html#domain-control-validation-animated">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -854,8 +855,8 @@
 <p>Options:</p>
 <ul>
 <li>A. The account at the CA that the record names</li>
-<li>B. The web server that serves the site</li>
-<li>C. The mailbox for admin@ the domain</li>
+<li>B. The mailbox for admin@ the domain</li>
+<li>C. The web server that serves the site</li>
 <li>D. The certificate's public key</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. The account at the CA that the record names</p>
@@ -874,12 +875,12 @@
 <p><b>Question:</b> What does the CAA line 'CAA 0 issue &quot;;&quot;' mean for the name it is published on?</p>
 <p>Options:</p>
 <ul>
-<li>A. Any public CA may issue</li>
-<li>B. Only wildcard certificates may be issued</li>
-<li>C. No CA may issue</li>
-<li>D. Reports go to the domain owner</li>
+<li>A. Reports go to the domain owner</li>
+<li>B. No CA may issue</li>
+<li>C. Any public CA may issue</li>
+<li>D. Only wildcard certificates may be issued</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. No CA may issue</p>
+<p class="answer"><b>Answer:</b> B. No CA may issue</p>
 <p class="answer"><b>Why:</b> An issue tag with an empty value lists no CA at all, so no CA may issue for the name. Having no CAA record is the case where any public CA may issue. Wildcards are governed by issuewild, and reports by iodef.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -888,12 +889,12 @@
 <p><b>Question:</b> When is a CAA record checked?</p>
 <p>Options:</p>
 <ul>
-<li>A. By the browser on every visit to the site</li>
-<li>B. By the CA before it issues a certificate</li>
-<li>C. By the web server each time it starts</li>
-<li>D. By the DNS registrar once a year</li>
+<li>A. By the DNS registrar once a year</li>
+<li>B. By the browser on every visit to the site</li>
+<li>C. By the CA before it issues a certificate</li>
+<li>D. By the web server each time it starts</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. By the CA before it issues a certificate</p>
+<p class="answer"><b>Answer:</b> C. By the CA before it issues a certificate</p>
 <p class="answer"><b>Why:</b> CAA is a rule for publicly trusted CAs at issuance. Browsers never read it, and it does nothing to certificates that already exist. Web servers and registrars play no part in the check.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -963,12 +964,12 @@
 <p><b>Question:</b> What is a practical reason to keep two public CAs ready?</p>
 <p>Options:</p>
 <ul>
-<li>A. If one CA is distrusted by a browser or has an outage, you can switch quickly</li>
-<li>B. It doubles encryption strength</li>
-<li>C. CT logs only accept one CA per domain</li>
+<li>A. It doubles encryption strength</li>
+<li>B. CT logs only accept one CA per domain</li>
+<li>C. If one CA is distrusted by a browser or has an outage, you can switch quickly</li>
 <li>D. Browsers require two certificates per site</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. If one CA is distrusted by a browser or has an outage, you can switch quickly</p>
+<p class="answer"><b>Answer:</b> C. If one CA is distrusted by a browser or has an outage, you can switch quickly</p>
 <p class="answer"><b>Why:</b> If a CA is distrusted by a browser or has a serious outage, you may have to replace certificates quickly. A second public CA, listed in your CAA record, is the usual mitigation. Two CAs do not double encryption, and browsers do not require two certificates per site.</p>
 <p class="answer">Explained in <a href="lesson-07.html#how-public-trust-is-governed">CS 7 · Public CAs</a>.</p>
 </article>
@@ -1031,12 +1032,12 @@
 <p><b>Question:</b> A team wants the DigiCert platform that discovers certificates with sensors, keeps the inventory, automates through agents and ACME, and can also manage certificates from other CAs. Which one is it?</p>
 <p>Options:</p>
 <ul>
-<li>A. CertCentral</li>
-<li>B. Trust Lifecycle Manager</li>
+<li>A. Trust Lifecycle Manager</li>
+<li>B. Sectigo Certificate Manager</li>
 <li>C. DigiCert ONE</li>
-<li>D. Sectigo Certificate Manager</li>
+<li>D. CertCentral</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Trust Lifecycle Manager</p>
+<p class="answer"><b>Answer:</b> A. Trust Lifecycle Manager</p>
 <p class="answer"><b>Why:</b> Trust Lifecycle Manager (TLM) is DigiCert's CLM platform: discovery with sensors, inventory, profiles and automation, and it can manage certificates from other CAs too. CertCentral is for ordering, validation, renewals and reissues of DigiCert certificates. DigiCert ONE is the umbrella platform that hosts TLM, not the CLM tool itself. Sectigo Certificate Manager does a similar job, but it is Sectigo's platform.</p>
 <p class="answer">Explained in <a href="lesson-07.html#digicert">CS 7 · Public CAs</a>.</p>
 </article>
@@ -1045,12 +1046,12 @@
 <p><b>Question:</b> A team plans to move its public TLS certificates from DigiCert to Sectigo and asks what will really differ day to day. What is the best answer?</p>
 <p>Options:</p>
 <ul>
-<li>A. The portals, API shapes, validation teams, contract terms and integrations</li>
-<li>B. The Baseline Requirements that the issued certificates have to follow</li>
-<li>C. Whether ACME with External Account Binding can be used for issuance</li>
-<li>D. Whether DV, OV and EV public TLS certificates can all be ordered</li>
+<li>A. Whether DV, OV and EV public TLS certificates can all be ordered</li>
+<li>B. Whether ACME with External Account Binding can be used for issuance</li>
+<li>C. The Baseline Requirements that the issued certificates have to follow</li>
+<li>D. The portals, API shapes, validation teams, contract terms and integrations</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The portals, API shapes, validation teams, contract terms and integrations</p>
+<p class="answer"><b>Answer:</b> D. The portals, API shapes, validation teams, contract terms and integrations</p>
 <p class="answer"><b>Why:</b> Both CAs are bound by the same CA/B Forum rules, so the certificates follow the same Baseline Requirements and look nearly identical apart from the issuer chain. Both offer DV, OV and EV public TLS, and both offer ACME with EAB, so those do not change. What differs is the portal, the API shapes, the validation teams, the contract terms and the integrations.</p>
 <p class="answer">Explained in <a href="lesson-07.html#neutral-side-by-side">CS 7 · Public CAs</a>.</p>
 </article>
@@ -1060,11 +1061,11 @@
 <p>Options:</p>
 <ul>
 <li>A. The certificates were not logged in Certificate Transparency logs</li>
-<li>B. The certificates are longer-lived than the CA/B Forum limit allows</li>
-<li>C. The private root was not installed in that client's trust store</li>
+<li>B. The private root was not installed in that client's trust store</li>
+<li>C. The certificates are longer-lived than the CA/B Forum limit allows</li>
 <li>D. The browser root programs have not yet added the managed root</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. The private root was not installed in that client's trust store</p>
+<p class="answer"><b>Answer:</b> B. The private root was not installed in that client's trust store</p>
 <p class="answer"><b>Why:</b> Managed PKI is a private CA hierarchy that the vendor hosts. Its certificates chain to your private root, so you have to distribute that root to your own trust stores, just as with ADCS or X9. Private CAs are outside the browser CT regime, and a managed or private CA follows your rules and can use any lifetime, so CT and CA/B limits are not the problem. Root programs decide on public CAs; a private root is trusted only where you install it.</p>
 <p class="answer">Explained in <a href="lesson-07.html#managed-pki-mpki">CS 7 · Public CAs</a>.</p>
 </article>
@@ -1073,12 +1074,12 @@
 <p><b>Question:</b> Cloudflare offers to provide the certificate for a website it sits in front of. Who signs the certificate that visitors see?</p>
 <p>Options:</p>
 <ul>
-<li>A. A public CA that Cloudflare partners with</li>
-<li>B. Cloudflare, with its own public root</li>
+<li>A. Cloudflare, with its own public root</li>
+<li>B. A public CA that Cloudflare partners with</li>
 <li>C. The website owner's internal CA</li>
 <li>D. Cloudflare's Origin CA</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. A public CA that Cloudflare partners with</p>
+<p class="answer"><b>Answer:</b> B. A public CA that Cloudflare partners with</p>
 <p class="answer"><b>Why:</b> Cloudflare is a platform, not a public CA. For publicly trusted certificates it partners with public CAs (Let's Encrypt, Google Trust Services and SSL.com), so your CAA records must allow the CA it uses. Its Origin CA is a different thing: those certificates protect only the link between Cloudflare and your server. An internal CA is not involved: visitors' browsers do not trust it. If you upload your own certificate, it comes from your public CA.</p>
 <p class="answer">Explained in <a href="lesson-07.html#platforms-that-get-certificates-for-you-cloudflare">CS 7 · Public CAs</a>.</p>
 </article>
@@ -1091,10 +1092,10 @@
 <p><b>Question:</b> ADCS autoenrollment: Group Policy turned autoenrollment on. What does the client do next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Email the CA administrator</li>
-<li>B. Download the root CRL only</li>
+<li>A. Copy a .pfx from a file share</li>
+<li>B. Email the CA administrator</li>
 <li>C. Read templates from AD</li>
-<li>D. Copy a .pfx from a file share</li>
+<li>D. Download the root CRL only</li>
 </ul>
 <p class="answer"><b>Answer:</b> C. Read templates from AD</p>
 <p class="answer"><b>Why:</b> The client reads the certificate templates published in Active Directory and uses the ones it has Enroll and Autoenroll rights on. It does not copy a .pfx from a file share or email the CA administrator.</p>
@@ -1113,9 +1114,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Check template + permissions</li>
-<li>B. Send the private key back to the client</li>
-<li>C. Issue whatever the request asks for</li>
-<li>D. Ask a public CA to countersign</li>
+<li>B. Ask a public CA to countersign</li>
+<li>C. Send the private key back to the client</li>
+<li>D. Issue whatever the request asks for</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Check template + permissions</p>
 <p class="answer"><b>Why:</b> The CA enforces the template and its permissions, and usually builds the subject from Active Directory, before it issues. It does not issue whatever the request asks for, and it must never send the private key back — the client generated that key locally.</p>
@@ -1126,12 +1127,12 @@
 <p><b>Question:</b> A certificate template allows client authentication, so its certificates can be used to log on. Which other setting makes it open to the ESC1 attack?</p>
 <p>Options:</p>
 <ul>
-<li>A. The template uses 4096-bit RSA keys for every certificate</li>
-<li>B. The template requires approval by a CA manager before issue</li>
-<li>C. Low-privileged users can enroll and supply the subject name</li>
-<li>D. The template gives certificates a one-year validity period</li>
+<li>A. The template gives certificates a one-year validity period</li>
+<li>B. Low-privileged users can enroll and supply the subject name</li>
+<li>C. The template uses 4096-bit RSA keys for every certificate</li>
+<li>D. The template requires approval by a CA manager before issue</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Low-privileged users can enroll and supply the subject name</p>
+<p class="answer"><b>Answer:</b> B. Low-privileged users can enroll and supply the subject name</p>
 <p class="answer"><b>Why:</b> ESC1 works when a low-privileged user can enroll on a client-authentication template and supply any subject or SAN, including an administrator's name. The CA then issues a certificate the attacker can use to log on as that admin (PKINIT). Requiring manager approval, building the subject from Active Directory, or tightening Enroll rights are fixes, not the vulnerability. Key size and a one-year lifetime are not what makes ESC1 possible.</p>
 <p class="answer">Explained in <a href="lesson-08.html#certificate-templates">CS 8 · Microsoft ADCS</a>.</p>
 </article>
@@ -1165,12 +1166,12 @@
 <p><b>Question:</b> What does NDES (Network Device Enrollment Service) do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Publishes issued certificates to CT logs</li>
-<li>B. Takes over from the root CA while it is offline</li>
-<li>C. Speaks SCEP to devices and passes their requests to the CA</li>
-<li>D. Signs SSH host keys for network devices</li>
+<li>A. Speaks SCEP to devices and passes their requests to the CA</li>
+<li>B. Publishes issued certificates to CT logs</li>
+<li>C. Signs SSH host keys for network devices</li>
+<li>D. Takes over from the root CA while it is offline</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Speaks SCEP to devices and passes their requests to the CA</p>
+<p class="answer"><b>Answer:</b> A. Speaks SCEP to devices and passes their requests to the CA</p>
 <p class="answer"><b>Why:</b> NDES is a SCEP front end: network devices and MDM-managed devices send a SCEP request to NDES, which forwards it to the issuing CA. It does not replace the root CA, publish Certificate Transparency logs, or sign SSH host keys.</p>
 <p class="answer">Explained in <a href="lesson-08.html#enrollment-flows">CS 8 · Microsoft ADCS</a>.</p>
 </article>
@@ -1180,11 +1181,11 @@
 <p>Options:</p>
 <ul>
 <li>A. The offline root CA's CRL expired and was not republished</li>
-<li>B. The older certificates lack a strong mapping such as the SID extension</li>
+<li>B. The NDES server stopped forwarding SCEP requests to the CA</li>
 <li>C. Autoenrollment was switched off in the domain's Group Policy</li>
-<li>D. The NDES server stopped forwarding SCEP requests to the CA</li>
+<li>D. The older certificates lack a strong mapping such as the SID extension</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. The older certificates lack a strong mapping such as the SID extension</p>
+<p class="answer"><b>Answer:</b> D. The older certificates lack a strong mapping such as the SID extension</p>
 <p class="answer"><b>Why:</b> The September 2025 updates removed compatibility mode, so domain controllers now require a strong certificate mapping: the SID extension or an explicit mapping. Older logon certificates without it fail, while new ones that carry it work. An expired CRL would break validation across the company, not only for older certificates. Autoenrollment and NDES are ways to get certificates; they do not decide whether a domain controller accepts one at logon.</p>
 <p class="answer">Explained in <a href="lesson-08.html#certificate-templates">CS 8 · Microsoft ADCS</a>.</p>
 </article>
@@ -1227,12 +1228,12 @@
 <p><b>Question:</b> What does a hardware security module (HSM) do with a private key?</p>
 <p>Options:</p>
 <ul>
-<li>A. It generates and uses the key inside tamper-resistant hardware and never exports it in readable form</li>
-<li>B. It stores the key encrypted in a database so applications can fetch it when they need to sign</li>
-<li>C. It splits the key across several application servers so no one server holds all of it</li>
-<li>D. It hands the key to the application over TLS for each signing request and then deletes it</li>
+<li>A. It stores the key encrypted in a database so applications can fetch it when they need to sign</li>
+<li>B. It generates and uses the key inside tamper-resistant hardware and never exports it in readable form</li>
+<li>C. It hands the key to the application over TLS for each signing request and then deletes it</li>
+<li>D. It splits the key across several application servers so no one server holds all of it</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. It generates and uses the key inside tamper-resistant hardware and never exports it in readable form</p>
+<p class="answer"><b>Answer:</b> B. It generates and uses the key inside tamper-resistant hardware and never exports it in readable form</p>
 <p class="answer"><b>Why:</b> An HSM creates the key inside the device and performs signing and decryption there, so only results leave. Storing the key encrypted in a database is the tempting answer, but the application would have to fetch and decrypt it, which puts the key in the server's memory where an attacker can copy it. Splitting the key across servers or sending it over TLS both still expose key material outside the hardware.</p>
 <p class="answer">Explained in <a href="lesson-09.html#what-an-hsm-is-and-how-it-differs-from-a-tpm-or-smart-card">CS 9 · HSMs</a>.</p>
 </article>
@@ -1308,8 +1309,8 @@
 <ul>
 <li>A. Generate the CA key pair inside the HSM</li>
 <li>B. Copy the private key to the administrator's laptop for safekeeping</li>
-<li>C. Sign the CA certificate with a software key from the laptop</li>
-<li>D. Seal everything in bags and sign the log</li>
+<li>C. Seal everything in bags and sign the log</li>
+<li>D. Sign the CA certificate with a software key from the laptop</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Generate the CA key pair inside the HSM</p>
 <p class="answer"><b>Why:</b> With the HSM unlocked by its quorum, the next scripted step is generating the CA key pair inside it, so the private key never exists anywhere else. Copying the key to a laptop would defeat the point of the ceremony. Signing with a software key would not use the new key at all. Sealing and signing the log is the last step, after the certificate is signed and the backups are made.</p>
@@ -1320,12 +1321,12 @@
 <p><b>Question:</b> At which FIPS 140-3 level must a module first detect physical tampering and respond by zeroizing its keys?</p>
 <p>Options:</p>
 <ul>
-<li>A. Level 1</li>
-<li>B. Level 2</li>
-<li>C. Level 3</li>
-<li>D. Level 4</li>
+<li>A. Level 3</li>
+<li>B. Level 4</li>
+<li>C. Level 2</li>
+<li>D. Level 1</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Level 3</p>
+<p class="answer"><b>Answer:</b> A. Level 3</p>
 <p class="answer"><b>Why:</b> Level 3 is where tamper detection and response appear, with zeroization of unprotected key material when the covers or doors are attacked, which is why it is the usual bar for CA keys. Level 2 is the tempting answer because it also involves tampering, but it only requires tamper evidence such as seals, which show an attack afterwards without wiping anything. Level 4 keeps that and adds a full detection envelope and environmental protection, but it is not where the response first appears. Level 1 has no physical-security requirement beyond production-grade parts.</p>
 <p class="answer">Explained in <a href="lesson-09.html#fips-140-3-common-criteria-and-the-ca-b-forum-rules">CS 9 · HSMs</a>.</p>
 </article>
@@ -1341,12 +1342,12 @@
 <p><b>Question:</b> In a PKCS#11 session, what does C_FindObjects give the application for a private key stored in the HSM?</p>
 <p>Options:</p>
 <ul>
-<li>A. A handle that refers to the key inside the HSM</li>
-<li>B. The key bytes, encrypted under the session PIN</li>
-<li>C. A file containing a copy of the key</li>
-<li>D. Only the matching public key, because the private key cannot be referenced</li>
+<li>A. The key bytes, encrypted under the session PIN</li>
+<li>B. A file containing a copy of the key</li>
+<li>C. Only the matching public key, because the private key cannot be referenced</li>
+<li>D. A handle that refers to the key inside the HSM</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. A handle that refers to the key inside the HSM</p>
+<p class="answer"><b>Answer:</b> D. A handle that refers to the key inside the HSM</p>
 <p class="answer"><b>Why:</b> The application receives a handle, a reference it passes back to the HSM in C_SignInit and C_Sign, and the key itself never leaves. Key bytes encrypted under the PIN is the tempting answer because the PIN is used at login, but the PIN authenticates the user and does not wrap keys for export. A file copy would defeat the HSM's purpose. The private key can be referenced by handle even though it cannot be read.</p>
 <p class="answer">Explained in <a href="lesson-09.html#how-applications-use-an-hsm">CS 9 · HSMs</a>.</p>
 </article>
@@ -1368,12 +1369,12 @@
 <p><b>Question:</b> An HSM vendor says its new firmware supports ML-DSA. Before relying on it for a CA that needs FIPS 140-3 validation, what should you check first?</p>
 <p>Options:</p>
 <ul>
-<li>A. That the exact firmware version and mode appear on a CMVP certificate that lists ML-DSA</li>
-<li>B. That the HSM offers PKCS#11 3.2 mechanisms for ML-DSA</li>
-<li>C. That ML-DSA signatures are larger than RSA signatures</li>
-<li>D. That the quorum is set to at least three cards</li>
+<li>A. That the quorum is set to at least three cards</li>
+<li>B. That ML-DSA signatures are larger than RSA signatures</li>
+<li>C. That the exact firmware version and mode appear on a CMVP certificate that lists ML-DSA</li>
+<li>D. That the HSM offers PKCS#11 3.2 mechanisms for ML-DSA</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. That the exact firmware version and mode appear on a CMVP certificate that lists ML-DSA</p>
+<p class="answer"><b>Answer:</b> C. That the exact firmware version and mode appear on a CMVP certificate that lists ML-DSA</p>
 <p class="answer"><b>Why:</b> FIPS 140-3 validation attaches to an exact hardware and firmware version and operating mode, so the question is whether that combination is on a certificate that lists ML-DSA. PKCS#11 3.2 support is the tempting answer and is worth asking about, because it gives standard mechanism IDs, but it says nothing about validation. Larger signatures are simply how ML-DSA works and are not a check on the product. Quorum size is a separate operational choice and has nothing to do with algorithm validation.</p>
 <p class="answer">Explained in <a href="lesson-09.html#hsms-and-post-quantum-readiness">CS 9 · HSMs</a>.</p>
 </article>
@@ -1382,12 +1383,12 @@
 <p><b>Question:</b> A team wants to keep a CA signing key in the cloud. Its CA software needs PKCS#11, and the team wants to control the users, the quorum and the trust domain itself. Which option fits best?</p>
 <p>Options:</p>
 <ul>
-<li>A. A cloud key management service</li>
-<li>B. An on-premises HSM in its own data centre</li>
-<li>C. A software key file kept in a cloud vault</li>
-<li>D. A dedicated cloud HSM</li>
+<li>A. A software key file kept in a cloud vault</li>
+<li>B. A dedicated cloud HSM</li>
+<li>C. An on-premises HSM in its own data centre</li>
+<li>D. A cloud key management service</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. A dedicated cloud HSM</p>
+<p class="answer"><b>Answer:</b> B. A dedicated cloud HSM</p>
 <p class="answer"><b>Why:</b> A dedicated cloud HSM is single-tenant: the provider runs the facility, but you administer the HSM and control users, quorum, keys and the trust domain. It is the option listed for applications that need PKCS#11, JCE or KSP and for CA or signing keys in the cloud. A cloud key management service is multi-tenant and gives you key policies and access, not the hardware; it is good for encrypting data in that cloud's own services. An on-premises HSM is not in the cloud, and a software key file is protected only by file permissions.</p>
 <p class="answer">Explained in <a href="lesson-09.html#backup-quorum-high-availability-and-the-cloud">CS 9 · HSMs</a>.</p>
 </article>
@@ -1420,12 +1421,12 @@
 <p><b>Question:</b> In Java's cryptography framework, what is a provider?</p>
 <p>Options:</p>
 <ul>
-<li>A. A package that implements cryptographic services, which the framework searches in order</li>
-<li>B. A certificate authority that Java trusts by default</li>
-<li>C. A command-line tool for managing keystores</li>
-<li>D. The company that supplies the JDK</li>
+<li>A. A command-line tool for managing keystores</li>
+<li>B. The company that supplies the JDK</li>
+<li>C. A package that implements cryptographic services, which the framework searches in order</li>
+<li>D. A certificate authority that Java trusts by default</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. A package that implements cryptographic services, which the framework searches in order</p>
+<p class="answer"><b>Answer:</b> C. A package that implements cryptographic services, which the framework searches in order</p>
 <p class="answer"><b>Why:</b> A provider (cryptographic service provider) implements services such as ciphers, signatures and keystores. When code calls Cipher.getInstance, the framework asks the installed providers in order and uses the first that supports the request. A CA is something else (a certificate issuer), keytool is the management tool, and the JDK vendor is not a provider in the JCA sense.</p>
 <p class="answer">Explained in <a href="lesson-10.html#how-the-framework-is-organised-animated">CS 10 · Java crypto</a>.</p>
 </article>
@@ -1471,12 +1472,12 @@
 <p><b>Question:</b> A Java service fails with 'PKIX path building failed' when calling an internal server whose certificate was issued by a private root CA, although a browser on the same machine trusts it. What is the most likely fix?</p>
 <p>Options:</p>
 <ul>
-<li>A. Add the private root (and any needed intermediate) to the truststore Java is using</li>
-<li>B. Disable certificate validation in the application</li>
-<li>C. Convert the server's keystore from JKS to PKCS12</li>
-<li>D. Reinstall the operating system's root certificates</li>
+<li>A. Reinstall the operating system's root certificates</li>
+<li>B. Convert the server's keystore from JKS to PKCS12</li>
+<li>C. Disable certificate validation in the application</li>
+<li>D. Add the private root (and any needed intermediate) to the truststore Java is using</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Add the private root (and any needed intermediate) to the truststore Java is using</p>
+<p class="answer"><b>Answer:</b> D. Add the private root (and any needed intermediate) to the truststore Java is using</p>
 <p class="answer"><b>Why:</b> Java uses its own truststore (cacerts, or the file set by javax.net.ssl.trustStore), separate from the operating system's. The browser trusts the root through the OS, so the Java truststore is missing it. Disabling validation removes the protection instead of fixing trust, converting the keystore format does not add a trusted root, and reinstalling OS roots does not touch Java's truststore.</p>
 <p class="answer">Explained in <a href="lesson-10.html#keystores-and-truststores-animated">CS 10 · Java crypto</a>.</p>
 </article>
@@ -1486,9 +1487,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Configure the SunPKCS11 provider (or the vendor's provider) so the standard Signature class uses the HSM's key</li>
-<li>B. Export the private key from the HSM into a PKCS12 file and load it with KeyStore</li>
+<li>B. Use MessageDigest instead of Signature</li>
 <li>C. Copy the HSM's public key into cacerts</li>
-<li>D. Use MessageDigest instead of Signature</li>
+<li>D. Export the private key from the HSM into a PKCS12 file and load it with KeyStore</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Configure the SunPKCS11 provider (or the vendor's provider) so the standard Signature class uses the HSM's key</p>
 <p class="answer"><b>Why:</b> SunPKCS11 bridges standard JCA/JCE calls to the vendor's PKCS#11 library, so Signature works as usual while the key stays in the device and the application only holds a handle. Exporting the key to a PKCS12 file defeats the purpose of the HSM (and HSM keys are normally not exportable), cacerts is for trusted roots rather than keys, and MessageDigest only hashes data.</p>
@@ -1506,12 +1507,12 @@
 <p><b>Question:</b> An application on an old Java 8 update (before 8u161), with Oracle's default settings, cannot use AES keys longer than 128 bits. On JDK 9 or later it works with no extra download. Why?</p>
 <p>Options:</p>
 <ul>
-<li>A. From JDK 9 the default keystore type is PKCS12 rather than JKS</li>
-<li>B. From JDK 9 the JCE is bundled into the JDK for the first time</li>
-<li>C. From JDK 9 the SunJCE provider is moved to the top of the list</li>
-<li>D. From JDK 9 the crypto.policy property defaults to unlimited</li>
+<li>A. From JDK 9 the SunJCE provider is moved to the top of the list</li>
+<li>B. From JDK 9 the crypto.policy property defaults to unlimited</li>
+<li>C. From JDK 9 the JCE is bundled into the JDK for the first time</li>
+<li>D. From JDK 9 the default keystore type is PKCS12 rather than JKS</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. From JDK 9 the crypto.policy property defaults to unlimited</p>
+<p class="answer"><b>Answer:</b> B. From JDK 9 the crypto.policy property defaults to unlimited</p>
 <p class="answer"><b>Why:</b> Before JDK 9 (and before update 8u161 of Java 8) Oracle's default policy was strong but limited, for example AES keys capped at 128 bits, unless a separate unlimited-strength policy bundle was installed. From JDK 9 the policy files ship with the JDK and crypto.policy defaults to unlimited. PKCS12 did become the default keystore type in JDK 9, but a keystore type does not set key strength. JCE was bundled much earlier, in JDK 1.4. Provider order decides who does the work, not how long a key may be.</p>
 <p class="answer">Explained in <a href="lesson-10.html#jca-and-jce-where-the-names-come-from">CS 10 · Java crypto</a>.</p>
 </article>
@@ -1544,12 +1545,12 @@
 <p><b>Question:</b> A Java server's certificate was renewed, and keytool shows the new chain in a keystore file. Clients still receive the old certificate. What is the most likely cause?</p>
 <p>Options:</p>
 <ul>
-<li>A. The application was not reloaded, or a different keystore file was updated</li>
+<li>A. The keystore was converted from JKS to PKCS12 with the wrong type set</li>
 <li>B. The private root is missing from the truststore that the clients use</li>
 <li>C. The server sends the leaf certificate without the intermediate</li>
-<li>D. The keystore was converted from JKS to PKCS12 with the wrong type set</li>
+<li>D. The application was not reloaded, or a different keystore file was updated</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The application was not reloaded, or a different keystore file was updated</p>
+<p class="answer"><b>Answer:</b> D. The application was not reloaded, or a different keystore file was updated</p>
 <p class="answer"><b>Why:</b> Many Java servers read the keystore only at start-up, so a new chain is not served until the application reloads; the other usual cause is that the update went into a file the application does not read. A missing root shows up as 'PKIX path building failed', not as an old certificate. A missing intermediate makes Java clients fail while browsers may work. A wrong type or password means the keystore will not open at all.</p>
 <p class="answer">Explained in <a href="lesson-10.html#renewing-a-certificate-in-a-java-keystore-animated">CS 10 · Java crypto</a>.</p>
 </article>
@@ -1586,12 +1587,12 @@
 <p><b>Question:</b> Under CA/B Forum ballot SC-081v3, what is the maximum lifetime of a public TLS certificate issued from 15 March 2029?</p>
 <p>Options:</p>
 <ul>
-<li>A. 47 days</li>
-<li>B. 200 days</li>
-<li>C. 100 days</li>
-<li>D. 398 days</li>
+<li>A. 398 days</li>
+<li>B. 100 days</li>
+<li>C. 47 days</li>
+<li>D. 200 days</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. 47 days</p>
+<p class="answer"><b>Answer:</b> C. 47 days</p>
 <p class="answer"><b>Why:</b> Under CA/B Forum ballot SC-081v3, the maximum lifetime depends on the issuance date: 200 days from 15 March 2026, 100 days from 15 March 2027, and 47 days from 15 March 2029. 398 days is the older cap; 200 and 100 apply only in the earlier windows, not in 2029.</p>
 <p class="answer">Explained in <a href="lesson-11.html#public-tls-lifetimes-are-shrinking-ca-b-forum-ballot-sc-081v3">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -1627,12 +1628,12 @@
 <p><b>Question:</b> When renewing, what should happen to the private key?</p>
 <p>Options:</p>
 <ul>
-<li>A. Email the key to the CA</li>
-<li>B. Generate a new key pair with the new certificate</li>
+<li>A. Generate a new key pair with the new certificate</li>
+<li>B. Export it into the CSR</li>
 <li>C. Reuse the same key forever</li>
-<li>D. Export it into the CSR</li>
+<li>D. Email the key to the CA</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Generate a new key pair with the new certificate</p>
+<p class="answer"><b>Answer:</b> A. Generate a new key pair with the new certificate</p>
 <p class="answer"><b>Why:</b> On renew, generate a new key pair with the new certificate, then deploy both before the old one expires. Do not reuse the same key forever, do not put the private key in the CSR, and never email the key to the CA — the private key should never leave the target or HSM.</p>
 <p class="answer">Explained in <a href="lesson-11.html#the-loop-click-any-stage">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -1641,12 +1642,12 @@
 <p><b>Question:</b> Which is the most common root cause of certificate expiry outages?</p>
 <p>Options:</p>
 <ul>
-<li>A. Certificates are revoked by browsers without notice</li>
-<li>B. TLS 1.3 shortens certificate lifetimes</li>
-<li>C. Nobody knew the certificate existed or who owned it</li>
-<li>D. The CA's root expires every month</li>
+<li>A. The CA's root expires every month</li>
+<li>B. Nobody knew the certificate existed or who owned it</li>
+<li>C. TLS 1.3 shortens certificate lifetimes</li>
+<li>D. Certificates are revoked by browsers without notice</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Nobody knew the certificate existed or who owned it</p>
+<p class="answer"><b>Answer:</b> B. Nobody knew the certificate existed or who owned it</p>
 <p class="answer"><b>Why:</b> Most expiry outages happen because nobody knew the certificate existed or who owned it — including forgotten intermediates and appliances. That is why Discover and Monitor come first. Public certificates are not revoked by browsers without notice, TLS 1.3 does not shorten lifetimes by itself, and roots do not expire every month.</p>
 <p class="answer">Explained in <a href="lesson-11.html#why-expiry-outages-happen">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -1685,12 +1686,12 @@
 <p><b>Question:</b> A certificate was renewed on the web servers in time, but the load balancer kept the old one and it expired there. Which inventory field, kept complete, is meant to prevent this?</p>
 <p>Options:</p>
 <ul>
-<li>A. Expiry date</li>
-<li>B. Issuer</li>
-<li>C. Locations installed</li>
-<li>D. Key algorithm and size</li>
+<li>A. Key algorithm and size</li>
+<li>B. Expiry date</li>
+<li>C. Issuer</li>
+<li>D. Locations installed</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Locations installed</p>
+<p class="answer"><b>Answer:</b> D. Locations installed</p>
 <p class="answer"><b>Why:</b> Locations installed lists every server, load balancer virtual server and keystore that needs the new certificate, so a renewal can reach all of them. This is the 'partial deploy' cause of outages: renewed on one node, missed on the load balancer or keystore. The expiry date was known here, since the renewal happened in time. Issuer tells you who to renew with, and key algorithm and size serve crypto policy.</p>
 <p class="answer">Explained in <a href="lesson-11.html#what-a-good-inventory-records">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -1699,12 +1700,12 @@
 <p><b>Question:</b> A team that issues internal certificates from its own ADCS CA asks whether SC-081v3 forces those certificates down to 47 days by 2029. What is the right answer?</p>
 <p>Options:</p>
 <ul>
-<li>A. No. The limits cover publicly trusted TLS only; private CAs set their own lifetimes</li>
+<li>A. No. ADCS is exempt only until the last 398-day certificates end in April 2027</li>
 <li>B. Yes. The ballot applies to every TLS certificate, whether public or private</li>
 <li>C. Yes, but for private CAs the first step is the 100-day limit in March 2027</li>
-<li>D. No. ADCS is exempt only until the last 398-day certificates end in April 2027</li>
+<li>D. No. The limits cover publicly trusted TLS only; private CAs set their own lifetimes</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. No. The limits cover publicly trusted TLS only; private CAs set their own lifetimes</p>
+<p class="answer"><b>Answer:</b> D. No. The limits cover publicly trusted TLS only; private CAs set their own lifetimes</p>
 <p class="answer"><b>Why:</b> The SC-081v3 limits apply to publicly trusted TLS certificates only. Private CAs such as ADCS, and separate PKIs like X9, set their own lifetimes, although it is still wise to shorten them where automation allows. The 100-day step in March 2027 is part of the public schedule. The April 2027 date is about 398-day public certificates issued before 15 March 2026 that can still be in service; it is not an exemption for ADCS.</p>
 <p class="answer">Explained in <a href="lesson-11.html#public-tls-lifetimes-are-shrinking-ca-b-forum-ballot-sc-081v3">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -1717,12 +1718,12 @@
 <p><b>Question:</b> OCSP: the client has the server's certificate. What happens next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Client asks the root CA to re-sign</li>
+<li>A. OCSP request: status of serial X?</li>
 <li>B. Server staples a response</li>
-<li>C. OCSP request: status of serial X?</li>
-<li>D. Client downloads the full CRL</li>
+<li>C. Client downloads the full CRL</li>
+<li>D. Client asks the root CA to re-sign</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. OCSP request: status of serial X?</p>
+<p class="answer"><b>Answer:</b> A. OCSP request: status of serial X?</p>
 <p class="answer"><b>Why:</b> The client sends an OCSP request for that certificate's serial number to the responder URL in the AIA extension. In this flow it does not download the full CRL, and the server is not stapling a response — that is a different revocation method.</p>
 <p class="answer">Explained in <a href="lesson-12.html#pick-a-method-and-watch-it">CS 12 · Revocation</a>.</p>
 </article>
@@ -1738,9 +1739,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Certificate + stapled OCSP response</li>
-<li>B. A new certificate from the CA</li>
-<li>C. The certificate only, so the client must contact the OCSP responder itself</li>
-<li>D. An empty CRL</li>
+<li>B. The certificate only, so the client must contact the OCSP responder itself</li>
+<li>C. An empty CRL</li>
+<li>D. A new certificate from the CA</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Certificate + stapled OCSP response</p>
 <p class="answer"><b>Why:</b> The server returns its certificate plus the cached, CA-signed OCSP response, so the client does not have to contact the CA. That is the point of stapling: better privacy and fewer failed checks than a live OCSP lookup. The CA does not issue a new certificate in this step.</p>
@@ -1758,12 +1759,12 @@
 <p><b>Question:</b> CRL: the client has downloaded the CRL file. What does it do next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Send the CRL back to the server</li>
-<li>B. Ask the OCSP responder to confirm</li>
-<li>C. Delete the certificate from its trust store</li>
-<li>D. Look up the serial in the list</li>
+<li>A. Ask the OCSP responder to confirm</li>
+<li>B. Delete the certificate from its trust store</li>
+<li>C. Look up the serial in the list</li>
+<li>D. Send the CRL back to the server</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. Look up the serial in the list</p>
+<p class="answer"><b>Answer:</b> C. Look up the serial in the list</p>
 <p class="answer"><b>Why:</b> The client looks up the certificate's serial number in the signed list. If the serial is listed, the certificate is revoked. The client does not send the CRL back to the server, ask OCSP to confirm the same fact, or delete the certificate from its trust store just because it downloaded a CRL.</p>
 <p class="answer">Explained in <a href="lesson-12.html#pick-a-method-and-watch-it">CS 12 · Revocation</a>.</p>
 </article>
@@ -1772,9 +1773,9 @@
 <p><b>Question:</b> Most browsers soft-fail when an OCSP lookup does not get an answer. What does that mean?</p>
 <p>Options:</p>
 <ul>
-<li>A. If the certificate is revoked, the connection continues</li>
-<li>B. The browser retries forever until it gets an answer</li>
-<li>C. The browser never checks revocation</li>
+<li>A. The browser never checks revocation</li>
+<li>B. If the certificate is revoked, the connection continues</li>
+<li>C. The browser retries forever until it gets an answer</li>
 <li>D. If the responder can't be reached, the connection continues</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. If the responder can't be reached, the connection continues</p>
@@ -1820,12 +1821,12 @@
 <p><b>Question:</b> A non-browser application accepted a site's old certificate. After the site renewed with Let's Encrypt, the application rejects the new certificate, although it is valid and not revoked. What is the most likely cause?</p>
 <p>Options:</p>
 <ul>
-<li>A. The application soft-fails, so it refuses when the responder is unreachable</li>
-<li>B. The CA no longer has to publish CRLs, so no revocation data exists</li>
-<li>C. The application hard-requires an OCSP URL, and the certificate has none</li>
-<li>D. The browser push lists have not yet been updated with the new serial</li>
+<li>A. The CA no longer has to publish CRLs, so no revocation data exists</li>
+<li>B. The application hard-requires an OCSP URL, and the certificate has none</li>
+<li>C. The browser push lists have not yet been updated with the new serial</li>
+<li>D. The application soft-fails, so it refuses when the responder is unreachable</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. The application hard-requires an OCSP URL, and the certificate has none</p>
+<p class="answer"><b>Answer:</b> B. The application hard-requires an OCSP URL, and the certificate has none</p>
 <p class="answer"><b>Why:</b> Let's Encrypt dropped OCSP URLs from its certificates and now publishes revocation only through CRLs. Non-browser software that hard-requires an OCSP URL can break with certificates that lack one. Soft-fail means the opposite of refusing: the client trusts the certificate when it cannot get an answer. CRLs are mandatory for public TLS CAs; it is OCSP that became optional. Push lists such as CRLSets and CRLite are what browsers use, and this is not a browser.</p>
 <p class="answer">Explained in <a href="lesson-12.html#where-the-public-web-is-heading">CS 12 · Revocation</a>.</p>
 </article>
@@ -1846,12 +1847,12 @@
 <p><b>Question:</b> ACME with the dns-01 challenge: the CA has returned the order's authorization and challenges. What does the client do next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Finalize with CSR right away</li>
+<li>A. Revoke the old certificate</li>
 <li>B. Download the certificate</li>
-<li>C. Revoke the old certificate</li>
-<li>D. Publish TXT at _acme-challenge.example.com</li>
+<li>C. Publish TXT at _acme-challenge.example.com</li>
+<li>D. Finalize with CSR right away</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. Publish TXT at _acme-challenge.example.com</p>
+<p class="answer"><b>Answer:</b> C. Publish TXT at _acme-challenge.example.com</p>
 <p class="answer"><b>Why:</b> For the DNS-01 challenge the client publishes a TXT record at _acme-challenge.example.com, with a value derived from the token and its account key. It is too early to finalize with a CSR or download a certificate, and this step is not a revocation.</p>
 <p class="answer">Explained in <a href="lesson-13.html#acme-automatic-issuance-animated">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -1870,11 +1871,11 @@
 <p>Options:</p>
 <ul>
 <li>A. Email the CA support desk</li>
-<li>B. Finalize with CSR</li>
-<li>C. Create a new account</li>
-<li>D. Publish another TXT record</li>
+<li>B. Publish another TXT record</li>
+<li>C. Finalize with CSR</li>
+<li>D. Create a new account</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Finalize with CSR</p>
+<p class="answer"><b>Answer:</b> C. Finalize with CSR</p>
 <p class="answer"><b>Why:</b> The client finalizes the order by submitting a CSR. The order then moves to processing, and to valid once the certificate can be downloaded. The client does not create a new account or publish another TXT record at this point.</p>
 <p class="answer">Explained in <a href="lesson-13.html#acme-automatic-issuance-animated">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -1903,12 +1904,12 @@
 <p><b>Question:</b> Which ACME challenge type is needed for a wildcard certificate (*.example.com)?</p>
 <p>Options:</p>
 <ul>
-<li>A. dns-01</li>
-<li>B. tls-alpn-01</li>
-<li>C. email</li>
-<li>D. http-01</li>
+<li>A. tls-alpn-01</li>
+<li>B. dns-01</li>
+<li>C. http-01</li>
+<li>D. email</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. dns-01</p>
+<p class="answer"><b>Answer:</b> B. dns-01</p>
 <p class="answer"><b>Why:</b> Of the three ACME challenge types in the lesson, only dns-01 can validate a wildcard such as *.example.com, by publishing a TXT record at _acme-challenge.example.com. http-01 and tls-alpn-01 cannot prove control of a wildcard. Email is not an ACME challenge type in this lesson.</p>
 <p class="answer">Explained in <a href="lesson-13.html#acme-automatic-issuance-animated">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -1946,8 +1947,8 @@
 <ul>
 <li>A. Traffic passes through encrypted without the load balancer reading it</li>
 <li>B. TLS ends at the load balancer, then a new TLS session goes to the back-end servers</li>
-<li>C. The client connects straight to the back end, bypassing the load balancer</li>
-<li>D. TLS ends at the load balancer and plain HTTP goes to the back end</li>
+<li>C. TLS ends at the load balancer and plain HTTP goes to the back end</li>
+<li>D. The client connects straight to the back end, bypassing the load balancer</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. TLS ends at the load balancer, then a new TLS session goes to the back-end servers</p>
 <p class="answer"><b>Why:</b> Bridging means TLS ends at the load balancer and a new TLS session is opened to the back-end servers. That is not pass-through (the load balancer never decrypts) and not offload (plain HTTP to the back end). The client also does not skip the load balancer and connect straight to the back end.</p>
@@ -1959,8 +1960,8 @@
 <p>Options:</p>
 <ul>
 <li>A. Ask the vendor to use a self-signed certificate</li>
-<li>B. Give the vendor write access to your whole DNS zone</li>
-<li>C. Remove your CAA records until the site is live</li>
+<li>B. Remove your CAA records until the site is live</li>
+<li>C. Give the vendor write access to your whole DNS zone</li>
 <li>D. Issue it from your own CA and upload it to the vendor</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. Issue it from your own CA and upload it to the vendor</p>
@@ -2018,11 +2019,11 @@
 <p>Options:</p>
 <ul>
 <li>A. Generate the key in the CLM and email it to the vendor</li>
-<li>B. Reuse the private key of another site so nothing new is created</li>
-<li>C. Have the vendor's platform generate the CSR, so the key never travels</li>
-<li>D. Generate the key in the CLM and send it through the vendor's upload API</li>
+<li>B. Generate the key in the CLM and send it through the vendor's upload API</li>
+<li>C. Reuse the private key of another site so nothing new is created</li>
+<li>D. Have the vendor's platform generate the CSR, so the key never travels</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Have the vendor's platform generate the CSR, so the key never travels</p>
+<p class="answer"><b>Answer:</b> D. Have the vendor's platform generate the CSR, so the key never travels</p>
 <p class="answer"><b>Why:</b> If the vendor's platform creates the CSR, the private key is made where it will be used and never moves. When the platform cannot do that, the key is generated in the CLM and sent only through the vendor's upload API. Email and chat are never acceptable, and sharing one key across sites spreads any compromise.</p>
 <p class="answer">Explained in <a href="lesson-13.html#worked-example-a-vendor-hosts-your-subdomain">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -2031,12 +2032,12 @@
 <p><b>Question:</b> You issued a certificate from your own CA and uploaded it to a vendor's platform by hand. It works. What is the main risk if you leave the process as it is?</p>
 <p>Options:</p>
 <ul>
-<li>A. The vendor's CA will revoke your certificate</li>
-<li>B. The upload at renewal is missed and the site goes down</li>
-<li>C. Browsers will distrust a certificate that was uploaded by hand</li>
-<li>D. The CAA record will expire with the certificate</li>
+<li>A. The upload at renewal is missed and the site goes down</li>
+<li>B. The vendor's CA will revoke your certificate</li>
+<li>C. The CAA record will expire with the certificate</li>
+<li>D. Browsers will distrust a certificate that was uploaded by hand</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. The upload at renewal is missed and the site goes down</p>
+<p class="answer"><b>Answer:</b> A. The upload at renewal is missed and the site goes down</p>
 <p class="answer"><b>Why:</b> With lifetimes falling to 47 days, a manual hand-over will be missed sooner or later. The lesson's advice is to prove the path by hand once and then automate it through the vendor's API. Another CA cannot revoke your certificate, browsers cannot tell how it was installed, and CAA records do not expire with certificates.</p>
 <p class="answer">Explained in <a href="lesson-13.html#worked-example-a-vendor-hosts-your-subdomain">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -2073,8 +2074,8 @@
 <p>Options:</p>
 <ul>
 <li>A. Open-source Java software for running a certificate authority</li>
-<li>B. A Windows Server role that issues certificates from Active Directory</li>
-<li>C. A hardware security module made by Keyfactor</li>
+<li>B. A hardware security module made by Keyfactor</li>
+<li>C. A Windows Server role that issues certificates from Active Directory</li>
 <li>D. A Java library for encrypting files</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Open-source Java software for running a certificate authority</p>
@@ -2123,12 +2124,12 @@
 <p><b>Question:</b> Which statement best compares EJBCA with Microsoft ADCS?</p>
 <p>Options:</p>
 <ul>
-<li>A. ADCS is built around Windows and Active Directory; EJBCA is not tied to a directory or an operating system</li>
-<li>B. EJBCA is a free ADCS replacement with identical templates and autoenrollment in every edition</li>
-<li>C. ADCS cannot keep its CA key in an HSM, while EJBCA Enterprise can</li>
+<li>A. EJBCA is a free ADCS replacement with identical templates and autoenrollment in every edition</li>
+<li>B. ADCS cannot keep its CA key in an HSM, while EJBCA Enterprise can</li>
+<li>C. ADCS is built around Windows and Active Directory; EJBCA is not tied to a directory or an operating system</li>
 <li>D. EJBCA only issues certificates for Java applications, while ADCS issues for any use</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. ADCS is built around Windows and Active Directory; EJBCA is not tied to a directory or an operating system</p>
+<p class="answer"><b>Answer:</b> C. ADCS is built around Windows and Active Directory; EJBCA is not tied to a directory or an operating system</p>
 <p class="answer"><b>Why:</b> Both are certificate authorities. ADCS is a Windows Server role that reads templates from Active Directory; EJBCA is a Java application with its own RA, profiles and many enrolment protocols, and runs on Linux, Windows or containers. It is not an identical replacement: Microsoft auto-enrollment support is documented as an Enterprise feature. ADCS can use an HSM (lesson 9), and EJBCA issues certificates for any use, not just Java applications.</p>
 <p class="answer">Explained in <a href="lesson-14.html#ejbca-and-microsoft-adcs-animated">CS 14 · EJBCA</a>.</p>
 </article>
@@ -2175,12 +2176,12 @@
 <p><b>Question:</b> An EJBCA team moves a CA key into an HSM. An algorithm they planned to use is no longer offered. Per the lesson, what is the most likely cause?</p>
 <p>Options:</p>
 <ul>
-<li>A. The end entity profile blocks that algorithm for every requester</li>
-<li>B. The VA has not yet published a CRL for the new CA key</li>
-<li>C. The PKCS#11 provider or the HSM itself does not support it</li>
-<li>D. The offline root CA has not yet approved the algorithm</li>
+<li>A. The offline root CA has not yet approved the algorithm</li>
+<li>B. The PKCS#11 provider or the HSM itself does not support it</li>
+<li>C. The VA has not yet published a CRL for the new CA key</li>
+<li>D. The end entity profile blocks that algorithm for every requester</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. The PKCS#11 provider or the HSM itself does not support it</p>
+<p class="answer"><b>Answer:</b> B. The PKCS#11 provider or the HSM itself does not support it</p>
 <p class="answer"><b>Why:</b> The lesson says that, with an HSM, the available algorithms can be limited by both the PKCS#11 provider and the HSM itself. The end entity profile is about identity fields, not algorithms; algorithms belong to the certificate profile. The VA only reports status, and the offline root signs intermediates and CRLs; neither decides which algorithms an HSM offers.</p>
 <p class="answer">Explained in <a href="lesson-14.html#keys-and-hsms">CS 14 · EJBCA</a>.</p>
 </article>
@@ -2189,9 +2190,9 @@
 <p><b>Question:</b> A company keeps its code-signing keys on every build machine. What does a central signing service such as SignServer change?</p>
 <p>Options:</p>
 <ul>
-<li>A. Each build machine gets its own CA to issue signing certificates</li>
+<li>A. The keys stay on the build machines but the CA keeps a backup copy</li>
 <li>B. The TLS certificates on the build machines are reused to sign code</li>
-<li>C. The keys stay on the build machines but the CA keeps a backup copy</li>
+<li>C. Each build machine gets its own CA to issue signing certificates</li>
 <li>D. The keys sit in an HSM behind one service, with an audit trail</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. The keys sit in an HSM behind one service, with an audit trail</p>
@@ -2244,11 +2245,11 @@
 <p>Options:</p>
 <ul>
 <li>A. The CA/Browser Forum</li>
-<li>B. ASC X9's certificate policy, with DigiCert operating the PKI</li>
+<li>B. Each browser's root program</li>
 <li>C. The IETF</li>
-<li>D. Each browser's root program</li>
+<li>D. ASC X9's certificate policy, with DigiCert operating the PKI</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. ASC X9's certificate policy, with DigiCert operating the PKI</p>
+<p class="answer"><b>Answer:</b> D. ASC X9's certificate policy, with DigiCert operating the PKI</p>
 <p class="answer"><b>Why:</b> X9 follows the ASC X9 certificate policy, and DigiCert operates the PKI. That is a different rule book from public web PKI, which follows the CA/Browser Forum Baseline Requirements and each browser's root program. The IETF does not set the X9 policy.</p>
 <p class="answer">Explained in <a href="lesson-15.html#hierarchy-and-policy-differences">CS 15 · X9 Financial PKI</a>.</p>
 </article>
@@ -2328,10 +2329,10 @@
 <p><b>Question:</b> A team adds the X9 root and ICA to the Java cacerts on its app servers and says the trust setup is done. Per the checklist, what is still to check?</p>
 <p>Options:</p>
 <ul>
-<li>A. The browser root programs, which must first approve the X9 root</li>
+<li>A. Nothing more, because Java cacerts covers every X9 connection</li>
 <li>B. Other trust stores, such as MQ keystores and load balancer CA bundles</li>
 <li>C. The UAT root, which must also be added to the production stores</li>
-<li>D. Nothing more, because Java cacerts covers every X9 connection</li>
+<li>D. The browser root programs, which must first approve the X9 root</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. Other trust stores, such as MQ keystores and load balancer CA bundles</p>
 <p class="answer"><b>Why:</b> The checklist asks for the right root and ICA in every trust store, and names Java cacerts, MQ keystores, load balancer CA bundles, and CDN and proxy settings. One store is not enough because X9 roots are not there by default. Browsers do not trust X9 roots at all, and the UAT root must be kept apart from production, not added to it.</p>
@@ -2342,12 +2343,12 @@
 <p><b>Question:</b> A partner asks for one X9 certificate for *.bank.example to cover twelve hosts. What does the lesson say to do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Order the wildcard, since X9 follows the public wildcard rules</li>
-<li>B. Order the wildcard, but limit it to one year of validity</li>
-<li>C. Do not use a wildcard; list every FQDN or IP address instead</li>
-<li>D. Order the wildcard from the UAT root and use it in production</li>
+<li>A. Do not use a wildcard; list every FQDN or IP address instead</li>
+<li>B. Order the wildcard from the UAT root and use it in production</li>
+<li>C. Order the wildcard, but limit it to one year of validity</li>
+<li>D. Order the wildcard, since X9 follows the public wildcard rules</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Do not use a wildcard; list every FQDN or IP address instead</p>
+<p class="answer"><b>Answer:</b> A. Do not use a wildcard; list every FQDN or IP address instead</p>
 <p class="answer"><b>Why:</b> X9 does not allow wildcards: the checklist says to list every FQDN or IP, and gives the reason as a policy limit. Public web PKI allows wildcards, but X9 follows its own rules. A shorter validity does not make a wildcard acceptable, and a UAT certificate must never be used in production.</p>
 <p class="answer">Explained in <a href="lesson-15.html#checklist-for-an-x9-cert">CS 15 · X9 Financial PKI</a>.</p>
 </article>
@@ -2357,11 +2358,11 @@
 <p>Options:</p>
 <ul>
 <li>A. On the CA: revoked certificates</li>
-<li>B. On the server: private keys of users</li>
-<li>C. On the server: public keys allowed to log in as that user</li>
-<li>D. On the client: trusted server host keys</li>
+<li>B. On the client: trusted server host keys</li>
+<li>C. On the server: private keys of users</li>
+<li>D. On the server: public keys allowed to log in as that user</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. On the server: public keys allowed to log in as that user</p>
+<p class="answer"><b>Answer:</b> D. On the server: public keys allowed to log in as that user</p>
 <p class="answer"><b>Why:</b> authorized_keys lives on the server and lists the public keys allowed to log in as that user. It does not hold private keys. known_hosts, on the client, is the list of trusted server host keys — that is the common mix-up.</p>
 <p class="answer">Explained in <a href="lesson-16.html#files-to-know">CS 16 · SSH keys &amp; certs</a>.</p>
 </article>
@@ -2376,8 +2377,8 @@
 <ul>
 <li>A. CA signs your public key into a short-lived certificate</li>
 <li>B. CA sends your private key to every server</li>
-<li>C. The client edits known_hosts</li>
-<li>D. Admin adds the key to authorized_keys on every server</li>
+<li>C. Admin adds the key to authorized_keys on every server</li>
+<li>D. The client edits known_hosts</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. CA signs your public key into a short-lived certificate</p>
 <p class="answer"><b>Why:</b> The CA signs the user's public key into a short-lived certificate that carries principals and a validity window. The point of SSH certificates is that an admin does not have to add that key to authorized_keys on every server.</p>
@@ -2396,8 +2397,8 @@
 <ul>
 <li>A. Check that the user's password is correct</li>
 <li>B. Check CA signature, principal, expiry and KRL</li>
-<li>C. Check that the certificate chains to a public web root</li>
-<li>D. Check that the user's key is in authorized_keys</li>
+<li>C. Check that the user's key is in authorized_keys</li>
+<li>D. Check that the certificate chains to a public web root</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. Check CA signature, principal, expiry and KRL</p>
 <p class="answer"><b>Why:</b> The server trusts the CA public key listed in TrustedUserCAKeys, then checks the CA's signature, the principal, the validity window and the KRL. It does not expect an X.509 chain to a public web root, and with certificates it does not need the user's key to be in authorized_keys.</p>
@@ -2414,8 +2415,8 @@
 <p>Options:</p>
 <ul>
 <li>A. Client reads the server's authorized_keys file</li>
-<li>B. Client shows a TOFU prompt and waits for the user to type yes</li>
-<li>C. Client builds an X.509 chain to a public root</li>
+<li>B. Client builds an X.509 chain to a public root</li>
+<li>C. Client shows a TOFU prompt and waits for the user to type yes</li>
 <li>D. Client finds an @cert-authority line for the domain</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. Client finds an @cert-authority line for the domain</p>
@@ -2435,9 +2436,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Uncontrolled spread of SSH keys across servers with no owner or inventory</li>
-<li>B. Rotating SSH keys so often that scripts break between changes</li>
+<li>B. Too many host keys stored in one known_hosts file</li>
 <li>C. One SSH CA key signing certificates for too many servers</li>
-<li>D. Too many host keys stored in one known_hosts file</li>
+<li>D. Rotating SSH keys so often that scripts break between changes</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Uncontrolled spread of SSH keys across servers with no owner or inventory</p>
 <p class="answer"><b>Why:</b> SSH key sprawl is the uncontrolled spread of keys across servers, with no owner or inventory — often years of copy-and-paste, including keys left behind when people leave. It is not about rotating too often, one SSH CA signing for many servers, or a large known_hosts file. The fix is discovery, ownership and short-lived certificates.</p>
@@ -2448,12 +2449,12 @@
 <p><b>Question:</b> An engineer left the company a year ago. Their public key is still in authorized_keys on several servers. What is true of that key?</p>
 <p>Options:</p>
 <ul>
-<li>A. It still works, because a plain key never expires by itself</li>
-<li>B. It stopped working on the day the engineer left the company</li>
-<li>C. It expired by itself about eight hours after it was last used</li>
-<li>D. It is blocked, because known_hosts no longer lists that key</li>
+<li>A. It stopped working on the day the engineer left the company</li>
+<li>B. It is blocked, because known_hosts no longer lists that key</li>
+<li>C. It still works, because a plain key never expires by itself</li>
+<li>D. It expired by itself about eight hours after it was last used</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. It still works, because a plain key never expires by itself</p>
+<p class="answer"><b>Answer:</b> C. It still works, because a plain key never expires by itself</p>
 <p class="answer"><b>Why:</b> A plain key in authorized_keys works forever, even after the person leaves; access lasts until someone removes the line. Nothing ties a plain key to the person's employment. Expiry after hours is a property of short-lived SSH certificates, not of plain keys, and known_hosts is the client's list of trusted server host keys, so it does not block user keys.</p>
 <p class="answer">Explained in <a href="lesson-16.html#key-sprawl-why-it-matters">CS 16 · SSH keys &amp; certs</a>.</p>
 </article>
@@ -2562,12 +2563,12 @@
 <p><b>Question:</b> How do you block an SSH user certificate before it expires?</p>
 <p>Options:</p>
 <ul>
-<li>A. Delete the user's known_hosts file</li>
-<li>B. Add it (by serial or key ID) to a KRL referenced by RevokedKeys</li>
-<li>C. Change the server's host key</li>
-<li>D. Wait — certificates can't be revoked</li>
+<li>A. Wait — certificates can't be revoked</li>
+<li>B. Change the server's host key</li>
+<li>C. Delete the user's known_hosts file</li>
+<li>D. Add it (by serial or key ID) to a KRL referenced by RevokedKeys</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Add it (by serial or key ID) to a KRL referenced by RevokedKeys</p>
+<p class="answer"><b>Answer:</b> D. Add it (by serial or key ID) to a KRL referenced by RevokedKeys</p>
 <p class="answer"><b>Why:</b> To block an SSH user certificate before it expires, add it (by serial or key ID) to a KRL and point sshd at that file with RevokedKeys (ssh-keygen -k builds or updates the KRL). Certificates can be revoked; waiting for expiry is not the only option. Deleting known_hosts or changing the host key does not revoke a user certificate.</p>
 <p class="answer">Explained in <a href="lesson-17.html#rotation-revocation-and-ssh-certificates">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -2576,12 +2577,12 @@
 <p><b>Question:</b> What is OpenSSH's default key type for ssh-keygen since 9.5?</p>
 <p>Options:</p>
 <ul>
-<li>A. Ed25519</li>
-<li>B. RSA 2048</li>
+<li>A. RSA 2048</li>
+<li>B. Ed25519</li>
 <li>C. DSA</li>
 <li>D. ECDSA P-521</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Ed25519</p>
+<p class="answer"><b>Answer:</b> B. Ed25519</p>
 <p class="answer"><b>Why:</b> Since OpenSSH 9.5, ssh-keygen defaults to Ed25519: the keys are small, fast and have deterministic signatures. RSA was the old default, DSA was removed in OpenSSH 10.0, and ECDSA P-521 is allowed but is not the default.</p>
 <p class="answer">Explained in <a href="lesson-17.html#key-types-ed25519-ecdsa-rsa-and-hardware-keys">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -2597,12 +2598,12 @@
 <p><b>Question:</b> What is an orphaned SSH key?</p>
 <p>Options:</p>
 <ul>
-<li>A. A host key that changed</li>
+<li>A. A key generated on a laptop</li>
 <li>B. A key with no passphrase</li>
-<li>C. A key generated on a laptop</li>
-<li>D. A key still trusted somewhere whose owner is gone or unknown</li>
+<li>C. A key still trusted somewhere whose owner is gone or unknown</li>
+<li>D. A host key that changed</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. A key still trusted somewhere whose owner is gone or unknown</p>
+<p class="answer"><b>Answer:</b> C. A key still trusted somewhere whose owner is gone or unknown</p>
 <p class="answer"><b>Why:</b> An orphaned SSH key is still trusted somewhere (for example in authorized_keys) even though its owner has left or is unknown. It is not simply a key without a passphrase, a host key that changed, or a key generated on a laptop. Discovery scans authorized_keys, matches fingerprints to owners and removes the orphans.</p>
 <p class="answer">Explained in <a href="lesson-17.html#key-sprawl-and-orphaned-keys">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -2611,12 +2612,12 @@
 <p><b>Question:</b> An admin must reach production servers through a shared bastion. Which setup does the lesson recommend?</p>
 <p>Options:</p>
 <ul>
-<li>A. Copy the private key onto the bastion so the second hop can use it</li>
-<li>B. Use agent forwarding (-A), since only the admin can use the agent</li>
-<li>C. Skip the bastion and trust the admin's key on every server directly</li>
-<li>D. Use ProxyJump (-J), which tunnels through without copying keys to it</li>
+<li>A. Use ProxyJump (-J), which tunnels through without copying keys to it</li>
+<li>B. Skip the bastion and trust the admin's key on every server directly</li>
+<li>C. Use agent forwarding (-A), since only the admin can use the agent</li>
+<li>D. Copy the private key onto the bastion so the second hop can use it</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. Use ProxyJump (-J), which tunnels through without copying keys to it</p>
+<p class="answer"><b>Answer:</b> A. Use ProxyJump (-J), which tunnels through without copying keys to it</p>
 <p class="answer"><b>Why:</b> ProxyJump (-J) tunnels through the bastion without copying private keys onto it. The lesson says to avoid agent forwarding (-A) to shared hosts, because anyone with root there can use your agent while you are connected. Skipping the bastion loses its purpose: access logged and controlled in one place, not keys trusted on every server from everywhere.</p>
 <p class="answer">Explained in <a href="lesson-17.html#bastions-and-access-paths">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -2632,12 +2633,12 @@
 <p><b>Question:</b> A user's OpenSSH client shows the WarnWeakCrypto warning when connecting to one server. What does the lesson say to do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Fix the server: it is too old or has KexAlgorithms pinned</li>
-<li>B. Silence the warning in the client config, as it is harmless</li>
+<li>A. Silence the warning in the client config, as it is harmless</li>
+<li>B. Add the server's host key to the KRL file on the client</li>
 <li>C. Replace the user's Ed25519 login key with a new RSA key</li>
-<li>D. Add the server's host key to the KRL file on the client</li>
+<li>D. Fix the server: it is too old or has KexAlgorithms pinned</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Fix the server: it is too old or has KexAlgorithms pinned</p>
+<p class="answer"><b>Answer:</b> D. Fix the server: it is too old or has KexAlgorithms pinned</p>
 <p class="answer"><b>Why:</b> The client warns when a connection uses non-post-quantum key exchange. The lesson says that if you see the banner, the server is too old or has KexAlgorithms pinned, and you should fix the server, not silence the warning. The warning is about key exchange, so changing the user's login key type does not help, and a KRL revokes keys and certificates; it does not upgrade key exchange.</p>
 <p class="answer">Explained in <a href="lesson-17.html#post-quantum-ssh">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -2670,12 +2671,12 @@
 <p><b>Question:</b> Why does key exchange move to post-quantum before certificates do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Recorded traffic can be decrypted later; a forged signature only matters when it is checked</li>
-<li>B. Certificates are already quantum-safe, so only key exchange has to change</li>
-<li>C. Browsers refuse post-quantum certificates, so key exchange has to go first</li>
+<li>A. Certificates are already quantum-safe, so only key exchange has to change</li>
+<li>B. Browsers refuse post-quantum certificates, so key exchange has to go first</li>
+<li>C. Recorded traffic can be decrypted later; a forged signature only matters when it is checked</li>
 <li>D. Post-quantum signatures have no standard yet, so certificates have to wait</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Recorded traffic can be decrypted later; a forged signature only matters when it is checked</p>
+<p class="answer"><b>Answer:</b> C. Recorded traffic can be decrypted later; a forged signature only matters when it is checked</p>
 <p class="answer"><b>Why:</b> Recorded traffic can be decrypted later (harvest now, decrypt later), so key exchange has to move first. A forged signature only matters at the moment it is checked, so most certificates can switch later. The exceptions are long-lived trust anchors such as roots, firmware and code signing. Certificates are not already quantum-safe, Chrome will not add post-quantum X.509 certificates to its public root store (CS 21), but that is not why key exchange moved first, and a private PKI can still use them, and signature standards do exist: ML-DSA and SLH-DSA are final.</p>
 <p class="answer">Explained in <a href="lesson-18.html#harvest-now-decrypt-later">CS 18 · PQC basics</a>.</p>
 </article>
@@ -2684,12 +2685,12 @@
 <p><b>Question:</b> What security does the hybrid TLS group X25519MLKEM768 give you?</p>
 <p>Options:</p>
 <ul>
-<li>A. Faster handshakes than plain X25519</li>
+<li>A. The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken</li>
 <li>B. A post-quantum certificate signature</li>
-<li>C. The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken</li>
+<li>C. Faster handshakes than plain X25519</li>
 <li>D. The connection is secure only if both X25519 and ML-KEM-768 remain unbroken</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken</p>
+<p class="answer"><b>Answer:</b> A. The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken</p>
 <p class="answer"><b>Why:</b> Both secrets are combined in the key schedule, so an attacker must break both algorithms; the connection stays secure if at least one of them still holds. The opposite wording — 'only if both remain unbroken' — is the common misreading. Only the key exchange is post-quantum; the certificate is still RSA or ECDSA, and the handshake is not faster than plain X25519.</p>
 <p class="answer">Explained in <a href="lesson-18.html#hybrid-key-exchange-already-on-in-your-browser">CS 18 · PQC basics</a>.</p>
 </article>
@@ -2730,12 +2731,12 @@
 <p><b>Question:</b> Which statement matches NSA's CNSA 2.0 dates for US national security systems, as the lesson gives them?</p>
 <p>Options:</p>
 <ul>
-<li>A. New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035</li>
-<li>B. New purchases from 2031, the CNSA 2.0 algorithms mandated by the end of 2035, the whole move expected by 2040</li>
+<li>A. The dates are advice for any company that uses TLS, and national security systems follow NIST's 2035 date only</li>
+<li>B. New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035</li>
 <li>C. Every system must already use the CNSA 2.0 algorithms by 2027, with no later date for older equipment</li>
-<li>D. The dates are advice for any company that uses TLS, and national security systems follow NIST's 2035 date only</li>
+<li>D. New purchases from 2031, the CNSA 2.0 algorithms mandated by the end of 2035, the whole move expected by 2040</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035</p>
+<p class="answer"><b>Answer:</b> B. New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035</p>
 <p class="answer"><b>Why:</b> The lesson's table gives 1 Jan 2027 for new national-security-system acquisitions, 31 Dec 2031 for the CNSA 2.0 algorithms being mandated (unless otherwise noted), and 2035 as the year NSA expects the whole move to be complete. 2031 is a mandate and 2035 an expectation, so they are not one deadline. CNSA 2.0 binds national security systems and the vendors that sell to them, not ordinary companies.</p>
 <p class="answer">Explained in <a href="lesson-18.html#timelines-nist-ir-8547-and-nsa-cnsa-2-0">CS 18 · PQC basics</a>.</p>
 </article>
@@ -2744,12 +2745,12 @@
 <p><b>Question:</b> According to the lesson, what did the US agencies' joint statement of 2 December 2026 establish?</p>
 <p>Options:</p>
 <ul>
-<li>A. Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly</li>
-<li>B. RSA-2048 has been broken, so every RSA certificate must be replaced within thirty days of the statement</li>
-<li>C. A proof that P = NP has been accepted, so no public-key cryptography can be relied on from now on</li>
-<li>D. ML-KEM and ML-DSA have been withdrawn, so owners should keep RSA and ECC until new standards are ready</li>
+<li>A. ML-KEM and ML-DSA have been withdrawn, so owners should keep RSA and ECC until new standards are ready</li>
+<li>B. A proof that P = NP has been accepted, so no public-key cryptography can be relied on from now on</li>
+<li>C. RSA-2048 has been broken, so every RSA certificate must be replaced within thirty days of the statement</li>
+<li>D. Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly</p>
+<p class="answer"><b>Answer:</b> D. Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly</p>
 <p class="answer"><b>Why:</b> The joint statement said AI companies disclosed discoveries that affect some cryptography in use, that this does not present an immediate and widespread threat, and that owners should upgrade without delay. It names no algorithm. There is no public evidence that RSA-2048 has been broken and no accepted proof that P = NP, and the post-quantum standards were not withdrawn.</p>
 <p class="answer">Explained in <a href="lesson-18.html#december-2026-headlines-what-is-actually-established">CS 18 · PQC basics</a>.</p>
 </article>
@@ -2758,12 +2759,12 @@
 <p><b>Question:</b> What does crypto agility mean?</p>
 <p>Options:</p>
 <ul>
-<li>A. Rotating passwords monthly</li>
-<li>B. Buying certificates from many CAs</li>
-<li>C. Using the newest algorithm everywhere immediately</li>
-<li>D. Being able to swap algorithms, key sizes or CAs quickly without redesigning systems</li>
+<li>A. Being able to swap algorithms, key sizes or CAs quickly without redesigning systems</li>
+<li>B. Using the newest algorithm everywhere immediately</li>
+<li>C. Buying certificates from many CAs</li>
+<li>D. Rotating passwords monthly</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. Being able to swap algorithms, key sizes or CAs quickly without redesigning systems</p>
+<p class="answer"><b>Answer:</b> A. Being able to swap algorithms, key sizes or CAs quickly without redesigning systems</p>
 <p class="answer"><b>Why:</b> Crypto agility is the ability to swap algorithms, key sizes or CAs quickly, without redesigning the system. It is not the same as buying from many CAs, rotating passwords, or rushing the newest algorithm everywhere at once. You cannot swap what you cannot find, so an inventory is the first step.</p>
 <p class="answer">Explained in <a href="lesson-19.html#what-crypto-agility-means">CS 19 · Crypto agility</a>.</p>
 </article>
@@ -2812,12 +2813,12 @@
 <p><b>Question:</b> With 47-day maximum lifetimes, roughly how many times a year does each public certificate need replacing at minimum?</p>
 <p>Options:</p>
 <ul>
-<li>A. About 8</li>
-<li>B. About 4</li>
-<li>C. About 2</li>
-<li>D. About 47</li>
+<li>A. About 47</li>
+<li>B. About 2</li>
+<li>C. About 4</li>
+<li>D. About 8</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. About 8</p>
+<p class="answer"><b>Answer:</b> D. About 8</p>
 <p class="answer"><b>Why:</b> 365 ÷ 47 is about 7.8, so each public certificate needs replacing at least about eight times a year, and real renewals happen before expiry, so in practice more. That is why manual renewal stops scaling. It is not four, two, or once for every day of lifetime.</p>
 <p class="answer">Explained in <a href="lesson-19.html#the-cost-of-47-days-calculator">CS 19 · Crypto agility</a>.</p>
 </article>
@@ -2834,9 +2835,9 @@
 <p>Options:</p>
 <ul>
 <li>A. One protecting data that must stay secret for 20+ years, with a long migration</li>
-<li>B. A test server with no sensitive data</li>
+<li>B. Short-lived public web certificates</li>
 <li>C. Systems already on hybrid ML-KEM</li>
-<li>D. Short-lived public web certificates</li>
+<li>D. A test server with no sensitive data</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. One protecting data that must stay secret for 20+ years, with a long migration</p>
 <p class="answer"><b>Why:</b> Mosca's theorem says that if the years data must stay secret (x) plus the years the migration will take (y) is greater than the years until a quantum computer arrives (z), that data is already at risk. Systems with a long secrecy need and a long migration cross that line first, so they go first. A test server with no sensitive data, or systems already on hybrid ML-KEM, can wait; short-lived public web certificates are easier to replace later.</p>
@@ -2885,11 +2886,11 @@
 <p>Options:</p>
 <ul>
 <li>A. Keep the pin and renew that one certificate by hand each time</li>
-<li>B. Replace it with CA or key pinning plus backups, or remove it</li>
-<li>C. Ask the CA for a much longer lifetime on the pinned certificate</li>
+<li>B. Ask the CA for a much longer lifetime on the pinned certificate</li>
+<li>C. Replace it with CA or key pinning plus backups, or remove it</li>
 <li>D. Keep the pin and move that certificate to a 47-day schedule now</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Replace it with CA or key pinning plus backups, or remove it</p>
+<p class="answer"><b>Answer:</b> C. Replace it with CA or key pinning plus backups, or remove it</p>
 <p class="answer"><b>Why:</b> The lesson says certificate pinning breaks automation, and that the fix is to replace it with CA or key pinning plus backups, or to remove it. Renewing by hand keeps the manual work that short lifetimes make impossible. A longer lifetime goes against the shrinking public limits, and a shorter schedule with the same pin only makes the app break more often.</p>
 <p class="answer">Explained in <a href="lesson-19.html#automation-is-the-prerequisite">CS 19 · Crypto agility</a>.</p>
 </article>
@@ -3018,12 +3019,12 @@
 <p><b>Question:</b> In plain English, what does &quot;harvest now, decrypt later&quot; (HNDL) mean?</p>
 <p>Options:</p>
 <ul>
-<li>A. Deleting expired certificates in bulk</li>
-<li>B. Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists</li>
-<li>C. Renewing every certificate the moment it is issued</li>
-<li>D. Downloading a revocation list before every connection</li>
+<li>A. Renewing every certificate the moment it is issued</li>
+<li>B. Downloading a revocation list before every connection</li>
+<li>C. Deleting expired certificates in bulk</li>
+<li>D. Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists</p>
+<p class="answer"><b>Answer:</b> D. Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists</p>
 <p class="answer"><b>Why:</b> HNDL is an attacker recording encrypted traffic now and waiting until a quantum computer can break the key exchange. That is why key exchange moves to post-quantum algorithms first. It has nothing to do with deleting certificates, renewing early or checking revocation.</p>
 <p class="answer">Explained in <a href="lesson-20.html#search-the-glossary">CS 20 · Acronym glossary</a>.</p>
 </article>
@@ -3032,12 +3033,12 @@
 <p><b>Question:</b> What does SNI (Server Name Indication) let a TLS client do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Prove that it holds the private key</li>
-<li>B. Tell the server which hostname it wants, so one IP address can serve many certificates</li>
-<li>C. Check whether a certificate has been revoked</li>
-<li>D. Ask a CA for a new certificate</li>
+<li>A. Tell the server which hostname it wants, so one IP address can serve many certificates</li>
+<li>B. Check whether a certificate has been revoked</li>
+<li>C. Ask a CA for a new certificate</li>
+<li>D. Prove that it holds the private key</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Tell the server which hostname it wants, so one IP address can serve many certificates</p>
+<p class="answer"><b>Answer:</b> A. Tell the server which hostname it wants, so one IP address can serve many certificates</p>
 <p class="answer"><b>Why:</b> SNI is a field in the TLS handshake where the client names the host it is trying to reach. The server uses it to pick the right certificate when many sites share one IP address. Proving possession of the private key is the job of the server's CertificateVerify signature, revocation checks use a CRL or OCSP, and certificate requests go to a CA as a CSR.</p>
 <p class="answer">Explained in <a href="lesson-20.html#search-the-glossary">CS 20 · Acronym glossary</a>.</p>
 </article>
@@ -3046,12 +3047,12 @@
 <p><b>Question:</b> What is a CNAME record?</p>
 <p>Options:</p>
 <ul>
-<li>A. A DNS record that lists the CAs allowed to issue</li>
-<li>B. A certificate field that lists extra hostnames</li>
-<li>C. A signed list of revoked certificates</li>
-<li>D. A DNS alias that points one name at another</li>
+<li>A. A certificate field that lists extra hostnames</li>
+<li>B. A signed list of revoked certificates</li>
+<li>C. A DNS alias that points one name at another</li>
+<li>D. A DNS record that lists the CAs allowed to issue</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. A DNS alias that points one name at another</p>
+<p class="answer"><b>Answer:</b> C. A DNS alias that points one name at another</p>
 <p class="answer"><b>Why:</b> CNAME stands for Canonical Name record: a DNS alias, used for example to hand a subdomain to a vendor or to delegate validation. The record that lists allowed CAs is CAA, extra hostnames are in the SAN extension, and a signed list of revoked certificates is a CRL.</p>
 <p class="answer">Explained in <a href="lesson-20.html#search-the-glossary">CS 20 · Acronym glossary</a>.</p>
 </article>
@@ -3060,12 +3061,12 @@
 <p><b>Question:</b> What is the biggest operational danger with stateful hash-based signing keys (LMS and XMSS)?</p>
 <p>Options:</p>
 <ul>
-<li>A. Signatures are too small to verify</li>
-<li>B. Reusing a one-time leaf, for example after restoring a backup or cloning a VM</li>
+<li>A. Reusing a one-time leaf, for example after restoring a backup or cloning a VM</li>
+<li>B. Keys expire after 47 days</li>
 <li>C. They cannot be used in an HSM</li>
-<li>D. Keys expire after 47 days</li>
+<li>D. Signatures are too small to verify</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Reusing a one-time leaf, for example after restoring a backup or cloning a VM</p>
+<p class="answer"><b>Answer:</b> A. Reusing a one-time leaf, for example after restoring a backup or cloning a VM</p>
 <p class="answer"><b>Why:</b> These schemes are stateful: each one-time leaf in the tree may be used to sign only once. Restoring a backup or cloning a virtual machine can replay a leaf and make a forged signature possible. Keep the keys in an HSM that enforces the counter, and never restore the signer from backup. The signatures are not too small, the keys can be used in an HSM, and they do not expire after 47 days.</p>
 <p class="answer">Explained in <a href="lesson-21.html#stateful-hash-based-signatures-lms-and-xmss">CS 21 · PQ certificates</a>.</p>
 </article>
@@ -3074,12 +3075,12 @@
 <p><b>Question:</b> How do Merkle Tree Certificates shrink the post-quantum handshake?</p>
 <p>Options:</p>
 <ul>
-<li>A. The CA signs only a tree head; each certificate is an entry plus a short inclusion proof</li>
-<li>B. They drop signatures entirely and rely on DNS</li>
+<li>A. They reuse the root's signature for every site</li>
+<li>B. The CA signs only a tree head; each certificate is an entry plus a short inclusion proof</li>
 <li>C. They compress ML-DSA keys to 64 bytes</li>
-<li>D. They reuse the root's signature for every site</li>
+<li>D. They drop signatures entirely and rely on DNS</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The CA signs only a tree head; each certificate is an entry plus a short inclusion proof</p>
+<p class="answer"><b>Answer:</b> B. The CA signs only a tree head; each certificate is an entry plus a short inclusion proof</p>
 <p class="answer"><b>Why:</b> The CA signs the head of a Merkle tree, not every certificate separately. Each certificate is a leaf plus a short inclusion proof, which keeps the handshake small (in landmark-relative mode, under 1 KB of proof plus one public key and one handshake signature). The CA does not reuse a single root signature as if every site shared one certificate, and it does not drop signatures or shrink ML-DSA keys to 64 bytes.</p>
 <p class="answer">Explained in <a href="lesson-21.html#merkle-tree-certificates-mtc">CS 21 · PQ certificates</a>.</p>
 </article>
@@ -3089,9 +3090,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Letting a server that can present only one certificate also carry a post-quantum-issued one</li>
-<li>B. Making post-quantum certificates smaller by logging them in a Merkle tree</li>
+<li>B. Replacing the server's RSA or ECDSA key with a post-quantum key</li>
 <li>C. Encrypting TLS traffic with a classical and a post-quantum algorithm at once</li>
-<li>D. Replacing the server's RSA or ECDSA key with a post-quantum key</li>
+<li>D. Making post-quantum certificates smaller by logging them in a Merkle tree</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Letting a server that can present only one certificate also carry a post-quantum-issued one</p>
 <p class="answer"><b>Why:</b> Clients must eventually remove classical CAs to stop quantum downgrade attacks, but old servers have one certificate slot and cannot choose per client. A turducken hides a post-quantum opt-out certificate inside the ordinary certificate. Shrinking certificates is the goal of Merkle Tree Certificates, two-algorithm encryption describes hybrid key exchange, and the server's own key is not replaced by a turducken: it keeps its classical key.</p>
@@ -3109,12 +3110,12 @@
 <p><b>Question:</b> Where does the turducken draft place the embedded certificate so that legacy clients simply skip it?</p>
 <p>Options:</p>
 <ul>
-<li>A. As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate</li>
-<li>B. In a critical custom extension that every client must understand</li>
-<li>C. In the Subject name of the outer certificate</li>
-<li>D. In a second Certificate message sent after the handshake</li>
+<li>A. In a second Certificate message sent after the handshake</li>
+<li>B. In the Subject name of the outer certificate</li>
+<li>C. In a critical custom extension that every client must understand</li>
+<li>D. As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate</p>
+<p class="answer"><b>Answer:</b> D. As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate</p>
 <p class="answer"><b>Why:</b> Clients are expected to ignore SCT list entries of a type they do not recognise, so legacy clients validate the outer certificate as usual. A critical extension they do not understand would make legacy clients reject the certificate, the Subject name is not designed to carry a certificate, and a second handshake message would require changes to old servers, which cannot be updated.</p>
 <p class="answer">Explained in <a href="lesson-21.html#embedded-alternate-issuer-certificates-turducken">CS 21 · PQ certificates</a>.</p>
 </article>
@@ -3151,9 +3152,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Long-lived connections that stay open for a long time</li>
-<li>B. Fast links, where every extra byte is noticed at once</li>
+<li>B. Private PKI and mTLS, where handshakes are fewer and links fast</li>
 <li>C. New connections on slow or lossy networks and constrained devices</li>
-<li>D. Private PKI and mTLS, where handshakes are fewer and links fast</li>
+<li>D. Fast links, where every extra byte is noticed at once</li>
 </ul>
 <p class="answer"><b>Answer:</b> C. New connections on slow or lossy networks and constrained devices</p>
 <p class="answer"><b>Why:</b> Swapping ECDSA for ML-DSA everywhere grows the cryptographic bytes in a handshake from hundreds to about 15 KB. The lesson says that hurts most for new connections on slow or lossy networks, constrained devices, and anything with fixed buffers or packet limits. Long-lived connections and fast links barely notice, and plain ML-DSA chains are called workable for private PKI and mTLS.</p>
@@ -3164,12 +3165,12 @@
 <p><b>Question:</b> Why do post-quantum signatures make certificates a problem for TLS?</p>
 <p>Options:</p>
 <ul>
-<li>A. Their signatures and public keys are much larger, so the handshake carries far more bytes</li>
-<li>B. They take minutes to verify on a normal server, so every page loads far more slowly</li>
+<li>A. They take minutes to verify on a normal server, so every page loads far more slowly</li>
+<li>B. Their signatures and public keys are much larger, so the handshake carries far more bytes</li>
 <li>C. They cannot be written in the X.509 certificate format, so no CA is able to issue them</li>
 <li>D. Each key can sign only once, so every visit to a site needs a newly issued certificate</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Their signatures and public keys are much larger, so the handshake carries far more bytes</p>
+<p class="answer"><b>Answer:</b> B. Their signatures and public keys are much larger, so the handshake carries far more bytes</p>
 <p class="answer"><b>Why:</b> Swapping ECDSA for ML-DSA everywhere grows the cryptographic bytes in a handshake from hundreds to about 15 KB, because a chain carries several signatures and keys. Verifying them is not the problem, and ML-DSA does fit in X.509: the lesson says such chains are workable for private PKI. One-time keys belong to LMS and XMSS, which are used for firmware, not for web certificates.</p>
 <p class="answer">Explained in <a href="lesson-21.html#the-certificate-size-problem">CS 21 · PQ certificates</a>.</p>
 </article>

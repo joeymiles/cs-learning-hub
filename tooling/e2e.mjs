@@ -928,6 +928,63 @@ ok("practising before the due date does not move a question up", dk.items.length
   ok("in a narrow window a certificate's long template id breaks inside its note", !!r190d.cert && r190d.cert.found === true && r190d.cert.past === 0, j190d);
 }
 
+// ---------------- 1.9.1: today past midnight, the decoder's words near the end, minimum widths in a narrow window
+{
+  // The page's clock is moved by putting another Date in the page: the app takes the time and the date from it.
+  const moveClock = ms => page.evaluate(ms => {
+    const Real = window.__RealDate || Date; window.__RealDate = Real;
+    class Moved extends Real { constructor(...a) { if (a.length === 0) super(Real.now() + ms); else super(...a); } static now() { return Real.now() + ms; } }
+    window.Date = ms ? Moved : Real;
+  }, ms);
+  // what a browser sends when the window or the tab is shown again, all three at once
+  const look = () => page.evaluate(() => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event("pageshow")); });
+  let boots = 0;
+  const count = r => { if (r.url().endsWith("/api/bootstrap")) boots++; };
+  let r191 = {};
+  try {
+    await nav("#/home", 800);
+    page.on("request", count);
+    await look(); await sleep(500);
+    r191.sameDay = boots;
+    await moveClock(24 * 3600 * 1000); await look(); await sleep(900);
+    r191.nextDay = boots;
+    await look(); await sleep(500);
+    r191.again = boots;
+    r191.shell = await page.evaluate(() => !!document.querySelector(".main") && !/Could not reach the local server/.test(document.body.innerText));
+    await moveClock(0); await look(); await sleep(700);
+    page.off("request", count);
+    // the decoder: the leaf of the sample chain ends on 7 Jun 2027 at 00:00 UTC
+    const end = Date.UTC(2027, 5, 7), hour = 3600 * 1000;
+    await nav("#/cert", 900); await page.click("#btn-cert-sample"); await sleep(1200);
+    const words = async at => {
+      await moveClock(at - Date.now()); await look(); await sleep(400);
+      return page.evaluate(() => { const tile = [...document.querySelectorAll("#cert-tiles .tile")].find(t => t.querySelector(".tile-label").textContent === "Today"); const f = document.querySelector("#cert-findings .cert-finding"); return { tile: tile ? tile.querySelector(".cert-big").textContent : "", finding: f ? f.textContent : "" }; });
+    };
+    r191.h3 = await words(end - 3 * hour);
+    r191.h23 = await words(end - 23 * hour);
+    r191.h25 = await words(end - 25 * hour);
+    r191.after2 = await words(end + 2 * hour);
+    r191.after30 = await words(end + 30 * hour);
+    r191.note = await page.evaluate(() => { const n = document.querySelector("#cert-utc"); return n ? { text: n.textContent, hidden: !!n.closest('[aria-hidden="true"]') } : null; });
+    await moveClock(0); await look(); await sleep(500);
+    // a narrow window: a box with a minimum width stays inside its row (the page beside the side menu is 300px wide, then 240px)
+    const wide = async hash => { await nav(hash, 1200); return page.evaluate(() => { const main = document.querySelector(".main"); return main.scrollWidth - main.clientWidth; }); };
+    await page.setViewport({ width: 500, height: 800 });
+    r191.map = await wide("#/map"); r191.quiz = await wide("#/quiz");
+    await page.setViewport({ width: 440, height: 800 });
+    r191.map440 = await wide("#/map"); r191.quiz440 = await wide("#/quiz");
+  } catch (e) { r191 = { ...r191, failed: String(e) }; }
+  await moveClock(0);
+  await page.setViewport({ width: 1440, height: 960 }); await nav("#/home", 600);
+  const j191 = JSON.stringify(r191);
+  ok("the start data is not read again while the date stays the same", r191.sameDay === 0, j191);
+  ok("when the reader's date changes the start data is read again, once, and the page stays", r191.nextDay === 1 && r191.again === 1 && r191.shell === true, j191);
+  ok("with less than a day left the decoder says so and does not say today", !!r191.h3 && r191.h3.tile === "Less than a day left" && r191.h3.finding.includes("Expires in less than a day") && !!r191.h23 && r191.h23.tile === "Less than a day left" && !!r191.h25 && r191.h25.tile === "1 day left", j191);
+  ok("for a day after the end the decoder says that it expired less than a day ago", !!r191.after2 && r191.after2.tile === "Expired less than a day ago" && !!r191.after30 && r191.after30.tile === "Expired 1 day ago", j191);
+  ok("the decoder says once that its dates are in UTC, where a screen reader reads it", !!r191.note && r191.note.text.includes("UTC") && r191.note.hidden === false, j191);
+  ok("in a narrow window the boxes on the mind map and on the quiz setup stay inside the page", r191.map === 0 && r191.quiz === 0 && r191.map440 === 0 && r191.quiz440 === 0, j191);
+}
+
 // ---------------- dark mode
 await nav("#/lesson/14", 1500);
 await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /dark|light/i.test(x.textContent + (x.getAttribute("aria-label") || "") + (x.title || ""))); b?.click(); });

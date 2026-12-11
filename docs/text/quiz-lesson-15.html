@@ -55,11 +55,11 @@
 <p>Options:</p>
 <ul>
 <li>A. The CA/Browser Forum</li>
-<li>B. ASC X9's certificate policy, with DigiCert operating the PKI</li>
+<li>B. Each browser's root program</li>
 <li>C. The IETF</li>
-<li>D. Each browser's root program</li>
+<li>D. ASC X9's certificate policy, with DigiCert operating the PKI</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. ASC X9's certificate policy, with DigiCert operating the PKI</p>
+<p class="answer"><b>Answer:</b> D. ASC X9's certificate policy, with DigiCert operating the PKI</p>
 <p class="answer"><b>Why:</b> X9 follows the ASC X9 certificate policy, and DigiCert operates the PKI. That is a different rule book from public web PKI, which follows the CA/Browser Forum Baseline Requirements and each browser's root program. The IETF does not set the X9 policy.</p>
 <p class="answer">Explained in <a href="lesson-15.html#hierarchy-and-policy-differences">CS 15 · X9 Financial PKI</a>.</p>
 </article>
@@ -139,10 +139,10 @@
 <p><b>Question:</b> A team adds the X9 root and ICA to the Java cacerts on its app servers and says the trust setup is done. Per the checklist, what is still to check?</p>
 <p>Options:</p>
 <ul>
-<li>A. The browser root programs, which must first approve the X9 root</li>
+<li>A. Nothing more, because Java cacerts covers every X9 connection</li>
 <li>B. Other trust stores, such as MQ keystores and load balancer CA bundles</li>
 <li>C. The UAT root, which must also be added to the production stores</li>
-<li>D. Nothing more, because Java cacerts covers every X9 connection</li>
+<li>D. The browser root programs, which must first approve the X9 root</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. Other trust stores, such as MQ keystores and load balancer CA bundles</p>
 <p class="answer"><b>Why:</b> The checklist asks for the right root and ICA in every trust store, and names Java cacerts, MQ keystores, load balancer CA bundles, and CDN and proxy settings. One store is not enough because X9 roots are not there by default. Browsers do not trust X9 roots at all, and the UAT root must be kept apart from production, not added to it.</p>
@@ -153,12 +153,12 @@
 <p><b>Question:</b> A partner asks for one X9 certificate for *.bank.example to cover twelve hosts. What does the lesson say to do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Order the wildcard, since X9 follows the public wildcard rules</li>
-<li>B. Order the wildcard, but limit it to one year of validity</li>
-<li>C. Do not use a wildcard; list every FQDN or IP address instead</li>
-<li>D. Order the wildcard from the UAT root and use it in production</li>
+<li>A. Do not use a wildcard; list every FQDN or IP address instead</li>
+<li>B. Order the wildcard from the UAT root and use it in production</li>
+<li>C. Order the wildcard, but limit it to one year of validity</li>
+<li>D. Order the wildcard, since X9 follows the public wildcard rules</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Do not use a wildcard; list every FQDN or IP address instead</p>
+<p class="answer"><b>Answer:</b> A. Do not use a wildcard; list every FQDN or IP address instead</p>
 <p class="answer"><b>Why:</b> X9 does not allow wildcards: the checklist says to list every FQDN or IP, and gives the reason as a policy limit. Public web PKI allows wildcards, but X9 follows its own rules. A shorter validity does not make a wildcard acceptable, and a UAT certificate must never be used in production.</p>
 <p class="answer">Explained in <a href="lesson-15.html#checklist-for-an-x9-cert">CS 15 · X9 Financial PKI</a>.</p>
 </article>

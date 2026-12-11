@@ -12,7 +12,7 @@
 
 ![CS Learning Hub home screen: study stages in the side menu, the mind map entry and quiz practice tiles](docs/screenshot.png)
 
-Version: see `app/VERSION` (1.9.0).
+Version: see `app/VERSION` (1.9.1).
 
 ## Web version
 
@@ -31,7 +31,7 @@ The app draws its pages with JavaScript and keeps the detail in folds. A program
 How to use it:
 
 - The start page is `https://joeymiles.github.io/cs-learning-hub/text/`, and `llms.txt` beside the site's start page is the index written for an assistant.
-- To be quizzed, give an assistant the start page, or the question page of one lesson, and ask it to quiz you. Each question page says how the questions and answers are laid out.
+- To be quizzed, give an assistant the start page, or the question page of one lesson, and ask it to quiz you. Each question page says how the questions and answers are laid out. The page with all questions is long, and an assistant may read only its start: give it the page of one lesson.
 - In the web copy the bar of every lesson has **Text version**, and About and settings links to the start page.
 - In the app itself, `#/lesson/<n>?open=all` opens a lesson with every fold open.
 

@@ -21,12 +21,12 @@
 <p><b>Question:</b> What is the biggest operational danger with stateful hash-based signing keys (LMS and XMSS)?</p>
 <p>Options:</p>
 <ul>
-<li>A. Signatures are too small to verify</li>
-<li>B. Reusing a one-time leaf, for example after restoring a backup or cloning a VM</li>
+<li>A. Reusing a one-time leaf, for example after restoring a backup or cloning a VM</li>
+<li>B. Keys expire after 47 days</li>
 <li>C. They cannot be used in an HSM</li>
-<li>D. Keys expire after 47 days</li>
+<li>D. Signatures are too small to verify</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Reusing a one-time leaf, for example after restoring a backup or cloning a VM</p>
+<p class="answer"><b>Answer:</b> A. Reusing a one-time leaf, for example after restoring a backup or cloning a VM</p>
 <p class="answer"><b>Why:</b> These schemes are stateful: each one-time leaf in the tree may be used to sign only once. Restoring a backup or cloning a virtual machine can replay a leaf and make a forged signature possible. Keep the keys in an HSM that enforces the counter, and never restore the signer from backup. The signatures are not too small, the keys can be used in an HSM, and they do not expire after 47 days.</p>
 <p class="answer">Explained in <a href="lesson-21.html#stateful-hash-based-signatures-lms-and-xmss">CS 21 · PQ certificates</a>.</p>
 </article>
@@ -35,12 +35,12 @@
 <p><b>Question:</b> How do Merkle Tree Certificates shrink the post-quantum handshake?</p>
 <p>Options:</p>
 <ul>
-<li>A. The CA signs only a tree head; each certificate is an entry plus a short inclusion proof</li>
-<li>B. They drop signatures entirely and rely on DNS</li>
+<li>A. They reuse the root's signature for every site</li>
+<li>B. The CA signs only a tree head; each certificate is an entry plus a short inclusion proof</li>
 <li>C. They compress ML-DSA keys to 64 bytes</li>
-<li>D. They reuse the root's signature for every site</li>
+<li>D. They drop signatures entirely and rely on DNS</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The CA signs only a tree head; each certificate is an entry plus a short inclusion proof</p>
+<p class="answer"><b>Answer:</b> B. The CA signs only a tree head; each certificate is an entry plus a short inclusion proof</p>
 <p class="answer"><b>Why:</b> The CA signs the head of a Merkle tree, not every certificate separately. Each certificate is a leaf plus a short inclusion proof, which keeps the handshake small (in landmark-relative mode, under 1 KB of proof plus one public key and one handshake signature). The CA does not reuse a single root signature as if every site shared one certificate, and it does not drop signatures or shrink ML-DSA keys to 64 bytes.</p>
 <p class="answer">Explained in <a href="lesson-21.html#merkle-tree-certificates-mtc">CS 21 · PQ certificates</a>.</p>
 </article>
@@ -50,9 +50,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Letting a server that can present only one certificate also carry a post-quantum-issued one</li>
-<li>B. Making post-quantum certificates smaller by logging them in a Merkle tree</li>
+<li>B. Replacing the server's RSA or ECDSA key with a post-quantum key</li>
 <li>C. Encrypting TLS traffic with a classical and a post-quantum algorithm at once</li>
-<li>D. Replacing the server's RSA or ECDSA key with a post-quantum key</li>
+<li>D. Making post-quantum certificates smaller by logging them in a Merkle tree</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Letting a server that can present only one certificate also carry a post-quantum-issued one</p>
 <p class="answer"><b>Why:</b> Clients must eventually remove classical CAs to stop quantum downgrade attacks, but old servers have one certificate slot and cannot choose per client. A turducken hides a post-quantum opt-out certificate inside the ordinary certificate. Shrinking certificates is the goal of Merkle Tree Certificates, two-algorithm encryption describes hybrid key exchange, and the server's own key is not replaced by a turducken: it keeps its classical key.</p>
@@ -70,12 +70,12 @@
 <p><b>Question:</b> Where does the turducken draft place the embedded certificate so that legacy clients simply skip it?</p>
 <p>Options:</p>
 <ul>
-<li>A. As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate</li>
-<li>B. In a critical custom extension that every client must understand</li>
-<li>C. In the Subject name of the outer certificate</li>
-<li>D. In a second Certificate message sent after the handshake</li>
+<li>A. In a second Certificate message sent after the handshake</li>
+<li>B. In the Subject name of the outer certificate</li>
+<li>C. In a critical custom extension that every client must understand</li>
+<li>D. As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate</p>
+<p class="answer"><b>Answer:</b> D. As a new entry type in the Signed Certificate Timestamp (SCT) list extension of the outer certificate</p>
 <p class="answer"><b>Why:</b> Clients are expected to ignore SCT list entries of a type they do not recognise, so legacy clients validate the outer certificate as usual. A critical extension they do not understand would make legacy clients reject the certificate, the Subject name is not designed to carry a certificate, and a second handshake message would require changes to old servers, which cannot be updated.</p>
 <p class="answer">Explained in <a href="lesson-21.html#embedded-alternate-issuer-certificates-turducken">CS 21 · PQ certificates</a>.</p>
 </article>
@@ -112,9 +112,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Long-lived connections that stay open for a long time</li>
-<li>B. Fast links, where every extra byte is noticed at once</li>
+<li>B. Private PKI and mTLS, where handshakes are fewer and links fast</li>
 <li>C. New connections on slow or lossy networks and constrained devices</li>
-<li>D. Private PKI and mTLS, where handshakes are fewer and links fast</li>
+<li>D. Fast links, where every extra byte is noticed at once</li>
 </ul>
 <p class="answer"><b>Answer:</b> C. New connections on slow or lossy networks and constrained devices</p>
 <p class="answer"><b>Why:</b> Swapping ECDSA for ML-DSA everywhere grows the cryptographic bytes in a handshake from hundreds to about 15 KB. The lesson says that hurts most for new connections on slow or lossy networks, constrained devices, and anything with fixed buffers or packet limits. Long-lived connections and fast links barely notice, and plain ML-DSA chains are called workable for private PKI and mTLS.</p>
@@ -125,12 +125,12 @@
 <p><b>Question:</b> Why do post-quantum signatures make certificates a problem for TLS?</p>
 <p>Options:</p>
 <ul>
-<li>A. Their signatures and public keys are much larger, so the handshake carries far more bytes</li>
-<li>B. They take minutes to verify on a normal server, so every page loads far more slowly</li>
+<li>A. They take minutes to verify on a normal server, so every page loads far more slowly</li>
+<li>B. Their signatures and public keys are much larger, so the handshake carries far more bytes</li>
 <li>C. They cannot be written in the X.509 certificate format, so no CA is able to issue them</li>
 <li>D. Each key can sign only once, so every visit to a site needs a newly issued certificate</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Their signatures and public keys are much larger, so the handshake carries far more bytes</p>
+<p class="answer"><b>Answer:</b> B. Their signatures and public keys are much larger, so the handshake carries far more bytes</p>
 <p class="answer"><b>Why:</b> Swapping ECDSA for ML-DSA everywhere grows the cryptographic bytes in a handshake from hundreds to about 15 KB, because a chain carries several signatures and keys. Verifying them is not the problem, and ML-DSA does fit in X.509: the lesson says such chains are workable for private PKI. One-time keys belong to LMS and XMSS, which are used for firmware, not for web certificates.</p>
 <p class="answer">Explained in <a href="lesson-21.html#the-certificate-size-problem">CS 21 · PQ certificates</a>.</p>
 </article>

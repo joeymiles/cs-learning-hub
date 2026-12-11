@@ -23,7 +23,9 @@
    Usage: node tooling/build_text.cjs [--out docs] [--check]
    --check writes nothing. With it or without it, the script stops before it writes a file when a lesson page is
    short of text, a page is nearly empty, a link leads to a page or to an id that is not there, an entity is escaped
-   twice, a page does not have exactly one h1, a heading skips a level, or an id is used twice on a page.
+   twice, a page does not have exactly one h1, a heading skips a level, an id is used twice on a page, or, among the
+   questions of a lesson that have the same number of options, the right option falls on one letter more often than
+   on another by more than one.
    tooling/build.cjs runs both. */
 "use strict";
 const fs = require("fs");
@@ -154,6 +156,34 @@ function pageProblems(files) {
   return problems;
 }
 
+/** Faults in the order of the options on the quiz pages (pages.optionOrders): an order that does not hold every
+    option of its question once, and a lesson in which, among the questions with the same number of options, one
+    letter is the right one more often than another by more than one. A learner could answer such a lesson by
+    letter. Questions with different numbers of options are counted apart, as optionOrders spreads them apart.
+    Returns one line per fault. */
+function optionProblems(questions, orders) {
+  const problems = [];
+  const counts = new Map();                    // lesson and number of options -> how often each letter is the right one
+  for (const q of questions) {
+    if (q.type !== "mcq" && q.type !== "next") continue;
+    const order = orders.get(q.id) || [];
+    const n = q.choices.length;
+    if (order.length !== n || [...order].sort((a, b) => a - b).some((place, i) => place !== i)) {
+      problems.push(`question ${q.id}: the order of its options (${order.join(", ")}) does not hold each of its ${n} options once`);
+      continue;
+    }
+    const key = `lesson ${q.topic}, questions with ${n} options`;
+    if (!counts.has(key)) counts.set(key, Array(n).fill(0));
+    counts.get(key)[order.indexOf(q.answer)]++;
+  }
+  for (const [key, count] of counts) {
+    if (Math.max(...count) - Math.min(...count) > 1) {
+      problems.push(`${key}: the right option falls on the letters ${count.join(", ")} times, which is not even`);
+    }
+  }
+  return problems;
+}
+
 /** Make every page in memory. Returns { files: name -> HTML, llms, problems, lessonWords, questions }. */
 function build() {
   const app = renderApp();
@@ -168,6 +198,7 @@ function build() {
     pageIds: Object.fromEntries(app.lessons.map(l => [l.pageId, l.n])),
     order: [...app.stages.flatMap(stage => stage.lessons), app.glossaryN],      // study order, the glossary last
     countOf: n => bank.questions.filter(q => q.topic === n).length,
+    orders: pages.optionOrders(bank.questions),
     topNav: `${link("index.html", "Text version: all pages")} · ${link("../index.html", "The app (needs JavaScript)")}`,
   };
   const files = {};
@@ -180,7 +211,11 @@ function build() {
     if (words < (lesson.n === app.glossaryN ? 100 : 600)) problems.push(`lesson ${lesson.n}: only ${words} words of text`);
   }
   if (bank.questions.length < 150) problems.push(`only ${bank.questions.length} questions in the bank`);
+  problems.push(...optionProblems(bank.questions, ctx.orders));
   Object.assign(files, pages.quizPages(ctx), pages.casePages(ctx), pages.toolboxPages(ctx));
+  // the index says how long the page with all questions is, to the nearest thousand words
+  const words = html => decode(html.replace(/<[^>]+>/g, " ")).split(/\s+/).filter(Boolean).length;
+  ctx.quizWords = Math.round(words(files["quiz.html"]) / 1000) * 1000;
   files["dates.html"] = pages.datesPage(ctx);
   files["outline.html"] = pages.outlinePage(ctx);
   files["puns.html"] = pages.punsPage(ctx);

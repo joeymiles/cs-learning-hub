@@ -25,12 +25,12 @@
 <p><b>Question:</b> OCSP: the client has the server's certificate. What happens next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Client asks the root CA to re-sign</li>
+<li>A. OCSP request: status of serial X?</li>
 <li>B. Server staples a response</li>
-<li>C. OCSP request: status of serial X?</li>
-<li>D. Client downloads the full CRL</li>
+<li>C. Client downloads the full CRL</li>
+<li>D. Client asks the root CA to re-sign</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. OCSP request: status of serial X?</p>
+<p class="answer"><b>Answer:</b> A. OCSP request: status of serial X?</p>
 <p class="answer"><b>Why:</b> The client sends an OCSP request for that certificate's serial number to the responder URL in the AIA extension. In this flow it does not download the full CRL, and the server is not stapling a response — that is a different revocation method.</p>
 <p class="answer">Explained in <a href="lesson-12.html#pick-a-method-and-watch-it">CS 12 · Revocation</a>.</p>
 </article>
@@ -46,9 +46,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Certificate + stapled OCSP response</li>
-<li>B. A new certificate from the CA</li>
-<li>C. The certificate only, so the client must contact the OCSP responder itself</li>
-<li>D. An empty CRL</li>
+<li>B. The certificate only, so the client must contact the OCSP responder itself</li>
+<li>C. An empty CRL</li>
+<li>D. A new certificate from the CA</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Certificate + stapled OCSP response</p>
 <p class="answer"><b>Why:</b> The server returns its certificate plus the cached, CA-signed OCSP response, so the client does not have to contact the CA. That is the point of stapling: better privacy and fewer failed checks than a live OCSP lookup. The CA does not issue a new certificate in this step.</p>
@@ -66,12 +66,12 @@
 <p><b>Question:</b> CRL: the client has downloaded the CRL file. What does it do next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Send the CRL back to the server</li>
-<li>B. Ask the OCSP responder to confirm</li>
-<li>C. Delete the certificate from its trust store</li>
-<li>D. Look up the serial in the list</li>
+<li>A. Ask the OCSP responder to confirm</li>
+<li>B. Delete the certificate from its trust store</li>
+<li>C. Look up the serial in the list</li>
+<li>D. Send the CRL back to the server</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. Look up the serial in the list</p>
+<p class="answer"><b>Answer:</b> C. Look up the serial in the list</p>
 <p class="answer"><b>Why:</b> The client looks up the certificate's serial number in the signed list. If the serial is listed, the certificate is revoked. The client does not send the CRL back to the server, ask OCSP to confirm the same fact, or delete the certificate from its trust store just because it downloaded a CRL.</p>
 <p class="answer">Explained in <a href="lesson-12.html#pick-a-method-and-watch-it">CS 12 · Revocation</a>.</p>
 </article>
@@ -80,9 +80,9 @@
 <p><b>Question:</b> Most browsers soft-fail when an OCSP lookup does not get an answer. What does that mean?</p>
 <p>Options:</p>
 <ul>
-<li>A. If the certificate is revoked, the connection continues</li>
-<li>B. The browser retries forever until it gets an answer</li>
-<li>C. The browser never checks revocation</li>
+<li>A. The browser never checks revocation</li>
+<li>B. If the certificate is revoked, the connection continues</li>
+<li>C. The browser retries forever until it gets an answer</li>
 <li>D. If the responder can't be reached, the connection continues</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. If the responder can't be reached, the connection continues</p>
@@ -128,12 +128,12 @@
 <p><b>Question:</b> A non-browser application accepted a site's old certificate. After the site renewed with Let's Encrypt, the application rejects the new certificate, although it is valid and not revoked. What is the most likely cause?</p>
 <p>Options:</p>
 <ul>
-<li>A. The application soft-fails, so it refuses when the responder is unreachable</li>
-<li>B. The CA no longer has to publish CRLs, so no revocation data exists</li>
-<li>C. The application hard-requires an OCSP URL, and the certificate has none</li>
-<li>D. The browser push lists have not yet been updated with the new serial</li>
+<li>A. The CA no longer has to publish CRLs, so no revocation data exists</li>
+<li>B. The application hard-requires an OCSP URL, and the certificate has none</li>
+<li>C. The browser push lists have not yet been updated with the new serial</li>
+<li>D. The application soft-fails, so it refuses when the responder is unreachable</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. The application hard-requires an OCSP URL, and the certificate has none</p>
+<p class="answer"><b>Answer:</b> B. The application hard-requires an OCSP URL, and the certificate has none</p>
 <p class="answer"><b>Why:</b> Let's Encrypt dropped OCSP URLs from its certificates and now publishes revocation only through CRLs. Non-browser software that hard-requires an OCSP URL can break with certificates that lack one. Soft-fail means the opposite of refusing: the client trusts the certificate when it cannot get an answer. CRLs are mandatory for public TLS CAs; it is OCSP that became optional. Push lists such as CRLSets and CRLite are what browsers use, and this is not a browser.</p>
 <p class="answer">Explained in <a href="lesson-12.html#where-the-public-web-is-heading">CS 12 · Revocation</a>.</p>
 </article>

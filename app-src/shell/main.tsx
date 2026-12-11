@@ -14,6 +14,8 @@ import { PracticeMap } from "./practice";
 import { PunsPage } from "./puns";
 import { ModalHost, useModal } from "./modal";
 import { apiGet, apiPost, reportError, isWebPage } from "./api";
+import { localToday } from "./webstore";
+import { onLook } from "./clock";
 import { AppIcon } from "./icon";
 import { useAppActions } from "./actions";
 import { SideSearch } from "./search";
@@ -363,8 +365,41 @@ function App() {
   const [dark, setDarkState] = useState(false);
   const questions = useQuestions();
   const [quizCfg, setQuizCfg] = useState<QuizConfig | null>(null);
-  const refresh = () => apiGet<Boot>("/api/bootstrap").then(setBoot).catch(e => setErr(String(e)));
-  useEffect(() => { apiGet<Boot>("/api/bootstrap").then(b => { setBoot(b); const th = b.settings.theme; setDarkState(th ? th === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches); }).catch(e => setErr(String(e))); }, []);
+  // The start data is read when the app opens, after a quiz, on Missed questions, after some actions on About and
+  // on the cases, and when the date changes (below). The desktop server answers requests side by side, so two
+  // answers can come back in the other order: an answer is put in place unless the answer to a later request is
+  // there already. quiet: a read that fails changes nothing on screen. Without it a failure puts the error line
+  // below in place of the app, as it always has for a read that follows something the reader did.
+  const asked = useRef(0), applied = useRef(0);
+  const readOn = useRef("");          // the reader's own date at the request whose answer is on screen
+  const read = (quiet: boolean): Promise<Boot | null> => {
+    const mine = ++asked.current, day = localToday();
+    return apiGet<Boot>("/api/bootstrap").then(
+      b => { if (mine < applied.current) return null; applied.current = mine; readOn.current = day; setBoot(b); return b; },
+      e => { if (!quiet && mine > applied.current) setErr(String(e)); return null; },
+    );
+  };
+  const refresh = () => read(false);
+  useEffect(() => { void read(false).then(b => { if (!b) return; const th = b.settings.theme; setDarkState(th ? th === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches); }); }, []);
+  // What counts as today, and which missed questions are due, is part of the start data. An app left open past
+  // midnight went on showing yesterday: Home said that nothing was due on a day when questions were. So the start
+  // data is read again once the reader's date has changed. The check runs at every look of the page's clock
+  // (clock.ts): once a minute, and at once when the window or the tab is shown again. It compares two dates of the
+  // reader's own clock and never the date in the start data: a test server gives a date of its own choosing
+  // (CSLH_TODAY), and the check would then read on and on.
+  // When a read for a change of date was started and is still unanswered (0: none). One that has had no answer
+  // for 30 s is tried again at the next look.
+  const quietAt = useRef(0);
+  useEffect(() => {
+    const check = () => {
+      if (!readOn.current || localToday() === readOn.current) return;
+      const t = performance.now();
+      if (quietAt.current && t - quietAt.current < 30_000) return;       // one was started less than 30 s ago
+      quietAt.current = t || 1;
+      void read(true).then(() => { quietAt.current = 0; });
+    };
+    return onLook(check);
+  }, []);
   const setDark = (d: boolean) => { setDarkState(d); apiPost("/api/settings", { theme: d ? "dark" : "light" }).catch(() => {}); };
   const theme = dark ? THEMES.dark : THEMES.light;
   useEffect(() => { document.documentElement.dataset.theme = theme.kind; document.documentElement.style.colorScheme = theme.kind; }, [theme.kind]);

@@ -82,12 +82,12 @@
 <p><b>Question:</b> What is a practical reason to keep two public CAs ready?</p>
 <p>Options:</p>
 <ul>
-<li>A. If one CA is distrusted by a browser or has an outage, you can switch quickly</li>
-<li>B. It doubles encryption strength</li>
-<li>C. CT logs only accept one CA per domain</li>
+<li>A. It doubles encryption strength</li>
+<li>B. CT logs only accept one CA per domain</li>
+<li>C. If one CA is distrusted by a browser or has an outage, you can switch quickly</li>
 <li>D. Browsers require two certificates per site</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. If one CA is distrusted by a browser or has an outage, you can switch quickly</p>
+<p class="answer"><b>Answer:</b> C. If one CA is distrusted by a browser or has an outage, you can switch quickly</p>
 <p class="answer"><b>Why:</b> If a CA is distrusted by a browser or has a serious outage, you may have to replace certificates quickly. A second public CA, listed in your CAA record, is the usual mitigation. Two CAs do not double encryption, and browsers do not require two certificates per site.</p>
 <p class="answer">Explained in <a href="lesson-07.html#how-public-trust-is-governed">CS 7 · Public CAs</a>.</p>
 </article>
@@ -150,12 +150,12 @@
 <p><b>Question:</b> A team wants the DigiCert platform that discovers certificates with sensors, keeps the inventory, automates through agents and ACME, and can also manage certificates from other CAs. Which one is it?</p>
 <p>Options:</p>
 <ul>
-<li>A. CertCentral</li>
-<li>B. Trust Lifecycle Manager</li>
+<li>A. Trust Lifecycle Manager</li>
+<li>B. Sectigo Certificate Manager</li>
 <li>C. DigiCert ONE</li>
-<li>D. Sectigo Certificate Manager</li>
+<li>D. CertCentral</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Trust Lifecycle Manager</p>
+<p class="answer"><b>Answer:</b> A. Trust Lifecycle Manager</p>
 <p class="answer"><b>Why:</b> Trust Lifecycle Manager (TLM) is DigiCert's CLM platform: discovery with sensors, inventory, profiles and automation, and it can manage certificates from other CAs too. CertCentral is for ordering, validation, renewals and reissues of DigiCert certificates. DigiCert ONE is the umbrella platform that hosts TLM, not the CLM tool itself. Sectigo Certificate Manager does a similar job, but it is Sectigo's platform.</p>
 <p class="answer">Explained in <a href="lesson-07.html#digicert">CS 7 · Public CAs</a>.</p>
 </article>
@@ -164,12 +164,12 @@
 <p><b>Question:</b> A team plans to move its public TLS certificates from DigiCert to Sectigo and asks what will really differ day to day. What is the best answer?</p>
 <p>Options:</p>
 <ul>
-<li>A. The portals, API shapes, validation teams, contract terms and integrations</li>
-<li>B. The Baseline Requirements that the issued certificates have to follow</li>
-<li>C. Whether ACME with External Account Binding can be used for issuance</li>
-<li>D. Whether DV, OV and EV public TLS certificates can all be ordered</li>
+<li>A. Whether DV, OV and EV public TLS certificates can all be ordered</li>
+<li>B. Whether ACME with External Account Binding can be used for issuance</li>
+<li>C. The Baseline Requirements that the issued certificates have to follow</li>
+<li>D. The portals, API shapes, validation teams, contract terms and integrations</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The portals, API shapes, validation teams, contract terms and integrations</p>
+<p class="answer"><b>Answer:</b> D. The portals, API shapes, validation teams, contract terms and integrations</p>
 <p class="answer"><b>Why:</b> Both CAs are bound by the same CA/B Forum rules, so the certificates follow the same Baseline Requirements and look nearly identical apart from the issuer chain. Both offer DV, OV and EV public TLS, and both offer ACME with EAB, so those do not change. What differs is the portal, the API shapes, the validation teams, the contract terms and the integrations.</p>
 <p class="answer">Explained in <a href="lesson-07.html#neutral-side-by-side">CS 7 · Public CAs</a>.</p>
 </article>
@@ -179,11 +179,11 @@
 <p>Options:</p>
 <ul>
 <li>A. The certificates were not logged in Certificate Transparency logs</li>
-<li>B. The certificates are longer-lived than the CA/B Forum limit allows</li>
-<li>C. The private root was not installed in that client's trust store</li>
+<li>B. The private root was not installed in that client's trust store</li>
+<li>C. The certificates are longer-lived than the CA/B Forum limit allows</li>
 <li>D. The browser root programs have not yet added the managed root</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. The private root was not installed in that client's trust store</p>
+<p class="answer"><b>Answer:</b> B. The private root was not installed in that client's trust store</p>
 <p class="answer"><b>Why:</b> Managed PKI is a private CA hierarchy that the vendor hosts. Its certificates chain to your private root, so you have to distribute that root to your own trust stores, just as with ADCS or X9. Private CAs are outside the browser CT regime, and a managed or private CA follows your rules and can use any lifetime, so CT and CA/B limits are not the problem. Root programs decide on public CAs; a private root is trusted only where you install it.</p>
 <p class="answer">Explained in <a href="lesson-07.html#managed-pki-mpki">CS 7 · Public CAs</a>.</p>
 </article>
@@ -192,12 +192,12 @@
 <p><b>Question:</b> Cloudflare offers to provide the certificate for a website it sits in front of. Who signs the certificate that visitors see?</p>
 <p>Options:</p>
 <ul>
-<li>A. A public CA that Cloudflare partners with</li>
-<li>B. Cloudflare, with its own public root</li>
+<li>A. Cloudflare, with its own public root</li>
+<li>B. A public CA that Cloudflare partners with</li>
 <li>C. The website owner's internal CA</li>
 <li>D. Cloudflare's Origin CA</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. A public CA that Cloudflare partners with</p>
+<p class="answer"><b>Answer:</b> B. A public CA that Cloudflare partners with</p>
 <p class="answer"><b>Why:</b> Cloudflare is a platform, not a public CA. For publicly trusted certificates it partners with public CAs (Let's Encrypt, Google Trust Services and SSL.com), so your CAA records must allow the CA it uses. Its Origin CA is a different thing: those certificates protect only the link between Cloudflare and your server. An internal CA is not involved: visitors' browsers do not trust it. If you upload your own certificate, it comes from your public CA.</p>
 <p class="answer">Explained in <a href="lesson-07.html#platforms-that-get-certificates-for-you-cloudflare">CS 7 · Public CAs</a>.</p>
 </article>

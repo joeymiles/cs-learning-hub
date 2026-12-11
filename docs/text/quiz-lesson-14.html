@@ -22,8 +22,8 @@
 <p>Options:</p>
 <ul>
 <li>A. Open-source Java software for running a certificate authority</li>
-<li>B. A Windows Server role that issues certificates from Active Directory</li>
-<li>C. A hardware security module made by Keyfactor</li>
+<li>B. A hardware security module made by Keyfactor</li>
+<li>C. A Windows Server role that issues certificates from Active Directory</li>
 <li>D. A Java library for encrypting files</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Open-source Java software for running a certificate authority</p>
@@ -72,12 +72,12 @@
 <p><b>Question:</b> Which statement best compares EJBCA with Microsoft ADCS?</p>
 <p>Options:</p>
 <ul>
-<li>A. ADCS is built around Windows and Active Directory; EJBCA is not tied to a directory or an operating system</li>
-<li>B. EJBCA is a free ADCS replacement with identical templates and autoenrollment in every edition</li>
-<li>C. ADCS cannot keep its CA key in an HSM, while EJBCA Enterprise can</li>
+<li>A. EJBCA is a free ADCS replacement with identical templates and autoenrollment in every edition</li>
+<li>B. ADCS cannot keep its CA key in an HSM, while EJBCA Enterprise can</li>
+<li>C. ADCS is built around Windows and Active Directory; EJBCA is not tied to a directory or an operating system</li>
 <li>D. EJBCA only issues certificates for Java applications, while ADCS issues for any use</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. ADCS is built around Windows and Active Directory; EJBCA is not tied to a directory or an operating system</p>
+<p class="answer"><b>Answer:</b> C. ADCS is built around Windows and Active Directory; EJBCA is not tied to a directory or an operating system</p>
 <p class="answer"><b>Why:</b> Both are certificate authorities. ADCS is a Windows Server role that reads templates from Active Directory; EJBCA is a Java application with its own RA, profiles and many enrolment protocols, and runs on Linux, Windows or containers. It is not an identical replacement: Microsoft auto-enrollment support is documented as an Enterprise feature. ADCS can use an HSM (lesson 9), and EJBCA issues certificates for any use, not just Java applications.</p>
 <p class="answer">Explained in <a href="lesson-14.html#ejbca-and-microsoft-adcs-animated">CS 14 · EJBCA</a>.</p>
 </article>
@@ -124,12 +124,12 @@
 <p><b>Question:</b> An EJBCA team moves a CA key into an HSM. An algorithm they planned to use is no longer offered. Per the lesson, what is the most likely cause?</p>
 <p>Options:</p>
 <ul>
-<li>A. The end entity profile blocks that algorithm for every requester</li>
-<li>B. The VA has not yet published a CRL for the new CA key</li>
-<li>C. The PKCS#11 provider or the HSM itself does not support it</li>
-<li>D. The offline root CA has not yet approved the algorithm</li>
+<li>A. The offline root CA has not yet approved the algorithm</li>
+<li>B. The PKCS#11 provider or the HSM itself does not support it</li>
+<li>C. The VA has not yet published a CRL for the new CA key</li>
+<li>D. The end entity profile blocks that algorithm for every requester</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. The PKCS#11 provider or the HSM itself does not support it</p>
+<p class="answer"><b>Answer:</b> B. The PKCS#11 provider or the HSM itself does not support it</p>
 <p class="answer"><b>Why:</b> The lesson says that, with an HSM, the available algorithms can be limited by both the PKCS#11 provider and the HSM itself. The end entity profile is about identity fields, not algorithms; algorithms belong to the certificate profile. The VA only reports status, and the offline root signs intermediates and CRLs; neither decides which algorithms an HSM offers.</p>
 <p class="answer">Explained in <a href="lesson-14.html#keys-and-hsms">CS 14 · EJBCA</a>.</p>
 </article>
@@ -138,9 +138,9 @@
 <p><b>Question:</b> A company keeps its code-signing keys on every build machine. What does a central signing service such as SignServer change?</p>
 <p>Options:</p>
 <ul>
-<li>A. Each build machine gets its own CA to issue signing certificates</li>
+<li>A. The keys stay on the build machines but the CA keeps a backup copy</li>
 <li>B. The TLS certificates on the build machines are reused to sign code</li>
-<li>C. The keys stay on the build machines but the CA keeps a backup copy</li>
+<li>C. Each build machine gets its own CA to issue signing certificates</li>
 <li>D. The keys sit in an HSM behind one service, with an audit trail</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. The keys sit in an HSM behind one service, with an audit trail</p>

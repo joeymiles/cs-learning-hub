@@ -21,8 +21,8 @@
 <p><b>Question:</b> Which key does a Certificate Authority use to sign a certificate?</p>
 <p>Options:</p>
 <ul>
-<li>A. The subscriber's public key</li>
-<li>B. The CA's public key</li>
+<li>A. The CA's public key</li>
+<li>B. The subscriber's public key</li>
 <li>C. The subscriber's private key</li>
 <li>D. The CA's private key</li>
 </ul>
@@ -55,12 +55,12 @@
 <p><b>Question:</b> Where does a client get the root certificates it trusts?</p>
 <p>Options:</p>
 <ul>
-<li>A. From the CA's OCSP responder</li>
-<li>B. From the server during the handshake</li>
+<li>A. From the server during the handshake</li>
+<li>B. From its trust store (OS, browser or app root store)</li>
 <li>C. From the certificate's SAN field</li>
-<li>D. From its trust store (OS, browser or app root store)</li>
+<li>D. From the CA's OCSP responder</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. From its trust store (OS, browser or app root store)</p>
+<p class="answer"><b>Answer:</b> B. From its trust store (OS, browser or app root store)</p>
 <p class="answer"><b>Why:</b> Roots are pre-installed in the client's trust store (the OS, browser or application store). A server does not need to send the root, and the client must not learn a new root from the handshake, from OCSP or from the SAN field.</p>
 <p class="answer">Explained in <a href="lesson-03.html#trust-stores">CS 3 · Keys, CAs and trust</a>.</p>
 </article>
@@ -148,12 +148,12 @@
 <p><b>Question:</b> Bob wants to send Alice a file that only she can read. He has validated her certificate. According to the lesson, what does he encrypt with Alice's public key in practice?</p>
 <p>Options:</p>
 <ul>
-<li>A. The whole file, one block at a time</li>
-<li>B. A SHA-256 hash of the whole file</li>
-<li>C. A random symmetric (AES) key</li>
-<li>D. His own private key, then the file</li>
+<li>A. A random symmetric (AES) key</li>
+<li>B. His own private key, then the file</li>
+<li>C. A SHA-256 hash of the whole file</li>
+<li>D. The whole file, one block at a time</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. A random symmetric (AES) key</p>
+<p class="answer"><b>Answer:</b> A. A random symmetric (AES) key</p>
 <p class="answer"><b>Why:</b> Anyone can encrypt to Alice with her public key, but in practice a random symmetric (AES) key is encrypted, not the whole file. Only Alice's private key can unlock it. Hashing is part of signing, not of keeping the file secret, and a private key must never leave its protected home.</p>
 <p class="answer">Explained in <a href="lesson-03.html#signing-vs-encrypting-animated">CS 3 · Keys, CAs and trust</a>.</p>
 </article>

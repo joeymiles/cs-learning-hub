@@ -25,10 +25,10 @@
 <p><b>Question:</b> ADCS autoenrollment: Group Policy turned autoenrollment on. What does the client do next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Email the CA administrator</li>
-<li>B. Download the root CRL only</li>
+<li>A. Copy a .pfx from a file share</li>
+<li>B. Email the CA administrator</li>
 <li>C. Read templates from AD</li>
-<li>D. Copy a .pfx from a file share</li>
+<li>D. Download the root CRL only</li>
 </ul>
 <p class="answer"><b>Answer:</b> C. Read templates from AD</p>
 <p class="answer"><b>Why:</b> The client reads the certificate templates published in Active Directory and uses the ones it has Enroll and Autoenroll rights on. It does not copy a .pfx from a file share or email the CA administrator.</p>
@@ -47,9 +47,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Check template + permissions</li>
-<li>B. Send the private key back to the client</li>
-<li>C. Issue whatever the request asks for</li>
-<li>D. Ask a public CA to countersign</li>
+<li>B. Ask a public CA to countersign</li>
+<li>C. Send the private key back to the client</li>
+<li>D. Issue whatever the request asks for</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Check template + permissions</p>
 <p class="answer"><b>Why:</b> The CA enforces the template and its permissions, and usually builds the subject from Active Directory, before it issues. It does not issue whatever the request asks for, and it must never send the private key back — the client generated that key locally.</p>
@@ -60,12 +60,12 @@
 <p><b>Question:</b> A certificate template allows client authentication, so its certificates can be used to log on. Which other setting makes it open to the ESC1 attack?</p>
 <p>Options:</p>
 <ul>
-<li>A. The template uses 4096-bit RSA keys for every certificate</li>
-<li>B. The template requires approval by a CA manager before issue</li>
-<li>C. Low-privileged users can enroll and supply the subject name</li>
-<li>D. The template gives certificates a one-year validity period</li>
+<li>A. The template gives certificates a one-year validity period</li>
+<li>B. Low-privileged users can enroll and supply the subject name</li>
+<li>C. The template uses 4096-bit RSA keys for every certificate</li>
+<li>D. The template requires approval by a CA manager before issue</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Low-privileged users can enroll and supply the subject name</p>
+<p class="answer"><b>Answer:</b> B. Low-privileged users can enroll and supply the subject name</p>
 <p class="answer"><b>Why:</b> ESC1 works when a low-privileged user can enroll on a client-authentication template and supply any subject or SAN, including an administrator's name. The CA then issues a certificate the attacker can use to log on as that admin (PKINIT). Requiring manager approval, building the subject from Active Directory, or tightening Enroll rights are fixes, not the vulnerability. Key size and a one-year lifetime are not what makes ESC1 possible.</p>
 <p class="answer">Explained in <a href="lesson-08.html#certificate-templates">CS 8 · Microsoft ADCS</a>.</p>
 </article>
@@ -99,12 +99,12 @@
 <p><b>Question:</b> What does NDES (Network Device Enrollment Service) do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Publishes issued certificates to CT logs</li>
-<li>B. Takes over from the root CA while it is offline</li>
-<li>C. Speaks SCEP to devices and passes their requests to the CA</li>
-<li>D. Signs SSH host keys for network devices</li>
+<li>A. Speaks SCEP to devices and passes their requests to the CA</li>
+<li>B. Publishes issued certificates to CT logs</li>
+<li>C. Signs SSH host keys for network devices</li>
+<li>D. Takes over from the root CA while it is offline</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Speaks SCEP to devices and passes their requests to the CA</p>
+<p class="answer"><b>Answer:</b> A. Speaks SCEP to devices and passes their requests to the CA</p>
 <p class="answer"><b>Why:</b> NDES is a SCEP front end: network devices and MDM-managed devices send a SCEP request to NDES, which forwards it to the issuing CA. It does not replace the root CA, publish Certificate Transparency logs, or sign SSH host keys.</p>
 <p class="answer">Explained in <a href="lesson-08.html#enrollment-flows">CS 8 · Microsoft ADCS</a>.</p>
 </article>
@@ -114,11 +114,11 @@
 <p>Options:</p>
 <ul>
 <li>A. The offline root CA's CRL expired and was not republished</li>
-<li>B. The older certificates lack a strong mapping such as the SID extension</li>
+<li>B. The NDES server stopped forwarding SCEP requests to the CA</li>
 <li>C. Autoenrollment was switched off in the domain's Group Policy</li>
-<li>D. The NDES server stopped forwarding SCEP requests to the CA</li>
+<li>D. The older certificates lack a strong mapping such as the SID extension</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. The older certificates lack a strong mapping such as the SID extension</p>
+<p class="answer"><b>Answer:</b> D. The older certificates lack a strong mapping such as the SID extension</p>
 <p class="answer"><b>Why:</b> The September 2025 updates removed compatibility mode, so domain controllers now require a strong certificate mapping: the SID extension or an explicit mapping. Older logon certificates without it fail, while new ones that carry it work. An expired CRL would break validation across the company, not only for older certificates. Autoenrollment and NDES are ways to get certificates; they do not decide whether a domain controller accepts one at logon.</p>
 <p class="answer">Explained in <a href="lesson-08.html#certificate-templates">CS 8 · Microsoft ADCS</a>.</p>
 </article>

@@ -14,6 +14,7 @@ import type { BuzanBranch } from "./buzan";
 import { linkHref } from "./cases";
 import type { CaseLink } from "./cases";
 import { giveCert } from "./certhand";
+import { useNow } from "./clock";
 import { TOOLS, readOutput, diffLines, HOLDS_KEY, MAX_PASTE } from "./toolread";
 import type { Read, Report } from "./toolread";
 import DATA from "../content/toolbox.json";
@@ -292,7 +293,9 @@ export function ToolReadPage() {
   const [tool, setTool] = useState("");
   const [all, setAll] = useState(true);
   const [refused, setRefused] = useState("");
-  const [now] = useState(() => Date.now());
+  // readOutput measures the dates in the output against the present moment, renewed while the page stays open
+  // (clock.ts). Before, it was the moment the page was opened, for everything pasted after that.
+  const now = useNow();
   const take = (v: string) => {
     if (HOLDS_KEY.test(v)) { setText(""); setRefused("key"); return; }      // key material is not left in the box
     if (v.length > MAX_PASTE) { setText(""); setRefused("big"); return; }

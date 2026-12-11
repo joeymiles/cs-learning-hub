@@ -507,7 +507,8 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
     <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole learning set. Eight numbered branches, read clockwise from the top right, hold the 20 lessons in study order. Click a branch to see its lessons and their keywords, then click a lesson to see each keyword explained. A text outline of every branch is below the map.">
       <Section>
         <div ref={top} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 8, scrollMarginTop: 16 }}>
-          <div style={{ minWidth: 280 }}>
+          {/* At least 280px wide, but never wider than the row: in a narrow window the row is narrower than that. */}
+          <div style={{ minWidth: "min(280px, 100%)" }}>
             <Select label="Zoom to" options={options} value={dest.current} onChange={pick} />
           </div>
           <span className={ctl(v.stage !== null)}><Button label="Back to full map" variant="quiet" disabled={v.stage === null} onClick={() => goTo(null, null)} /></span>

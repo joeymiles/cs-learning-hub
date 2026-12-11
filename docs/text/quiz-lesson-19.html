@@ -21,12 +21,12 @@
 <p><b>Question:</b> What does crypto agility mean?</p>
 <p>Options:</p>
 <ul>
-<li>A. Rotating passwords monthly</li>
-<li>B. Buying certificates from many CAs</li>
-<li>C. Using the newest algorithm everywhere immediately</li>
-<li>D. Being able to swap algorithms, key sizes or CAs quickly without redesigning systems</li>
+<li>A. Being able to swap algorithms, key sizes or CAs quickly without redesigning systems</li>
+<li>B. Using the newest algorithm everywhere immediately</li>
+<li>C. Buying certificates from many CAs</li>
+<li>D. Rotating passwords monthly</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. Being able to swap algorithms, key sizes or CAs quickly without redesigning systems</p>
+<p class="answer"><b>Answer:</b> A. Being able to swap algorithms, key sizes or CAs quickly without redesigning systems</p>
 <p class="answer"><b>Why:</b> Crypto agility is the ability to swap algorithms, key sizes or CAs quickly, without redesigning the system. It is not the same as buying from many CAs, rotating passwords, or rushing the newest algorithm everywhere at once. You cannot swap what you cannot find, so an inventory is the first step.</p>
 <p class="answer">Explained in <a href="lesson-19.html#what-crypto-agility-means">CS 19 · Crypto agility</a>.</p>
 </article>
@@ -75,12 +75,12 @@
 <p><b>Question:</b> With 47-day maximum lifetimes, roughly how many times a year does each public certificate need replacing at minimum?</p>
 <p>Options:</p>
 <ul>
-<li>A. About 8</li>
-<li>B. About 4</li>
-<li>C. About 2</li>
-<li>D. About 47</li>
+<li>A. About 47</li>
+<li>B. About 2</li>
+<li>C. About 4</li>
+<li>D. About 8</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. About 8</p>
+<p class="answer"><b>Answer:</b> D. About 8</p>
 <p class="answer"><b>Why:</b> 365 ÷ 47 is about 7.8, so each public certificate needs replacing at least about eight times a year, and real renewals happen before expiry, so in practice more. That is why manual renewal stops scaling. It is not four, two, or once for every day of lifetime.</p>
 <p class="answer">Explained in <a href="lesson-19.html#the-cost-of-47-days-calculator">CS 19 · Crypto agility</a>.</p>
 </article>
@@ -97,9 +97,9 @@
 <p>Options:</p>
 <ul>
 <li>A. One protecting data that must stay secret for 20+ years, with a long migration</li>
-<li>B. A test server with no sensitive data</li>
+<li>B. Short-lived public web certificates</li>
 <li>C. Systems already on hybrid ML-KEM</li>
-<li>D. Short-lived public web certificates</li>
+<li>D. A test server with no sensitive data</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. One protecting data that must stay secret for 20+ years, with a long migration</p>
 <p class="answer"><b>Why:</b> Mosca's theorem says that if the years data must stay secret (x) plus the years the migration will take (y) is greater than the years until a quantum computer arrives (z), that data is already at risk. Systems with a long secrecy need and a long migration cross that line first, so they go first. A test server with no sensitive data, or systems already on hybrid ML-KEM, can wait; short-lived public web certificates are easier to replace later.</p>
@@ -148,11 +148,11 @@
 <p>Options:</p>
 <ul>
 <li>A. Keep the pin and renew that one certificate by hand each time</li>
-<li>B. Replace it with CA or key pinning plus backups, or remove it</li>
-<li>C. Ask the CA for a much longer lifetime on the pinned certificate</li>
+<li>B. Ask the CA for a much longer lifetime on the pinned certificate</li>
+<li>C. Replace it with CA or key pinning plus backups, or remove it</li>
 <li>D. Keep the pin and move that certificate to a 47-day schedule now</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Replace it with CA or key pinning plus backups, or remove it</p>
+<p class="answer"><b>Answer:</b> C. Replace it with CA or key pinning plus backups, or remove it</p>
 <p class="answer"><b>Why:</b> The lesson says certificate pinning breaks automation, and that the fix is to replace it with CA or key pinning plus backups, or to remove it. Renewing by hand keeps the manual work that short lifetimes make impossible. A longer lifetime goes against the shrinking public limits, and a shorter schedule with the same pin only makes the app break more often.</p>
 <p class="answer">Explained in <a href="lesson-19.html#automation-is-the-prerequisite">CS 19 · Crypto agility</a>.</p>
 </article>

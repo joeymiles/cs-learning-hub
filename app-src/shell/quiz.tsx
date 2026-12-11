@@ -144,9 +144,10 @@ export function QuizHome({ questions, boot, q, lastTopic, start }: { questions: 
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
           <Segmented<"all" | Difficulty> options={[{ value: "all", label: "All levels" }, { value: "easy", label: `Easy (${counts("easy")})` }, { value: "medium", label: `Medium (${counts("medium")})` }, { value: "hard", label: `Hard (${counts("hard")})` }]} value={diff} onChange={setDiff} />
         </div>
+        {/* Each box has a minimum width, but is never wider than the row: in a narrow window the row is narrower. */}
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ minWidth: 240 }}><Select label="Question format" options={[{ value: "all", label: "All formats" }, ...(Object.keys(TYPE_LABEL) as Q["type"][]).map(k => ({ value: k, label: TYPE_LABEL[k] }))]} value={fmt} onChange={v => setFmt(v as "all" | Q["type"])} /></div>
-          <div style={{ minWidth: 160 }}><Select label="Length" options={[{ value: "5", label: "5 questions" }, { value: "10", label: "10 questions" }, { value: "20", label: "20 questions" }, { value: "all", label: "All matching" }]} value={len} onChange={setLen} /></div>
+          <div style={{ minWidth: "min(240px, 100%)" }}><Select label="Question format" options={[{ value: "all", label: "All formats" }, ...(Object.keys(TYPE_LABEL) as Q["type"][]).map(k => ({ value: k, label: TYPE_LABEL[k] }))]} value={fmt} onChange={v => setFmt(v as "all" | Q["type"])} /></div>
+          <div style={{ minWidth: "min(160px, 100%)" }}><Select label="Length" options={[{ value: "5", label: "5 questions" }, { value: "10", label: "10 questions" }, { value: "20", label: "20 questions" }, { value: "all", label: "All matching" }]} value={len} onChange={setLen} /></div>
         </div>
       </Section>
       <Section>
@@ -650,8 +651,10 @@ function Results({ cfg, list, given, result, setCfg, openLesson, drawer, closeDr
 /* ------------------------------------------------------------------ missed deck */
 export function MissedDeck({ questions, boot, refresh, start }: { questions: QBank | null; boot: Boot; refresh: () => void; start: (c: QuizConfig) => void }) {
   const t = useGrokTheme();
-  const [deck, setDeck] = useState<DeckView>(boot.deck);
-  useEffect(() => { apiGet<DeckView>("/api/deck").then(setDeck).catch(() => {}); refresh(); }, []);
+  // The deck is the one in the start data, as for the count in the menu and on Home, so the pages cannot disagree.
+  // The start data is read again when this page opens, and when the date changes while it stays open (main.tsx).
+  const deck: DeckView = boot.deck;
+  useEffect(() => { refresh(); }, []);
   if (!questions || !deck) return <Page title="Missed questions"><Text>Loading…</Text></Page>;
   const byId = new Map(questions.questions.map(q => [q.id, q] as [string, Q]));
   // a saved id that has left the bank can never be answered, so it is not offered for review

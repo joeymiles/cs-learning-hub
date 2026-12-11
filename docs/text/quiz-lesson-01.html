@@ -60,10 +60,10 @@
 <ul>
 <li>A. A stolen server key being used to pretend to be the server</li>
 <li>B. An attacker changing data in transit without being noticed</li>
-<li>C. A stolen server key being used to decrypt traffic recorded earlier</li>
-<li>D. A future quantum computer breaking the ECDHE key exchange</li>
+<li>C. A future quantum computer breaking the ECDHE key exchange</li>
+<li>D. A stolen server key being used to decrypt traffic recorded earlier</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. A stolen server key being used to decrypt traffic recorded earlier</p>
+<p class="answer"><b>Answer:</b> D. A stolen server key being used to decrypt traffic recorded earlier</p>
 <p class="answer"><b>Why:</b> Forward secrecy means a server private key stolen later cannot decrypt traffic that was recorded earlier, because each session's secret came from ephemeral (EC)DHE keys that were thrown away. It does not stop a thief from using the stolen key to pretend to be the server; that needs revocation. It does not protect against a future break of the key-exchange math itself, which is why post-quantum key exchange matters. Detecting changed data is the job of the AEAD tag, not of forward secrecy.</p>
 <p class="answer">Explained in <a href="lesson-01.html#forward-secrecy">CS 1 · Crypto basics</a>.</p>
 </article>
@@ -73,9 +73,9 @@
 <p>Options:</p>
 <ul>
 <li>A. It needs a secret key</li>
-<li>B. It produces 512-bit outputs</li>
+<li>B. It is too slow</li>
 <li>C. Practical collisions have been produced (SHAttered, 2017)</li>
-<li>D. It is too slow</li>
+<li>D. It produces 512-bit outputs</li>
 </ul>
 <p class="answer"><b>Answer:</b> C. Practical collisions have been produced (SHAttered, 2017)</p>
 <p class="answer"><b>Why:</b> Signatures are computed over a hash, so a practical collision (SHAttered, 2017) lets an attacker reuse a signature on a different document. The problem is not that SHA-1 is slow, that it produces a 512-bit output, or that it needs a secret key — a hash does not use a secret key.</p>
@@ -93,12 +93,12 @@
 <p><b>Question:</b> Why is a 2048-bit RSA key rated at only about 112-bit security?</p>
 <p>Options:</p>
 <ul>
-<li>A. RSA keys are stored in a compressed form</li>
-<li>B. Half the bits are used for padding</li>
-<li>C. Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys</li>
-<li>D. NIST caps every algorithm at 112 bits</li>
+<li>A. Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys</li>
+<li>B. RSA keys are stored in a compressed form</li>
+<li>C. NIST caps every algorithm at 112 bits</li>
+<li>D. Half the bits are used for padding</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys</p>
+<p class="answer"><b>Answer:</b> A. Factoring has sub-exponential shortcuts (the number field sieve), so RSA needs much longer keys</p>
 <p class="answer"><b>Why:</b> Factoring a 2048-bit modulus is easier than trying 2^2048 keys, because the number field sieve gives a sub-exponential shortcut. NIST SP 800-57 therefore rates RSA-2048 at about 112-bit security, RSA-3072 at 128-bit, and P-256 at 128-bit. The bits are not half used for padding, and the key is not stored in a compressed form.</p>
 <p class="answer">Explained in <a href="lesson-01.html#aes-256-vs-sha-256-vs-rsa-2048">CS 1 · Crypto basics</a>.</p>
 </article>
@@ -109,8 +109,8 @@
 <ul>
 <li>A. A public key must be passed along in secret before use, just like an AES key</li>
 <li>B. Public-key math is hundreds to thousands of times slower, so it is kept for keys and signatures</li>
-<li>C. Public-key cryptography can sign data but can never be used to keep data secret</li>
-<li>D. Public-key cryptography needs 4,950 key pairs for 100 people, while AES needs only 100 keys</li>
+<li>C. Public-key cryptography needs 4,950 key pairs for 100 people, while AES needs only 100 keys</li>
+<li>D. Public-key cryptography can sign data but can never be used to keep data secret</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. Public-key math is hundreds to thousands of times slower, so it is kept for keys and signatures</p>
 <p class="answer"><b>Why:</b> Asymmetric math is hundreds to thousands of times slower than symmetric encryption, so it is used on small things: keys and signatures, not bulk data. Real protocols are hybrid: public-key to agree and authenticate, AES to move the data. A public key is not secret (anyone may have it), and the 4,950 figure is the number of pairwise symmetric keys for 100 people, not key pairs.</p>
@@ -150,12 +150,12 @@
 <p><b>Question:</b> During a key inventory you find many embedded devices that generated their RSA keys at first boot. According to the lesson, why are these keys the risky ones?</p>
 <p>Options:</p>
 <ul>
-<li>A. They reuse one secret random number for every signature, which leaks the private key</li>
-<li>B. A code change left them with only about 32,768 possible keys per key type</li>
+<li>A. A code change left them with only about 32,768 possible keys per key type</li>
+<li>B. They may have been made with too little entropy, so keys can share prime factors and be factored</li>
 <li>C. They were made inside an HSM, which has no certified source of randomness</li>
-<li>D. They may have been made with too little entropy, so keys can share prime factors and be factored</li>
+<li>D. They reuse one secret random number for every signature, which leaks the private key</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. They may have been made with too little entropy, so keys can share prime factors and be factored</p>
+<p class="answer"><b>Answer:</b> B. They may have been made with too little entropy, so keys can share prime factors and be factored</p>
 <p class="answer"><b>Why:</b> The 2012 'Mining your Ps and Qs' study found that many embedded devices generated RSA keys at boot with too little entropy, so keys shared prime factors and could be factored instantly. Reusing a per-signature random number is the ECDSA failure (the PlayStation 3 break), and the 32,768-keys problem was the Debian OpenSSL bug. HSMs are the opposite case: they have certified hardware random sources.</p>
 <p class="answer">Explained in <a href="lesson-01.html#randomness-and-entropy">CS 1 · Crypto basics</a>.</p>
 </article>

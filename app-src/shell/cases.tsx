@@ -77,8 +77,9 @@ export function CasesHome({ boot, refresh }: { boot: Boot; refresh: () => void }
   const { confirm } = useModal();
   const marks = marksOf(boot);
   const done = solvedCount(boot);
-  // one dry line a day; "Another" moves on
-  const [turn, setTurn] = useState(() => Math.floor((Date.parse(boot.today || "") || Date.now()) / 86_400_000));
+  // one dry line a day, by the date in the start data; "Another" moves on from it
+  const [more, setMore] = useState(0);
+  const turn = Math.floor((Date.parse(boot.today || "") || Date.now()) / 86_400_000) + more;
   const reset = async () => {
     const ok = await confirm({ title: "Start all cases again?", confirmLabel: "Start again", safe: true, body: <span>{`This clears the solved mark on ${plural(done, "case")}. Quiz history is not affected.`}</span> });
     if (ok) apiPost("/api/settings", { cases: {} }).then(refresh).catch(() => {});
@@ -86,7 +87,7 @@ export function CasesHome({ boot, refresh }: { boot: Boot; refresh: () => void }
   return (
     <Page title="Incident cases" width="wide" summary="Something is broken. Choose what to inspect, then name the cause.">
       <Section>
-        <p className="case-quip" id="case-quip"><span>{`"${SAYINGS[turn % SAYINGS.length]}"`}</span><button type="button" className="linkish" onClick={() => setTurn(turn + 1)}>Another</button><a className="linkish" href="#/puns">All PKI puns</a>{done > 0 && <button type="button" className="linkish" id="btn-cases-reset" onClick={reset}>Start all again</button>}</p>
+        <p className="case-quip" id="case-quip"><span>{`"${SAYINGS[turn % SAYINGS.length]}"`}</span><button type="button" className="linkish" onClick={() => setMore(more + 1)}>Another</button><a className="linkish" href="#/puns">All PKI puns</a>{done > 0 && <button type="button" className="linkish" id="btn-cases-reset" onClick={reset}>Start all again</button>}</p>
         <Fold title="How the cases work" hint="and what is made up">
           <Text>Each case opens with an error as it appears in a browser, a log or a terminal. Every check you open shows what you would find there. Some checks show nothing wrong, as they do in a real incident, so open only what you need. The list below goes from the easiest level to the hardest. The Practice map groups the same cases by where the failure shows, never by its cause.</Text>
           <Text>The companies, hosts and outputs are made up for practice. Where a case names a real CA (DigiCert, Let's Encrypt, the X9 Financial PKI), it uses only that CA's public names and addresses. The outputs are shortened and follow one version of each tool (for example OpenSSL 3.0, and curl built with OpenSSL), so your own tools may word a line differently.</Text>

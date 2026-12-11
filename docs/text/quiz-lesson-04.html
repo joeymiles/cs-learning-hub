@@ -23,8 +23,8 @@
 <ul>
 <li>A. Subject Common Name only</li>
 <li>B. Subject Alternative Name (SAN)</li>
-<li>C. Issuer</li>
-<li>D. Authority Information Access</li>
+<li>C. Authority Information Access</li>
+<li>D. Issuer</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. Subject Alternative Name (SAN)</p>
 <p class="answer"><b>Why:</b> Modern browsers match the hostname against the SAN DNS names. They ignore the Subject Common Name for name matching, even though older software used it. Issuer and AIA are not name-matching fields.</p>
@@ -65,12 +65,12 @@
 <p><b>Question:</b> A file starts with -----BEGIN CERTIFICATE-----. What format is it?</p>
 <p>Options:</p>
 <ul>
-<li>A. DER (raw binary)</li>
-<li>B. JKS keystore</li>
+<li>A. PEM (Base64 text of DER)</li>
+<li>B. DER (raw binary)</li>
 <li>C. PFX / PKCS#12 bundle with private key</li>
-<li>D. PEM (Base64 text of DER)</li>
+<li>D. JKS keystore</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. PEM (Base64 text of DER)</p>
+<p class="answer"><b>Answer:</b> A. PEM (Base64 text of DER)</p>
 <p class="answer"><b>Why:</b> A file that starts with -----BEGIN CERTIFICATE----- is PEM: Base64-encoded DER with header and footer lines. DER is the same certificate in raw binary, with no BEGIN line. A PFX or PKCS#12 file is a password-protected bundle and does not start that way.</p>
 <p class="answer">Explained in <a href="lesson-04.html#file-formats-and-encodings">CS 4 · X.509 anatomy</a>.</p>
 </article>
@@ -87,11 +87,11 @@
 <p>Options:</p>
 <ul>
 <li>A. Key Encipherment</li>
-<li>B. Data Encipherment</li>
-<li>C. Digital Signature</li>
-<li>D. Certificate Sign</li>
+<li>B. Certificate Sign</li>
+<li>C. Data Encipherment</li>
+<li>D. Digital Signature</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Digital Signature</p>
+<p class="answer"><b>Answer:</b> D. Digital Signature</p>
 <p class="answer"><b>Why:</b> ECDSA keys, and every TLS 1.3 server, sign the handshake, so Digital Signature is the bit that matters. Key Encipherment is only for RSA key transport in TLS 1.2; it is the common wrong pick here. Data Encipherment and Certificate Sign are for other jobs (encrypting data, or a CA signing certificates).</p>
 <p class="answer">Explained in <a href="lesson-04.html#interactive-certificate">CS 4 · X.509 anatomy</a>.</p>
 </article>
@@ -113,12 +113,12 @@
 <p><b>Question:</b> A renewed certificate was installed on a server, and you suspect it was installed with the wrong private key. According to the lesson, what do you compare?</p>
 <p>Options:</p>
 <ul>
-<li>A. The modulus or public key hashes of the certificate and the key</li>
-<li>B. The serial number of the certificate and the CRL Distribution Point</li>
-<li>C. The names in the SAN and the Common Name in the Subject</li>
-<li>D. The EKU of the certificate and the Key Usage of the issuer</li>
+<li>A. The serial number of the certificate and the CRL Distribution Point</li>
+<li>B. The EKU of the certificate and the Key Usage of the issuer</li>
+<li>C. The modulus or public key hashes of the certificate and the key</li>
+<li>D. The names in the SAN and the Common Name in the Subject</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The modulus or public key hashes of the certificate and the key</p>
+<p class="answer"><b>Answer:</b> C. The modulus or public key hashes of the certificate and the key</p>
 <p class="answer"><b>Why:</b> A key mismatch means the certificate was installed with the wrong private key. The lesson's check is to compare the modulus or public key hash of the certificate with that of the key. Comparing the SAN with the Common Name is about names. The EKU and Key Usage are about purpose. The serial number and the CRL Distribution Point are about revocation. None of those shows which key belongs to the certificate.</p>
 <p class="answer">Explained in <a href="lesson-04.html#common-mistakes">CS 4 · X.509 anatomy</a>.</p>
 </article>
@@ -127,12 +127,12 @@
 <p><b>Question:</b> A certificate's SAN lists www.example.com, example.com and *.api.example.com. A user reports name errors on several hosts. Which of these hostnames does the certificate cover?</p>
 <p>Options:</p>
 <ul>
-<li>A. a.b.api.example.com</li>
-<li>B. mail.example.com</li>
-<li>C. shop.example.com</li>
-<li>D. shop.api.example.com</li>
+<li>A. shop.api.example.com</li>
+<li>B. shop.example.com</li>
+<li>C. mail.example.com</li>
+<li>D. a.b.api.example.com</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. shop.api.example.com</p>
+<p class="answer"><b>Answer:</b> A. shop.api.example.com</p>
 <p class="answer"><b>Why:</b> A wildcard covers exactly one label, so *.api.example.com matches shop.api.example.com. It does not match a.b.api.example.com, which has two labels in front of api.example.com. mail.example.com and shop.example.com are not in the SAN at all, because the wildcard is under api.example.com, not under example.com.</p>
 <p class="answer">Explained in <a href="lesson-04.html#interactive-certificate">CS 4 · X.509 anatomy</a>.</p>
 </article>

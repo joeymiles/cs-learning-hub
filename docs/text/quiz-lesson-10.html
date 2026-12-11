@@ -21,12 +21,12 @@
 <p><b>Question:</b> In Java's cryptography framework, what is a provider?</p>
 <p>Options:</p>
 <ul>
-<li>A. A package that implements cryptographic services, which the framework searches in order</li>
-<li>B. A certificate authority that Java trusts by default</li>
-<li>C. A command-line tool for managing keystores</li>
-<li>D. The company that supplies the JDK</li>
+<li>A. A command-line tool for managing keystores</li>
+<li>B. The company that supplies the JDK</li>
+<li>C. A package that implements cryptographic services, which the framework searches in order</li>
+<li>D. A certificate authority that Java trusts by default</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. A package that implements cryptographic services, which the framework searches in order</p>
+<p class="answer"><b>Answer:</b> C. A package that implements cryptographic services, which the framework searches in order</p>
 <p class="answer"><b>Why:</b> A provider (cryptographic service provider) implements services such as ciphers, signatures and keystores. When code calls Cipher.getInstance, the framework asks the installed providers in order and uses the first that supports the request. A CA is something else (a certificate issuer), keytool is the management tool, and the JDK vendor is not a provider in the JCA sense.</p>
 <p class="answer">Explained in <a href="lesson-10.html#how-the-framework-is-organised-animated">CS 10 · Java crypto</a>.</p>
 </article>
@@ -72,12 +72,12 @@
 <p><b>Question:</b> A Java service fails with 'PKIX path building failed' when calling an internal server whose certificate was issued by a private root CA, although a browser on the same machine trusts it. What is the most likely fix?</p>
 <p>Options:</p>
 <ul>
-<li>A. Add the private root (and any needed intermediate) to the truststore Java is using</li>
-<li>B. Disable certificate validation in the application</li>
-<li>C. Convert the server's keystore from JKS to PKCS12</li>
-<li>D. Reinstall the operating system's root certificates</li>
+<li>A. Reinstall the operating system's root certificates</li>
+<li>B. Convert the server's keystore from JKS to PKCS12</li>
+<li>C. Disable certificate validation in the application</li>
+<li>D. Add the private root (and any needed intermediate) to the truststore Java is using</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Add the private root (and any needed intermediate) to the truststore Java is using</p>
+<p class="answer"><b>Answer:</b> D. Add the private root (and any needed intermediate) to the truststore Java is using</p>
 <p class="answer"><b>Why:</b> Java uses its own truststore (cacerts, or the file set by javax.net.ssl.trustStore), separate from the operating system's. The browser trusts the root through the OS, so the Java truststore is missing it. Disabling validation removes the protection instead of fixing trust, converting the keystore format does not add a trusted root, and reinstalling OS roots does not touch Java's truststore.</p>
 <p class="answer">Explained in <a href="lesson-10.html#keystores-and-truststores-animated">CS 10 · Java crypto</a>.</p>
 </article>
@@ -87,9 +87,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Configure the SunPKCS11 provider (or the vendor's provider) so the standard Signature class uses the HSM's key</li>
-<li>B. Export the private key from the HSM into a PKCS12 file and load it with KeyStore</li>
+<li>B. Use MessageDigest instead of Signature</li>
 <li>C. Copy the HSM's public key into cacerts</li>
-<li>D. Use MessageDigest instead of Signature</li>
+<li>D. Export the private key from the HSM into a PKCS12 file and load it with KeyStore</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Configure the SunPKCS11 provider (or the vendor's provider) so the standard Signature class uses the HSM's key</p>
 <p class="answer"><b>Why:</b> SunPKCS11 bridges standard JCA/JCE calls to the vendor's PKCS#11 library, so Signature works as usual while the key stays in the device and the application only holds a handle. Exporting the key to a PKCS12 file defeats the purpose of the HSM (and HSM keys are normally not exportable), cacerts is for trusted roots rather than keys, and MessageDigest only hashes data.</p>
@@ -107,12 +107,12 @@
 <p><b>Question:</b> An application on an old Java 8 update (before 8u161), with Oracle's default settings, cannot use AES keys longer than 128 bits. On JDK 9 or later it works with no extra download. Why?</p>
 <p>Options:</p>
 <ul>
-<li>A. From JDK 9 the default keystore type is PKCS12 rather than JKS</li>
-<li>B. From JDK 9 the JCE is bundled into the JDK for the first time</li>
-<li>C. From JDK 9 the SunJCE provider is moved to the top of the list</li>
-<li>D. From JDK 9 the crypto.policy property defaults to unlimited</li>
+<li>A. From JDK 9 the SunJCE provider is moved to the top of the list</li>
+<li>B. From JDK 9 the crypto.policy property defaults to unlimited</li>
+<li>C. From JDK 9 the JCE is bundled into the JDK for the first time</li>
+<li>D. From JDK 9 the default keystore type is PKCS12 rather than JKS</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. From JDK 9 the crypto.policy property defaults to unlimited</p>
+<p class="answer"><b>Answer:</b> B. From JDK 9 the crypto.policy property defaults to unlimited</p>
 <p class="answer"><b>Why:</b> Before JDK 9 (and before update 8u161 of Java 8) Oracle's default policy was strong but limited, for example AES keys capped at 128 bits, unless a separate unlimited-strength policy bundle was installed. From JDK 9 the policy files ship with the JDK and crypto.policy defaults to unlimited. PKCS12 did become the default keystore type in JDK 9, but a keystore type does not set key strength. JCE was bundled much earlier, in JDK 1.4. Provider order decides who does the work, not how long a key may be.</p>
 <p class="answer">Explained in <a href="lesson-10.html#jca-and-jce-where-the-names-come-from">CS 10 · Java crypto</a>.</p>
 </article>
@@ -145,12 +145,12 @@
 <p><b>Question:</b> A Java server's certificate was renewed, and keytool shows the new chain in a keystore file. Clients still receive the old certificate. What is the most likely cause?</p>
 <p>Options:</p>
 <ul>
-<li>A. The application was not reloaded, or a different keystore file was updated</li>
+<li>A. The keystore was converted from JKS to PKCS12 with the wrong type set</li>
 <li>B. The private root is missing from the truststore that the clients use</li>
 <li>C. The server sends the leaf certificate without the intermediate</li>
-<li>D. The keystore was converted from JKS to PKCS12 with the wrong type set</li>
+<li>D. The application was not reloaded, or a different keystore file was updated</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The application was not reloaded, or a different keystore file was updated</p>
+<p class="answer"><b>Answer:</b> D. The application was not reloaded, or a different keystore file was updated</p>
 <p class="answer"><b>Why:</b> Many Java servers read the keystore only at start-up, so a new chain is not served until the application reloads; the other usual cause is that the update went into a file the application does not read. A missing root shows up as 'PKIX path building failed', not as an old certificate. A missing intermediate makes Java clients fail while browsers may work. A wrong type or password means the keystore will not open at all.</p>
 <p class="answer">Explained in <a href="lesson-10.html#renewing-a-certificate-in-a-java-keystore-animated">CS 10 · Java crypto</a>.</p>
 </article>

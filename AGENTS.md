@@ -25,7 +25,7 @@ CS Learning Hub is a study app for cryptographic services: PKI, certificates, ke
 
 Files in `app-src/shell/`:
 
-- `main.tsx`: where the app starts. The side menu (`Sidebar`), the top bar (`crumbs`, `TopBar`), the two About pages and the router (`Shell`).
+- `main.tsx`: where the app starts. `App` reads the start data (see Today and the start data, below). The side menu (`Sidebar`), the top bar (`crumbs`, `TopBar`), the two About pages and the router (`Shell`).
 - `nav.tsx`: addresses and history (`useRoute`, `go`, `swapTo`, telling Back from a click with `cameByHistory`), the reader's place for Back (`arrivedPlace`, `foldChanged`, `entryNote`, `noteOnEntry`) and the frame around a lesson (`LessonView`).
 - `registry.ts`: the list of lessons (`LESSONS`), the levels, and the study stages (`STAGES`), the one place that groups lessons.
 - `home.tsx`: the Home page.
@@ -36,6 +36,7 @@ Files in `app-src/shell/`:
 - `certpage.tsx`: Decode a certificate. `x509.ts`: the certificate reader, written by hand. `certhand.ts`: hands certificate text from one page to another in memory.
 - `buzan.tsx`: the still map that draws the Tool map and the Practice map. `lessonmap.tsx`: the map of one lesson.
 - `search.tsx`: the search box in the side menu.
+- `clock.ts`: when the page looks at the time again (`onLook`), and the present moment for a page that measures from it (`useNow`).
 - `api.ts`: loading and saving for both copies. `webstore.ts`: the web copy's storage in the browser, with the same review schedule as the server.
 - `modal.tsx`: the app's own dialogs and toasts. `actions.tsx`: Quit and Uninstall. `icon.tsx`: the app mark.
 - `searchdata.ts`, `lessonmapdata.ts`, `qidmap.ts`: generated, see below.
@@ -96,6 +97,15 @@ In `docs/` only `LESSON-CHANGELOG.md` and `screenshot.png` are written by hand. 
 - `noteOnEntry` writes only while the entry on screen is the one the app has drawn, and it skips a write that the browser refuses (Safari allows 100 history writes in 30 seconds). So write a note when something changes, not on every key: text typed in a box is noted a moment after the last key and at once on a click (the glossary in `app-src/lessons/lesson20.tsx` shows how).
 - A quiz in progress is kept in memory (`RUN` in `app-src/shell/quiz.tsx`), not in the history and not in storage.
 
+## Today and the start data
+
+- The start data (`boot`, the answer to `/api/bootstrap`) holds today's date and the missed deck with its due marks. The desktop server makes it; on the web copy `app-src/shell/webstore.ts` does. `App` in `main.tsx` reads it through one function, `read`: when the app opens, after something that changes it (`refresh`), and when the reader's own date has changed. It checks the date at every look of the page's clock (`onLook` in `clock.ts`): once a minute, and whenever the window or the tab is shown again.
+- A page takes the date, the deck and the due count from `boot` while it draws. A copy kept in the page's own state stays on the old day; the Missed questions page had one until 1.9.1.
+- A page that needs the present moment (`certpage.tsx`, the read page in `toolbox.tsx`) takes it from `useNow` in `clock.ts`, which renews it at every look. A moment kept in `useState(() => Date.now())` is the moment the page was opened, for as long as it stays open.
+- The check compares two dates of the reader's own clock, never `boot.today`: a test server reports the date in `CSLH_TODAY`, and the check would then read on and on. A read for a change of date that fails changes nothing on screen; `refresh` after an action still shows the error line.
+- An answer is put in place unless the answer to a later request is there already (`asked` and `applied` in `App`). The desktop server answers requests side by side, so answers can arrive in the other order.
+- On the desktop copy the date in the start data is the server's own. On Windows the Python process keeps the time zone it started with, so a change of time zone while the app is open is followed at the next local midnight or after a restart. The web copy takes the date from the browser.
+
 ## Adding a page
 
 A page is written by hand in five places:
@@ -126,7 +136,8 @@ If the page should also be in the text version, write it in `tooling/text/pages.
 - **The number of lessons is written in several tooling files**: `LESSONS` in `tooling/build_search_index.py`, and `tooling/anchors.cjs`, `validate_mindmap.py`, `validate_glossary.py` and `validate_data.py`. The build stops when the lesson files and `LESSONS` disagree.
 - **The rule that turns a heading into an id is written four times**: `slug()` in `app-src/kit/index.tsx`, and copies in `tooling/anchors.cjs`, `tooling/build_search_index.py` and `tooling/text/interactive.cjs`. Change all four or none.
 - **Very long lines.** Some lines are many hundreds of characters long; the longest are in `app-src/content/toolbox.json` and `tooling/e2e.mjs`. To change one, match its exact text and read the diff afterwards. Do not retype the line.
-- **Narrow screens.** The side menu that slides in, and the other narrow-screen rules of `tooling/web/web.css`, exist in the web copy only; the desktop window does not load that file. Check a phone width on the web copy, not in the desktop window. The page scrolls inside `.main`, so a part that is too wide shows as `.main` scrolling sideways (its `scrollWidth` above its `clientWidth`) while the document keeps its width. Check with every fold open (`#/lesson/<n>?open=all`): the usual cause is a long word or a piece of code that cannot wrap. A lesson also opens in the lesson panel of a quiz ("Open lesson N at this section"), which is narrower than the page: about 260 px of room on a phone 320 px wide.
+- **Narrow screens.** The side menu that slides in, and the other narrow-screen rules of `tooling/web/web.css`, exist in the web copy only; the desktop window does not load that file. Check a phone width on the web copy, not in the desktop window. The page scrolls inside `.main`, so a part that is too wide shows as `.main` scrolling sideways (its `scrollWidth` above its `clientWidth`) while the document keeps its width. Check with every fold open (`#/lesson/<n>?open=all`): the usual cause is a long word or a piece of code that cannot wrap. A lesson also opens in the lesson panel of a quiz ("Open lesson N at this section"), which is narrower than the page: about 260 px of room on a phone 320 px wide. A box with a minimum width must never be wider than its row: write `minWidth: "min(280px, 100%)"`, not `minWidth: 280`.
+- **The text quiz lists options in an order of its own.** `optionOrders` in `tooling/text/pages.cjs` fixes the order of each question's options when the pages are built, so that the right option falls on every letter equally often, give or take one, among the questions of a lesson that have the same number of options (today every question has four). The letter in an answer line is the place in that order, not in the bank. The build stops when the spread is uneven.
 - **A release** changes `app/VERSION`, the version line in `README.md` and the top of `docs/LESSON-CHANGELOG.md`, and is built with `--web`, so that `docs/` holds the same version.
 
 ## Never

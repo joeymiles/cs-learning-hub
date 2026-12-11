@@ -12,6 +12,7 @@ import type { Cert, Parsed, Link, Ext } from "./x509";
 import LINKS from "../content/certlinks.json";
 import { SAMPLE_CHAIN } from "../content/samplecert";
 import { takeCert } from "./certhand";
+import { useNow } from "./clock";
 
 type LessonLink = { n: number; s: string; f: string[]; label: string };
 const LINK_TABLE = (LINKS as unknown as { links: Record<string, LessonLink> }).links;
@@ -32,8 +33,11 @@ const fmtDay = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.ge
 const fmtTime = (d: Date) => `${fmtDay(d)}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 const lifeDays = (c: Cert) => Math.round((c.notAfter.getTime() - c.notBefore.getTime()) / DAY);
-const expiredWord = (n: number) => (n === 0 ? "Expired today" : `Expired ${days(n)} ago`);
-const leftWord = (n: number) => (n === 0 ? "Expires today" : `${days(n)} left`);
+// n is a number of whole days of 24 hours, counted from this moment, not a number of calendar days. With 0, less
+// than a day is left or has passed, and the end may fall on the next calendar day or the one before. So the words do
+// not say "today": beside tomorrow's date they would contradict the page.
+const expiredWord = (n: number) => (n === 0 ? "Expired less than a day ago" : `Expired ${days(n)} ago`);
+const leftWord = (n: number) => (n === 0 ? "Less than a day left" : `${days(n)} left`);
 
 const TLS_POLICY = ["2.23.140.1.2.1", "2.23.140.1.2.2", "2.23.140.1.2.3", "2.23.140.1.1"];
 const hasEku = (c: Cert, oid: string) => c.eku.some(e => e.oid === oid);
@@ -89,7 +93,7 @@ function findingsFor(c: Cert, now: number, sample: boolean): Finding[] {
   else {
     const left = Math.floor((na - now) / DAY);
     out.push(left <= 30
-      ? { tone: "warning", head: left === 0 ? "Expires today" : `Expires in ${days(left)}`, text: `It expires on ${fmtTime(c.notAfter)}. Its replacement should be issued and installed before then.`, link: "expiry" }
+      ? { tone: "warning", head: left === 0 ? "Expires in less than a day" : `Expires in ${days(left)}`, text: `It expires on ${fmtTime(c.notAfter)}. Its replacement should be issued and installed before then.`, link: "expiry" }
       : { tone: "success", head: "Valid today", text: `${days(left)} left of ${days(life)}. It expires on ${fmtTime(c.notAfter)}.`, link: "validity" });
   }
   if (isLeaf(c) && !c.selfIssued && !c.poison) {
@@ -293,7 +297,9 @@ export function CertPage({ start }: { start?: string }) {
   const [pasted, setPasted] = useState(false);
   const run = useRef(0);
   const file = useRef<HTMLInputElement>(null);
-  const [now] = useState(() => Date.now());
+  // The moment the day counts are measured from: the present one, renewed while the page stays open (clock.ts).
+  // Before, it was the moment the page was opened, for every certificate decoded after that.
+  const now = useNow();
 
   const show = (p: Parsed, from: string, isSample: boolean, wasPasted: boolean) => {
     const my = ++run.current;
@@ -380,7 +386,7 @@ export function CertPage({ start }: { start?: string }) {
 
       {c && (
         <>
-          {sample && <Callout tone="info" lead="This is the sample">A chain made for this app: a leaf for a made-up shop, the CA that issued it and that CA's root. No real CA signed it. Its dates are fixed, so after 7 Jun 2027 the page will show the leaf as expired; that is expected. Paste your own certificate to replace it.</Callout>}
+          {sample && <Callout tone="info" lead="This is the sample">A chain made for this app: a leaf for a made-up shop, the CA that issued it and that CA's root. No real CA signed it. Its dates are fixed, so from 7 Jun 2027 (00:00 UTC) the page will show the leaf as expired; that is expected. Paste your own certificate to replace it.</Callout>}
           {certs.length > 1 && (
             <Section heading={`The chain in ${source}: ${certs.length} certificates`} id="cert-chain-section">
               <ol className="cert-chain" id="cert-chain">
@@ -416,6 +422,8 @@ export function CertPage({ start }: { start?: string }) {
               <div className="cert-life-bar"><div className={"cert-life-fill" + todayTone} style={{ width: `${pct}%` }} />{now >= nb && now <= na && <div className="cert-life-now" style={{ left: `${pct}%` }} />}</div>
               <div className="cert-life-ends"><span>{`Issued ${fmtDay(c.notBefore)}`}</span><span>{`Expires ${fmtDay(c.notAfter)}`}</span></div>
             </div>
+            {/* Said once for every date on the page. It stands outside the bar, which a screen reader does not read. */}
+            <p className="cert-utc" id="cert-utc">Dates and times are in UTC, as a certificate gives them. OpenSSL prints the same times as GMT. Days left and days ago are counted from now, 24 hours each.</p>
             {certs.length === 1 && chainNotes.length > 0 && <FindingList items={chainNotes} />}
           </Section>
 

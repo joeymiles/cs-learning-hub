@@ -26,12 +26,12 @@
 <p><b>Question:</b> ACME with the dns-01 challenge: the CA has returned the order's authorization and challenges. What does the client do next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Finalize with CSR right away</li>
+<li>A. Revoke the old certificate</li>
 <li>B. Download the certificate</li>
-<li>C. Revoke the old certificate</li>
-<li>D. Publish TXT at _acme-challenge.example.com</li>
+<li>C. Publish TXT at _acme-challenge.example.com</li>
+<li>D. Finalize with CSR right away</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. Publish TXT at _acme-challenge.example.com</p>
+<p class="answer"><b>Answer:</b> C. Publish TXT at _acme-challenge.example.com</p>
 <p class="answer"><b>Why:</b> For the DNS-01 challenge the client publishes a TXT record at _acme-challenge.example.com, with a value derived from the token and its account key. It is too early to finalize with a CSR or download a certificate, and this step is not a revocation.</p>
 <p class="answer">Explained in <a href="lesson-13.html#acme-automatic-issuance-animated">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -50,11 +50,11 @@
 <p>Options:</p>
 <ul>
 <li>A. Email the CA support desk</li>
-<li>B. Finalize with CSR</li>
-<li>C. Create a new account</li>
-<li>D. Publish another TXT record</li>
+<li>B. Publish another TXT record</li>
+<li>C. Finalize with CSR</li>
+<li>D. Create a new account</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Finalize with CSR</p>
+<p class="answer"><b>Answer:</b> C. Finalize with CSR</p>
 <p class="answer"><b>Why:</b> The client finalizes the order by submitting a CSR. The order then moves to processing, and to valid once the certificate can be downloaded. The client does not create a new account or publish another TXT record at this point.</p>
 <p class="answer">Explained in <a href="lesson-13.html#acme-automatic-issuance-animated">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -83,12 +83,12 @@
 <p><b>Question:</b> Which ACME challenge type is needed for a wildcard certificate (*.example.com)?</p>
 <p>Options:</p>
 <ul>
-<li>A. dns-01</li>
-<li>B. tls-alpn-01</li>
-<li>C. email</li>
-<li>D. http-01</li>
+<li>A. tls-alpn-01</li>
+<li>B. dns-01</li>
+<li>C. http-01</li>
+<li>D. email</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. dns-01</p>
+<p class="answer"><b>Answer:</b> B. dns-01</p>
 <p class="answer"><b>Why:</b> Of the three ACME challenge types in the lesson, only dns-01 can validate a wildcard such as *.example.com, by publishing a TXT record at _acme-challenge.example.com. http-01 and tls-alpn-01 cannot prove control of a wildcard. Email is not an ACME challenge type in this lesson.</p>
 <p class="answer">Explained in <a href="lesson-13.html#acme-automatic-issuance-animated">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -126,8 +126,8 @@
 <ul>
 <li>A. Traffic passes through encrypted without the load balancer reading it</li>
 <li>B. TLS ends at the load balancer, then a new TLS session goes to the back-end servers</li>
-<li>C. The client connects straight to the back end, bypassing the load balancer</li>
-<li>D. TLS ends at the load balancer and plain HTTP goes to the back end</li>
+<li>C. TLS ends at the load balancer and plain HTTP goes to the back end</li>
+<li>D. The client connects straight to the back end, bypassing the load balancer</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. TLS ends at the load balancer, then a new TLS session goes to the back-end servers</p>
 <p class="answer"><b>Why:</b> Bridging means TLS ends at the load balancer and a new TLS session is opened to the back-end servers. That is not pass-through (the load balancer never decrypts) and not offload (plain HTTP to the back end). The client also does not skip the load balancer and connect straight to the back end.</p>
@@ -139,8 +139,8 @@
 <p>Options:</p>
 <ul>
 <li>A. Ask the vendor to use a self-signed certificate</li>
-<li>B. Give the vendor write access to your whole DNS zone</li>
-<li>C. Remove your CAA records until the site is live</li>
+<li>B. Remove your CAA records until the site is live</li>
+<li>C. Give the vendor write access to your whole DNS zone</li>
 <li>D. Issue it from your own CA and upload it to the vendor</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. Issue it from your own CA and upload it to the vendor</p>
@@ -198,11 +198,11 @@
 <p>Options:</p>
 <ul>
 <li>A. Generate the key in the CLM and email it to the vendor</li>
-<li>B. Reuse the private key of another site so nothing new is created</li>
-<li>C. Have the vendor's platform generate the CSR, so the key never travels</li>
-<li>D. Generate the key in the CLM and send it through the vendor's upload API</li>
+<li>B. Generate the key in the CLM and send it through the vendor's upload API</li>
+<li>C. Reuse the private key of another site so nothing new is created</li>
+<li>D. Have the vendor's platform generate the CSR, so the key never travels</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Have the vendor's platform generate the CSR, so the key never travels</p>
+<p class="answer"><b>Answer:</b> D. Have the vendor's platform generate the CSR, so the key never travels</p>
 <p class="answer"><b>Why:</b> If the vendor's platform creates the CSR, the private key is made where it will be used and never moves. When the platform cannot do that, the key is generated in the CLM and sent only through the vendor's upload API. Email and chat are never acceptable, and sharing one key across sites spreads any compromise.</p>
 <p class="answer">Explained in <a href="lesson-13.html#worked-example-a-vendor-hosts-your-subdomain">CS 13 · Automation &amp; ACME</a>.</p>
 </article>
@@ -211,12 +211,12 @@
 <p><b>Question:</b> You issued a certificate from your own CA and uploaded it to a vendor's platform by hand. It works. What is the main risk if you leave the process as it is?</p>
 <p>Options:</p>
 <ul>
-<li>A. The vendor's CA will revoke your certificate</li>
-<li>B. The upload at renewal is missed and the site goes down</li>
-<li>C. Browsers will distrust a certificate that was uploaded by hand</li>
-<li>D. The CAA record will expire with the certificate</li>
+<li>A. The upload at renewal is missed and the site goes down</li>
+<li>B. The vendor's CA will revoke your certificate</li>
+<li>C. The CAA record will expire with the certificate</li>
+<li>D. Browsers will distrust a certificate that was uploaded by hand</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. The upload at renewal is missed and the site goes down</p>
+<p class="answer"><b>Answer:</b> A. The upload at renewal is missed and the site goes down</p>
 <p class="answer"><b>Why:</b> With lifetimes falling to 47 days, a manual hand-over will be missed sooner or later. The lesson's advice is to prove the path by hand once and then automate it through the vendor's API. Another CA cannot revoke your certificate, browsers cannot tell how it was installed, and CAA records do not expire with certificates.</p>
 <p class="answer">Explained in <a href="lesson-13.html#worked-example-a-vendor-hosts-your-subdomain">CS 13 · Automation &amp; ACME</a>.</p>
 </article>

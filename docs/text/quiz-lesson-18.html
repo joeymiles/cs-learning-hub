@@ -45,12 +45,12 @@
 <p><b>Question:</b> Why does key exchange move to post-quantum before certificates do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Recorded traffic can be decrypted later; a forged signature only matters when it is checked</li>
-<li>B. Certificates are already quantum-safe, so only key exchange has to change</li>
-<li>C. Browsers refuse post-quantum certificates, so key exchange has to go first</li>
+<li>A. Certificates are already quantum-safe, so only key exchange has to change</li>
+<li>B. Browsers refuse post-quantum certificates, so key exchange has to go first</li>
+<li>C. Recorded traffic can be decrypted later; a forged signature only matters when it is checked</li>
 <li>D. Post-quantum signatures have no standard yet, so certificates have to wait</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Recorded traffic can be decrypted later; a forged signature only matters when it is checked</p>
+<p class="answer"><b>Answer:</b> C. Recorded traffic can be decrypted later; a forged signature only matters when it is checked</p>
 <p class="answer"><b>Why:</b> Recorded traffic can be decrypted later (harvest now, decrypt later), so key exchange has to move first. A forged signature only matters at the moment it is checked, so most certificates can switch later. The exceptions are long-lived trust anchors such as roots, firmware and code signing. Certificates are not already quantum-safe, Chrome will not add post-quantum X.509 certificates to its public root store (CS 21), but that is not why key exchange moved first, and a private PKI can still use them, and signature standards do exist: ML-DSA and SLH-DSA are final.</p>
 <p class="answer">Explained in <a href="lesson-18.html#harvest-now-decrypt-later">CS 18 · PQC basics</a>.</p>
 </article>
@@ -59,12 +59,12 @@
 <p><b>Question:</b> What security does the hybrid TLS group X25519MLKEM768 give you?</p>
 <p>Options:</p>
 <ul>
-<li>A. Faster handshakes than plain X25519</li>
+<li>A. The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken</li>
 <li>B. A post-quantum certificate signature</li>
-<li>C. The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken</li>
+<li>C. Faster handshakes than plain X25519</li>
 <li>D. The connection is secure only if both X25519 and ML-KEM-768 remain unbroken</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken</p>
+<p class="answer"><b>Answer:</b> A. The connection stays secure if at least one of X25519 or ML-KEM-768 remains unbroken</p>
 <p class="answer"><b>Why:</b> Both secrets are combined in the key schedule, so an attacker must break both algorithms; the connection stays secure if at least one of them still holds. The opposite wording — 'only if both remain unbroken' — is the common misreading. Only the key exchange is post-quantum; the certificate is still RSA or ECDSA, and the handshake is not faster than plain X25519.</p>
 <p class="answer">Explained in <a href="lesson-18.html#hybrid-key-exchange-already-on-in-your-browser">CS 18 · PQC basics</a>.</p>
 </article>
@@ -105,12 +105,12 @@
 <p><b>Question:</b> Which statement matches NSA's CNSA 2.0 dates for US national security systems, as the lesson gives them?</p>
 <p>Options:</p>
 <ul>
-<li>A. New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035</li>
-<li>B. New purchases from 2031, the CNSA 2.0 algorithms mandated by the end of 2035, the whole move expected by 2040</li>
+<li>A. The dates are advice for any company that uses TLS, and national security systems follow NIST's 2035 date only</li>
+<li>B. New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035</li>
 <li>C. Every system must already use the CNSA 2.0 algorithms by 2027, with no later date for older equipment</li>
-<li>D. The dates are advice for any company that uses TLS, and national security systems follow NIST's 2035 date only</li>
+<li>D. New purchases from 2031, the CNSA 2.0 algorithms mandated by the end of 2035, the whole move expected by 2040</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035</p>
+<p class="answer"><b>Answer:</b> B. New purchases from 2027, the CNSA 2.0 algorithms mandated by the end of 2031, the whole move expected by 2035</p>
 <p class="answer"><b>Why:</b> The lesson's table gives 1 Jan 2027 for new national-security-system acquisitions, 31 Dec 2031 for the CNSA 2.0 algorithms being mandated (unless otherwise noted), and 2035 as the year NSA expects the whole move to be complete. 2031 is a mandate and 2035 an expectation, so they are not one deadline. CNSA 2.0 binds national security systems and the vendors that sell to them, not ordinary companies.</p>
 <p class="answer">Explained in <a href="lesson-18.html#timelines-nist-ir-8547-and-nsa-cnsa-2-0">CS 18 · PQC basics</a>.</p>
 </article>
@@ -119,12 +119,12 @@
 <p><b>Question:</b> According to the lesson, what did the US agencies' joint statement of 2 December 2026 establish?</p>
 <p>Options:</p>
 <ul>
-<li>A. Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly</li>
-<li>B. RSA-2048 has been broken, so every RSA certificate must be replaced within thirty days of the statement</li>
-<li>C. A proof that P = NP has been accepted, so no public-key cryptography can be relied on from now on</li>
-<li>D. ML-KEM and ML-DSA have been withdrawn, so owners should keep RSA and ECC until new standards are ready</li>
+<li>A. ML-KEM and ML-DSA have been withdrawn, so owners should keep RSA and ECC until new standards are ready</li>
+<li>B. A proof that P = NP has been accepted, so no public-key cryptography can be relied on from now on</li>
+<li>C. RSA-2048 has been broken, so every RSA certificate must be replaced within thirty days of the statement</li>
+<li>D. Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly</p>
+<p class="answer"><b>Answer:</b> D. Discoveries affect some cryptography in use, with no immediate and widespread threat, and owners should upgrade quickly</p>
 <p class="answer"><b>Why:</b> The joint statement said AI companies disclosed discoveries that affect some cryptography in use, that this does not present an immediate and widespread threat, and that owners should upgrade without delay. It names no algorithm. There is no public evidence that RSA-2048 has been broken and no accepted proof that P = NP, and the post-quantum standards were not withdrawn.</p>
 <p class="answer">Explained in <a href="lesson-18.html#december-2026-headlines-what-is-actually-established">CS 18 · PQC basics</a>.</p>
 </article>

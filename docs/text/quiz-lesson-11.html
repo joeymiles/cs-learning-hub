@@ -49,12 +49,12 @@
 <p><b>Question:</b> Under CA/B Forum ballot SC-081v3, what is the maximum lifetime of a public TLS certificate issued from 15 March 2029?</p>
 <p>Options:</p>
 <ul>
-<li>A. 47 days</li>
-<li>B. 200 days</li>
-<li>C. 100 days</li>
-<li>D. 398 days</li>
+<li>A. 398 days</li>
+<li>B. 100 days</li>
+<li>C. 47 days</li>
+<li>D. 200 days</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. 47 days</p>
+<p class="answer"><b>Answer:</b> C. 47 days</p>
 <p class="answer"><b>Why:</b> Under CA/B Forum ballot SC-081v3, the maximum lifetime depends on the issuance date: 200 days from 15 March 2026, 100 days from 15 March 2027, and 47 days from 15 March 2029. 398 days is the older cap; 200 and 100 apply only in the earlier windows, not in 2029.</p>
 <p class="answer">Explained in <a href="lesson-11.html#public-tls-lifetimes-are-shrinking-ca-b-forum-ballot-sc-081v3">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -90,12 +90,12 @@
 <p><b>Question:</b> When renewing, what should happen to the private key?</p>
 <p>Options:</p>
 <ul>
-<li>A. Email the key to the CA</li>
-<li>B. Generate a new key pair with the new certificate</li>
+<li>A. Generate a new key pair with the new certificate</li>
+<li>B. Export it into the CSR</li>
 <li>C. Reuse the same key forever</li>
-<li>D. Export it into the CSR</li>
+<li>D. Email the key to the CA</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Generate a new key pair with the new certificate</p>
+<p class="answer"><b>Answer:</b> A. Generate a new key pair with the new certificate</p>
 <p class="answer"><b>Why:</b> On renew, generate a new key pair with the new certificate, then deploy both before the old one expires. Do not reuse the same key forever, do not put the private key in the CSR, and never email the key to the CA — the private key should never leave the target or HSM.</p>
 <p class="answer">Explained in <a href="lesson-11.html#the-loop-click-any-stage">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -104,12 +104,12 @@
 <p><b>Question:</b> Which is the most common root cause of certificate expiry outages?</p>
 <p>Options:</p>
 <ul>
-<li>A. Certificates are revoked by browsers without notice</li>
-<li>B. TLS 1.3 shortens certificate lifetimes</li>
-<li>C. Nobody knew the certificate existed or who owned it</li>
-<li>D. The CA's root expires every month</li>
+<li>A. The CA's root expires every month</li>
+<li>B. Nobody knew the certificate existed or who owned it</li>
+<li>C. TLS 1.3 shortens certificate lifetimes</li>
+<li>D. Certificates are revoked by browsers without notice</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Nobody knew the certificate existed or who owned it</p>
+<p class="answer"><b>Answer:</b> B. Nobody knew the certificate existed or who owned it</p>
 <p class="answer"><b>Why:</b> Most expiry outages happen because nobody knew the certificate existed or who owned it — including forgotten intermediates and appliances. That is why Discover and Monitor come first. Public certificates are not revoked by browsers without notice, TLS 1.3 does not shorten lifetimes by itself, and roots do not expire every month.</p>
 <p class="answer">Explained in <a href="lesson-11.html#why-expiry-outages-happen">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -148,12 +148,12 @@
 <p><b>Question:</b> A certificate was renewed on the web servers in time, but the load balancer kept the old one and it expired there. Which inventory field, kept complete, is meant to prevent this?</p>
 <p>Options:</p>
 <ul>
-<li>A. Expiry date</li>
-<li>B. Issuer</li>
-<li>C. Locations installed</li>
-<li>D. Key algorithm and size</li>
+<li>A. Key algorithm and size</li>
+<li>B. Expiry date</li>
+<li>C. Issuer</li>
+<li>D. Locations installed</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Locations installed</p>
+<p class="answer"><b>Answer:</b> D. Locations installed</p>
 <p class="answer"><b>Why:</b> Locations installed lists every server, load balancer virtual server and keystore that needs the new certificate, so a renewal can reach all of them. This is the 'partial deploy' cause of outages: renewed on one node, missed on the load balancer or keystore. The expiry date was known here, since the renewal happened in time. Issuer tells you who to renew with, and key algorithm and size serve crypto policy.</p>
 <p class="answer">Explained in <a href="lesson-11.html#what-a-good-inventory-records">CS 11 · Lifecycle</a>.</p>
 </article>
@@ -162,12 +162,12 @@
 <p><b>Question:</b> A team that issues internal certificates from its own ADCS CA asks whether SC-081v3 forces those certificates down to 47 days by 2029. What is the right answer?</p>
 <p>Options:</p>
 <ul>
-<li>A. No. The limits cover publicly trusted TLS only; private CAs set their own lifetimes</li>
+<li>A. No. ADCS is exempt only until the last 398-day certificates end in April 2027</li>
 <li>B. Yes. The ballot applies to every TLS certificate, whether public or private</li>
 <li>C. Yes, but for private CAs the first step is the 100-day limit in March 2027</li>
-<li>D. No. ADCS is exempt only until the last 398-day certificates end in April 2027</li>
+<li>D. No. The limits cover publicly trusted TLS only; private CAs set their own lifetimes</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. No. The limits cover publicly trusted TLS only; private CAs set their own lifetimes</p>
+<p class="answer"><b>Answer:</b> D. No. The limits cover publicly trusted TLS only; private CAs set their own lifetimes</p>
 <p class="answer"><b>Why:</b> The SC-081v3 limits apply to publicly trusted TLS certificates only. Private CAs such as ADCS, and separate PKIs like X9, set their own lifetimes, although it is still wise to shorten them where automation allows. The 100-day step in March 2027 is part of the public schedule. The April 2027 date is about 398-day public certificates issued before 15 March 2026 that can still be in service; it is not an exemption for ADCS.</p>
 <p class="answer">Explained in <a href="lesson-11.html#public-tls-lifetimes-are-shrinking-ca-b-forum-ballot-sc-081v3">CS 11 · Lifecycle</a>.</p>
 </article>

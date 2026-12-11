@@ -36,29 +36,70 @@ const answerList = list => ['<p class="answer"><b>Answer:</b></p>', list];
 
 /** A number made from a text, the same at every build (the FNV-1a hash). */
 const hashOf = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+/** A small generator of numbers (Park and Miller), started from a seed: the same seed gives the same numbers. */
+const numbers = seed => { let state = seed % 2147483646 + 1; return () => (state = state * 48271 % 2147483647); };
 /** True when an order of places is the plain order, turned by some number of places. */
 const isTurn = order => order.every((place, i) => (place - order[0] - i) % order.length === 0);
 /** The places 0 to n - 1 in another order, in which no place keeps its own number. The seed fixes the order, so a
     page is the same at every build. The order is one cycle through all places (Sattolo's shuffle). From four places
     on it is never the plain order turned: in a turned list one known pair would give all the others away. */
 function otherOrder(n, seed) {
-  let state = seed % 2147483646 + 1;
-  const next = () => (state = state * 48271 % 2147483647);       // a small generator of numbers (Park and Miller)
+  const next = numbers(seed);
   for (;;) {
     const order = [...Array(n).keys()];
     for (let i = n - 1; i > 0; i--) { const j = next() % i; [order[i], order[j]] = [order[j], order[i]]; }
     if (n < 4 || !isTurn(order)) return order;
   }
 }
+/** A list in a mixed order (the shuffle of Fisher and Yates), drawn from one generator of numbers. */
+function mixed(list, next) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) { const j = next() % (i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
+/** For every question with options ("mcq" and "next"): the order in which a page lists them, as places in the bank's
+    own list. The app shows the options in a new order each time. A page cannot, and in the bank the right option is
+    the first one in more than a third of the questions, so the bank's order would let a learner answer by letter.
+    Here the right option falls on every letter equally often, give or take one, among the questions of one lesson
+    that have the same number of options (today every question has four). Questions with another number of options
+    are spread among themselves: across the two an even spread cannot always be had. Which question gets which
+    letter is fixed by the ids of those questions: a page is the same at every build, and a question has the same
+    letters on its lesson's page and on the page with all questions.
+    Returns a Map: question id -> the places, in the order the page lists them. */
+function optionOrders(questions) {
+  const groups = new Map();                    // lesson and number of options -> its questions, in the bank's order
+  for (const q of questions) {
+    if (q.type !== "mcq" && q.type !== "next") continue;
+    const key = `${q.topic} ${q.choices.length}`;
+    groups.set(key, [...(groups.get(key) || []), q]);
+  }
+  const orders = new Map();
+  for (const group of groups.values()) {
+    const n = group[0].choices.length;
+    const next = numbers(hashOf(group.map(q => q.id).join(" ")));
+    // The place of the right option in each question: whole rounds of every place, the last round cut short, and
+    // the lot mixed once more, so that no round shows in the page.
+    let places = [];
+    while (places.length < group.length) places.push(...mixed([...Array(n).keys()], next));
+    places = mixed(places.slice(0, group.length), next);
+    group.forEach((q, k) => {
+      const wrong = mixed([...Array(n).keys()].filter(i => i !== q.answer), numbers(hashOf(q.id)));
+      orders.set(q.id, [...wrong.slice(0, places[k]), q.answer, ...wrong.slice(places[k])]);
+    });
+  }
+  return orders;
+}
 
 /** What a question shows before the answer, and its answer, for each of the six question types. Both are lists of
     pieces of HTML. Items, pairs and ordered items are list items, never joined in one line: an item may hold a
-    semicolon or a comma itself. */
-function askAndAnswer(q) {
+    semicolon or a comma itself. order: for a question with options, the order to list them in (see optionOrders). */
+function askAndAnswer(q, order) {
   if (q.type === "mcq" || q.type === "next") {
-    // the letter is part of the text, so a reader that renumbers lists cannot shift the options
-    const options = ul(q.choices.map((c, i) => `${letter(i)}. ${esc(c)}`));
-    return { ask: [p("Options:"), options], answer: answerLine(`${letter(q.answer)}. ${q.choices[q.answer]}`) };
+    // A letter is the place of an option in the order of this page, not in the bank. The letter is part of the
+    // text, so a reader that renumbers lists cannot shift the options.
+    const options = ul(order.map((i, k) => `${letter(k)}. ${esc(q.choices[i])}`));
+    return { ask: [p("Options:"), options], answer: answerLine(`${letter(order.indexOf(q.answer))}. ${q.choices[q.answer]}`) };
   }
   if (q.type === "tf") return { ask: [], answer: answerLine(q.answer ? "True" : "False") };
   if (q.type === "chain") {
@@ -90,7 +131,7 @@ function askAndAnswer(q) {
   return { ask: [], answer: [] };
 }
 
-function questionHtml(q, bank, lessons, k, total) {
+function questionHtml(q, bank, lessons, k, total, orders) {
   const head = `Question ${k + 1} of ${total} · ${TYPE_LABEL[q.type] || q.type} · ${q.difficulty} · id ${q.id}`;
   const out = [`<article id="${esc(q.id)}">`, h(2, head)];
   if (q.type === "next" && bank.flows && bank.flows[q.flow]) {
@@ -98,7 +139,7 @@ function questionHtml(q, bank, lessons, k, total) {
     out.push(p(`Setting: ${flow.title}. The steps so far:`), ul(flow.steps.slice(0, q.pauseAfter).map(s => esc(s.label)), "ol"));
   }
   out.push(`<p><b>Question:</b> ${esc(q.type === "tf" ? "True or false: " + q.prompt : q.prompt)}</p>`);
-  const { ask, answer } = askAndAnswer(q);
+  const { ask, answer } = askAndAnswer(q, orders.get(q.id));
   const lesson = lessons.find(l => l.n === q.topic);
   const where = lessonFile(q.topic) + (q.anchor && q.anchor.section ? "#" + q.anchor.section : "");
   out.push(
@@ -111,32 +152,39 @@ function questionHtml(q, bank, lessons, k, total) {
   return out.join("\n");
 }
 
-/** A page of questions. back: a link (HTML) to put beside the links every page has, or "". */
-function quizPage({ title, description, questions, back, bank, lessons, topNav }) {
+/** A page of questions. back: a link (HTML) to put beside the links every page has, or "". lead: a paragraph (HTML)
+    to put under the note on how to use the page, or "". orders: the order of each question's options. */
+function quizPage({ title, description, questions, back, bank, lessons, topNav, orders, lead }) {
   const body = [
-    h(1, title), p(QUIZ_HOWTO, "note"),
+    h(1, title), p(QUIZ_HOWTO, "note"), lead,
     p(`${questions.length} questions. Each has its answer and an explanation right after it.`),
-    ...questions.map((q, k) => questionHtml(q, bank, lessons, k, questions.length)),
-  ];
+    ...questions.map((q, k) => questionHtml(q, bank, lessons, k, questions.length, orders)),
+  ].filter(Boolean);
   return pageHtml({ title, description, nav: [topNav, back].filter(Boolean).join(" · "), body: body.join("\n") });
 }
 
-/** One page of questions per lesson that has any, and one page with all of them. */
-function quizPages({ bank, lessons, topNav }) {
+/** One page of questions per lesson that has any, and one page with all of them. orders: see optionOrders. */
+function quizPages({ bank, lessons, topNav, orders }) {
   const files = {};
+  const withQuiz = [];
   for (const l of lessons) {
     const questions = bank.questions.filter(q => q.topic === l.n);
     if (!questions.length) continue;
+    withQuiz.push(l);
     files[quizFile(l.n)] = quizPage({
       title: `Quiz on CS ${l.n} · ${l.short}`,
       description: `${questions.length} quiz questions on ${l.title}, with answers and explanations.`,
-      questions, back: link(lessonFile(l.n), `The lesson: CS ${l.n} · ${l.short}`), bank, lessons, topNav,
+      questions, back: link(lessonFile(l.n), `The lesson: CS ${l.n} · ${l.short}`), bank, lessons, topNav, orders, lead: "",
     });
   }
+  // The page with every question is long. A reader that shortens long pages (the page reader of an AI assistant, for
+  // one) gets its first questions and a guess at the rest. So the page says that first, and names the short pages.
+  const lead = '<p class="note">This page is long. A reader that shortens long pages gets only its first questions: '
+    + `use the quiz page of one lesson instead. ${withQuiz.map(l => link(quizFile(l.n), `CS ${l.n}`)).join(", ")}.</p>`;
   files["quiz.html"] = quizPage({
     title: "All quiz questions",
     description: `All ${bank.questions.length} quiz questions of the CS Learning Hub, with answers and explanations.`,
-    questions: bank.questions, back: "", bank, lessons, topNav,
+    questions: bank.questions, back: "", bank, lessons, topNav, orders, lead,
   });
   return files;
 }
@@ -309,8 +357,12 @@ const ABOUT = "This is the text version of the CS Learning Hub, a set of lessons
   + "post-quantum cryptography with a quiz bank. The app itself is drawn in the browser and keeps detail in folds. "
   + "These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.";
 
-/** Returns { html, llms }: the index page of the text version, and the same list as plain text for docs/llms.txt. */
-function indexPage({ app, bank, cases, box, dates, version, countOf }) {
+/** A whole number with a comma between the thousands: 31000 -> "31,000". */
+const thousands = n => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
+
+/** Returns { html, llms }: the index page of the text version, and the same list as plain text for docs/llms.txt.
+    quizWords: about how many words the page with all questions holds. */
+function indexPage({ app, bank, cases, box, dates, version, countOf, quizWords }) {
   const forAi = "For an AI assistant: to quiz the learner on a lesson, open that lesson's quiz page. To explain a topic, open the lesson page. "
     + "To run a troubleshooting exercise, open an incident case. ";
   // the names of the files as seen from where the index lies: llms.txt is one folder above the pages
@@ -332,7 +384,9 @@ function indexPage({ app, bank, cases, box, dates, version, countOf }) {
     [lessonFile(app.glossaryN), `CS ${app.glossaryN} · Acronym glossary`, `${app.glossary.length} acronyms with their meanings.`],
     // the glossary is in no study stage, so its quiz page is listed here: with it the counts add up to all questions
     ...(countOf(app.glossaryN) ? [[quizFile(app.glossaryN), "Quiz on the glossary", `${countOf(app.glossaryN)} questions with answers.`]] : []),
-    ["quiz.html", "All quiz questions", `All ${bank.questions.length} questions in one page, with answers and explanations.`],
+    // the one long page: a reader that shortens long pages is sent to the page of one lesson
+    ["quiz.html", "All quiz questions", `All ${bank.questions.length} questions in one page, with answers and explanations. `
+      + `A long page, about ${thousands(quizWords)} words: a reader that shortens long pages should use the quiz page of one lesson instead.`],
     ["outline.html", "Outline", "Every lesson with its keywords: the mind map as text."],
     ["cases.html", "Incident cases", `${cases.cases.length} troubleshooting cases, each with its checks, cause and fix.`],
     ["toolbox.html", "Toolbox", `${box.tasks.length} questions with the command for each and simulated runs.`],
@@ -353,4 +407,4 @@ function indexPage({ app, bank, cases, box, dates, version, countOf }) {
   return { html: page, llms: llms.join("\n") };
 }
 
-module.exports = { quizPages, glossaryList, casePages, toolboxPages, datesPage, outlinePage, punsPage, indexPage };
+module.exports = { optionOrders, quizPages, glossaryList, casePages, toolboxPages, datesPage, outlinePage, punsPage, indexPage };

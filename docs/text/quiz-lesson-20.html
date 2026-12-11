@@ -141,12 +141,12 @@
 <p><b>Question:</b> In plain English, what does &quot;harvest now, decrypt later&quot; (HNDL) mean?</p>
 <p>Options:</p>
 <ul>
-<li>A. Deleting expired certificates in bulk</li>
-<li>B. Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists</li>
-<li>C. Renewing every certificate the moment it is issued</li>
-<li>D. Downloading a revocation list before every connection</li>
+<li>A. Renewing every certificate the moment it is issued</li>
+<li>B. Downloading a revocation list before every connection</li>
+<li>C. Deleting expired certificates in bulk</li>
+<li>D. Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists</p>
+<p class="answer"><b>Answer:</b> D. Recording encrypted traffic today so it can be decrypted later, once a quantum computer exists</p>
 <p class="answer"><b>Why:</b> HNDL is an attacker recording encrypted traffic now and waiting until a quantum computer can break the key exchange. That is why key exchange moves to post-quantum algorithms first. It has nothing to do with deleting certificates, renewing early or checking revocation.</p>
 <p class="answer">Explained in <a href="lesson-20.html#search-the-glossary">CS 20 · Acronym glossary</a>.</p>
 </article>
@@ -155,12 +155,12 @@
 <p><b>Question:</b> What does SNI (Server Name Indication) let a TLS client do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Prove that it holds the private key</li>
-<li>B. Tell the server which hostname it wants, so one IP address can serve many certificates</li>
-<li>C. Check whether a certificate has been revoked</li>
-<li>D. Ask a CA for a new certificate</li>
+<li>A. Tell the server which hostname it wants, so one IP address can serve many certificates</li>
+<li>B. Check whether a certificate has been revoked</li>
+<li>C. Ask a CA for a new certificate</li>
+<li>D. Prove that it holds the private key</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Tell the server which hostname it wants, so one IP address can serve many certificates</p>
+<p class="answer"><b>Answer:</b> A. Tell the server which hostname it wants, so one IP address can serve many certificates</p>
 <p class="answer"><b>Why:</b> SNI is a field in the TLS handshake where the client names the host it is trying to reach. The server uses it to pick the right certificate when many sites share one IP address. Proving possession of the private key is the job of the server's CertificateVerify signature, revocation checks use a CRL or OCSP, and certificate requests go to a CA as a CSR.</p>
 <p class="answer">Explained in <a href="lesson-20.html#search-the-glossary">CS 20 · Acronym glossary</a>.</p>
 </article>
@@ -169,12 +169,12 @@
 <p><b>Question:</b> What is a CNAME record?</p>
 <p>Options:</p>
 <ul>
-<li>A. A DNS record that lists the CAs allowed to issue</li>
-<li>B. A certificate field that lists extra hostnames</li>
-<li>C. A signed list of revoked certificates</li>
-<li>D. A DNS alias that points one name at another</li>
+<li>A. A certificate field that lists extra hostnames</li>
+<li>B. A signed list of revoked certificates</li>
+<li>C. A DNS alias that points one name at another</li>
+<li>D. A DNS record that lists the CAs allowed to issue</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. A DNS alias that points one name at another</p>
+<p class="answer"><b>Answer:</b> C. A DNS alias that points one name at another</p>
 <p class="answer"><b>Why:</b> CNAME stands for Canonical Name record: a DNS alias, used for example to hand a subdomain to a vendor or to delegate validation. The record that lists allowed CAs is CAA, extra hostnames are in the SAN extension, and a signed list of revoked certificates is a CRL.</p>
 <p class="answer">Explained in <a href="lesson-20.html#search-the-glossary">CS 20 · Acronym glossary</a>.</p>
 </article>

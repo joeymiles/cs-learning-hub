@@ -51,12 +51,12 @@
 <p><b>Question:</b> DNS domain control validation: the requester has published the TXT record and asked the CA to check. What does the CA do next?</p>
 <p>Options:</p>
 <ul>
-<li>A. CA queries DNS from multiple perspectives</li>
+<li>A. CA issues at once without checking</li>
 <li>B. CA emails the WHOIS contact</li>
 <li>C. CA asks the browser to confirm</li>
-<li>D. CA issues at once without checking</li>
+<li>D. CA queries DNS from multiple perspectives</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. CA queries DNS from multiple perspectives</p>
+<p class="answer"><b>Answer:</b> D. CA queries DNS from multiple perspectives</p>
 <p class="answer"><b>Why:</b> The CA queries DNS from several networks (multi-perspective issuance corroboration, or MPIC) before it accepts the validation. It does not issue immediately without checking, and since mid-2025 it must not use a WHOIS email contact for this.</p>
 <p class="answer">Explained in <a href="lesson-06.html#domain-control-validation-animated">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -72,12 +72,12 @@
 <p><b>Question:</b> From 15 March 2029, for how long may a CA reuse a completed domain control validation?</p>
 <p>Options:</p>
 <ul>
-<li>A. 47 days</li>
-<li>B. 200 days</li>
-<li>C. 398 days</li>
-<li>D. 10 days</li>
+<li>A. 398 days</li>
+<li>B. 10 days</li>
+<li>C. 47 days</li>
+<li>D. 200 days</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. 10 days</p>
+<p class="answer"><b>Answer:</b> B. 10 days</p>
 <p class="answer"><b>Why:</b> SC-081v3 also shrinks how long a CA may reuse a completed domain control validation: 200 days from 2026, 100 days from 2027, and 10 days from 15 March 2029. 47 days is the certificate lifetime cap in 2029, not the DCV reuse window. 398 days is the older organization-data reuse period, not DCV.</p>
 <p class="answer">Explained in <a href="lesson-06.html#domain-control-validation-animated">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -86,12 +86,12 @@
 <p><b>Question:</b> What does a DNS CAA record do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Stores the TLS private key</li>
-<li>B. Points browsers to CT logs</li>
-<li>C. Lists which CAs may issue certificates for the domain</li>
-<li>D. Publishes the domain's revocation list</li>
+<li>A. Publishes the domain's revocation list</li>
+<li>B. Stores the TLS private key</li>
+<li>C. Points browsers to CT logs</li>
+<li>D. Lists which CAs may issue certificates for the domain</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Lists which CAs may issue certificates for the domain</p>
+<p class="answer"><b>Answer:</b> D. Lists which CAs may issue certificates for the domain</p>
 <p class="answer"><b>Why:</b> A CAA record lists which CAs may issue certificates for the domain. Every public CA must check it before issuing. If you use two CAs, list both, or the second one will refuse. CAA does not store the private key, point browsers at CT logs or publish a revocation list.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -107,12 +107,12 @@
 <p><b>Question:</b> www.example.com has no CAA record of its own, but example.com has one. Which record does a public CA use for a certificate request for www.example.com?</p>
 <p>Options:</p>
 <ul>
-<li>A. The record at example.com</li>
-<li>B. None, so any public CA may issue</li>
-<li>C. The record at the top-level name, com</li>
-<li>D. The CA's own list of allowed domains</li>
+<li>A. The CA's own list of allowed domains</li>
+<li>B. The record at example.com</li>
+<li>C. None, so any public CA may issue</li>
+<li>D. The record at the top-level name, com</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. The record at example.com</p>
+<p class="answer"><b>Answer:</b> B. The record at example.com</p>
 <p class="answer"><b>Why:</b> The CA starts at the exact name on the request and climbs one label at a time until it finds a CAA record set, then uses that one. Only when no record exists anywhere on the way up may any public CA issue. It stops at the first record set it finds, so it never reaches com, and it does not use a list of its own.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -121,12 +121,12 @@
 <p><b>Question:</b> example.com publishes two CAA lines: issue &quot;ca-a.example&quot; and issuewild &quot;ca-b.example&quot;. Which CA may issue *.example.com?</p>
 <p>Options:</p>
 <ul>
-<li>A. Only CA A</li>
-<li>B. Only CA B</li>
-<li>C. Both CA A and CA B</li>
-<li>D. Neither CA</li>
+<li>A. Both CA A and CA B</li>
+<li>B. Only CA A</li>
+<li>C. Neither CA</li>
+<li>D. Only CA B</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Only CA B</p>
+<p class="answer"><b>Answer:</b> D. Only CA B</p>
 <p class="answer"><b>Why:</b> For a wildcard request, an issuewild line replaces every issue line in the same record set, so only CA B may issue the wildcard. CA A may still issue ordinary single names under that record. The two lines are not added together for wildcards.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -156,12 +156,12 @@
 <p><b>Question:</b> What does the value of a persistent TXT validation record contain?</p>
 <p>Options:</p>
 <ul>
-<li>A. A random token the CA created for this one check</li>
-<li>B. The serial number of the certificate being renewed</li>
-<li>C. A hash of the certificate signing request</li>
-<li>D. The CA's name and your account with that CA</li>
+<li>A. The CA's name and your account with that CA</li>
+<li>B. A random token the CA created for this one check</li>
+<li>C. The serial number of the certificate being renewed</li>
+<li>D. A hash of the certificate signing request</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. The CA's name and your account with that CA</p>
+<p class="answer"><b>Answer:</b> A. The CA's name and your account with that CA</p>
 <p class="answer"><b>Why:</b> The persistent record names the CA and, through accounturi, your account with that CA. It has no random token, which is why it can stay in place. A token belongs to the ordinary DNS TXT method, and the record has nothing to do with a serial number or the CSR.</p>
 <p class="answer">Explained in <a href="lesson-06.html#domain-control-validation-animated">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -178,8 +178,8 @@
 <p>Options:</p>
 <ul>
 <li>A. The account at the CA that the record names</li>
-<li>B. The web server that serves the site</li>
-<li>C. The mailbox for admin@ the domain</li>
+<li>B. The mailbox for admin@ the domain</li>
+<li>C. The web server that serves the site</li>
 <li>D. The certificate's public key</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. The account at the CA that the record names</p>
@@ -198,12 +198,12 @@
 <p><b>Question:</b> What does the CAA line 'CAA 0 issue &quot;;&quot;' mean for the name it is published on?</p>
 <p>Options:</p>
 <ul>
-<li>A. Any public CA may issue</li>
-<li>B. Only wildcard certificates may be issued</li>
-<li>C. No CA may issue</li>
-<li>D. Reports go to the domain owner</li>
+<li>A. Reports go to the domain owner</li>
+<li>B. No CA may issue</li>
+<li>C. Any public CA may issue</li>
+<li>D. Only wildcard certificates may be issued</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. No CA may issue</p>
+<p class="answer"><b>Answer:</b> B. No CA may issue</p>
 <p class="answer"><b>Why:</b> An issue tag with an empty value lists no CA at all, so no CA may issue for the name. Having no CAA record is the case where any public CA may issue. Wildcards are governed by issuewild, and reports by iodef.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>
@@ -212,12 +212,12 @@
 <p><b>Question:</b> When is a CAA record checked?</p>
 <p>Options:</p>
 <ul>
-<li>A. By the browser on every visit to the site</li>
-<li>B. By the CA before it issues a certificate</li>
-<li>C. By the web server each time it starts</li>
-<li>D. By the DNS registrar once a year</li>
+<li>A. By the DNS registrar once a year</li>
+<li>B. By the browser on every visit to the site</li>
+<li>C. By the CA before it issues a certificate</li>
+<li>D. By the web server each time it starts</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. By the CA before it issues a certificate</p>
+<p class="answer"><b>Answer:</b> C. By the CA before it issues a certificate</p>
 <p class="answer"><b>Why:</b> CAA is a rule for publicly trusted CAs at issuance. Browsers never read it, and it does nothing to certificates that already exist. Web servers and registrars play no part in the check.</p>
 <p class="answer">Explained in <a href="lesson-06.html#caa-records-who-may-issue-for-your-domain">CS 6 · Validation &amp; CAA</a>.</p>
 </article>

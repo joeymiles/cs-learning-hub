@@ -26,12 +26,12 @@
 <p><b>Question:</b> TLS 1.3: the server has sent ServerHello and its key share. Which of these does the server send next?</p>
 <p>Options:</p>
 <ul>
-<li>A. Certificate (leaf + intermediates)</li>
-<li>B. CRL download</li>
-<li>C. ChangeCipherSpec + ServerKeyExchange</li>
-<li>D. Client Certificate</li>
+<li>A. CRL download</li>
+<li>B. Certificate (leaf + intermediates)</li>
+<li>C. Client Certificate</li>
+<li>D. ChangeCipherSpec + ServerKeyExchange</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Certificate (leaf + intermediates)</p>
+<p class="answer"><b>Answer:</b> B. Certificate (leaf + intermediates)</p>
 <p class="answer"><b>Why:</b> Of the four, only the Certificate (leaf plus intermediates) comes next: it follows ServerHello in the same flight and is already encrypted. Strictly, a small EncryptedExtensions message is sent between the two; the lesson and this question leave it out. ServerKeyExchange is a TLS 1.2 message and is not used in 1.3. A client certificate appears only in mTLS, after a CertificateRequest. The client does not download a CRL as the next handshake message.</p>
 <p class="answer">Explained in <a href="lesson-05.html#animated-handshake">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -46,12 +46,12 @@
 <p><b>Question:</b> TLS 1.3: the server has sent its certificate chain. What proves it actually holds the private key?</p>
 <p>Options:</p>
 <ul>
-<li>A. CertificateVerify + Finished</li>
-<li>B. The client downloads the CRL</li>
-<li>C. The CA sends a confirmation to the client</li>
-<li>D. The client checks the certificate's serial number</li>
+<li>A. The client downloads the CRL</li>
+<li>B. The client checks the certificate's serial number</li>
+<li>C. CertificateVerify + Finished</li>
+<li>D. The CA sends a confirmation to the client</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. CertificateVerify + Finished</p>
+<p class="answer"><b>Answer:</b> C. CertificateVerify + Finished</p>
 <p class="answer"><b>Why:</b> CertificateVerify is a signature over the handshake transcript made with the certificate's private key, which proves the server holds that key. Finished then authenticates the whole handshake. Checking the serial number, downloading a CRL or waiting for a message from the CA does not prove possession of the private key.</p>
 <p class="answer">Explained in <a href="lesson-05.html#animated-handshake">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -66,8 +66,8 @@
 <p>Options:</p>
 <ul>
 <li>A. OCSP request</li>
-<li>B. Session ticket</li>
-<li>C. Client Finished</li>
+<li>B. Client Finished</li>
+<li>C. Session ticket</li>
 <li>D. CertificateRequest</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. CertificateRequest</p>
@@ -89,8 +89,8 @@
 <p>Options:</p>
 <ul>
 <li>A. Sends a second CertificateRequest</li>
-<li>B. Asks the CA to sign the client's key</li>
-<li>C. Skips checks because the client already validated the server</li>
+<li>B. Skips checks because the client already validated the server</li>
+<li>C. Asks the CA to sign the client's key</li>
 <li>D. Server validates client cert</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. Server validates client cert</p>
@@ -111,8 +111,8 @@
 <ul>
 <li>A. openssl s_client -connect host:443 -servername host -showcerts</li>
 <li>B. openssl genrsa 2048</li>
-<li>C. certutil -dspublish</li>
-<li>D. ssh-keygen -l -f host</li>
+<li>C. ssh-keygen -l -f host</li>
+<li>D. certutil -dspublish</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. openssl s_client -connect host:443 -servername host -showcerts</p>
 <p class="answer"><b>Why:</b> openssl s_client opens a TLS connection to the server. -servername sets the SNI name the server should use, and -showcerts prints every certificate the server sends. genrsa only creates a key, certutil -dspublish is an ADCS publishing command, and ssh-keygen does not speak TLS.</p>
@@ -124,11 +124,11 @@
 <p>Options:</p>
 <ul>
 <li>A. CBC cipher suites are still allowed</li>
-<li>B. It needs two round trips before application data</li>
+<li>B. The server certificate is sent encrypted</li>
 <li>C. RSA key transport is still allowed</li>
-<li>D. The server certificate is sent encrypted</li>
+<li>D. It needs two round trips before application data</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. The server certificate is sent encrypted</p>
+<p class="answer"><b>Answer:</b> B. The server certificate is sent encrypted</p>
 <p class="answer"><b>Why:</b> TLS 1.3 finishes in one round trip, allows only AEAD ciphers, so CBC suites are gone, removes RSA key transport and static Diffie-Hellman so forward secrecy is mandatory, and encrypts the server certificate. The other choices describe TLS 1.2, not 1.3.</p>
 <p class="answer">Explained in <a href="lesson-05.html#tls-1-2-vs-tls-1-3">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -145,11 +145,11 @@
 <p>Options:</p>
 <ul>
 <li>A. openssl s_client -connect host:443 -servername host -showcerts</li>
-<li>B. curl --cert client.pem --key client.key --cacert ca.pem https://api.example</li>
-<li>C. openssl s_client -connect host:443 -groups X25519MLKEM768</li>
+<li>B. openssl s_client -connect host:443 -groups X25519MLKEM768</li>
+<li>C. curl --cert client.pem --key client.key --cacert ca.pem https://api.example</li>
 <li>D. The Security tab in Chrome DevTools, opened on the API address</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. curl --cert client.pem --key client.key --cacert ca.pem https://api.example</p>
+<p class="answer"><b>Answer:</b> C. curl --cert client.pem --key client.key --cacert ca.pem https://api.example</p>
 <p class="answer"><b>Why:</b> The curl command with --cert and --key presents a client certificate, so it is the lesson's test for mTLS. openssl s_client with -showcerts answers a different question: which chain the server sends. The -groups X25519MLKEM768 option and the Chrome DevTools Security tab are about the key exchange, not about client certificates.</p>
 <p class="answer">Explained in <a href="lesson-05.html#troubleshooting-toolbox">CS 5 · TLS / mTLS</a>.</p>
 </article>
@@ -158,12 +158,12 @@
 <p><b>Question:</b> After a service moves from TLS 1.2 to TLS 1.3, a monitoring middlebox that passively reads server certificates stops working. What is the most likely cause?</p>
 <p>Options:</p>
 <ul>
-<li>A. TLS 1.3 needs two round trips, so the middlebox gives up too early</li>
-<li>B. TLS 1.3 drops the server certificate from the handshake completely</li>
-<li>C. TLS 1.3 encrypts the server certificate, so a box on the path cannot read it</li>
-<li>D. TLS 1.3 sends the server certificate only after application data starts</li>
+<li>A. TLS 1.3 encrypts the server certificate, so a box on the path cannot read it</li>
+<li>B. TLS 1.3 sends the server certificate only after application data starts</li>
+<li>C. TLS 1.3 drops the server certificate from the handshake completely</li>
+<li>D. TLS 1.3 needs two round trips, so the middlebox gives up too early</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. TLS 1.3 encrypts the server certificate, so a box on the path cannot read it</p>
+<p class="answer"><b>Answer:</b> A. TLS 1.3 encrypts the server certificate, so a box on the path cannot read it</p>
 <p class="answer"><b>Why:</b> In TLS 1.2 the server certificate is sent in the clear, so anyone on the path can read it. In TLS 1.3 it is encrypted, and the lesson warns that middleboxes that rely on reading the certificate break with TLS 1.3. The server still sends its certificate during the handshake, and TLS 1.3 needs one round trip, not two.</p>
 <p class="answer">Explained in <a href="lesson-05.html#tls-1-2-vs-tls-1-3">CS 5 · TLS / mTLS</a>.</p>
 </article>

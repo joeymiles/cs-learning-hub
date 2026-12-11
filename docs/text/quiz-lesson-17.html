@@ -69,12 +69,12 @@
 <p><b>Question:</b> How do you block an SSH user certificate before it expires?</p>
 <p>Options:</p>
 <ul>
-<li>A. Delete the user's known_hosts file</li>
-<li>B. Add it (by serial or key ID) to a KRL referenced by RevokedKeys</li>
-<li>C. Change the server's host key</li>
-<li>D. Wait — certificates can't be revoked</li>
+<li>A. Wait — certificates can't be revoked</li>
+<li>B. Change the server's host key</li>
+<li>C. Delete the user's known_hosts file</li>
+<li>D. Add it (by serial or key ID) to a KRL referenced by RevokedKeys</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. Add it (by serial or key ID) to a KRL referenced by RevokedKeys</p>
+<p class="answer"><b>Answer:</b> D. Add it (by serial or key ID) to a KRL referenced by RevokedKeys</p>
 <p class="answer"><b>Why:</b> To block an SSH user certificate before it expires, add it (by serial or key ID) to a KRL and point sshd at that file with RevokedKeys (ssh-keygen -k builds or updates the KRL). Certificates can be revoked; waiting for expiry is not the only option. Deleting known_hosts or changing the host key does not revoke a user certificate.</p>
 <p class="answer">Explained in <a href="lesson-17.html#rotation-revocation-and-ssh-certificates">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -83,12 +83,12 @@
 <p><b>Question:</b> What is OpenSSH's default key type for ssh-keygen since 9.5?</p>
 <p>Options:</p>
 <ul>
-<li>A. Ed25519</li>
-<li>B. RSA 2048</li>
+<li>A. RSA 2048</li>
+<li>B. Ed25519</li>
 <li>C. DSA</li>
 <li>D. ECDSA P-521</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Ed25519</p>
+<p class="answer"><b>Answer:</b> B. Ed25519</p>
 <p class="answer"><b>Why:</b> Since OpenSSH 9.5, ssh-keygen defaults to Ed25519: the keys are small, fast and have deterministic signatures. RSA was the old default, DSA was removed in OpenSSH 10.0, and ECDSA P-521 is allowed but is not the default.</p>
 <p class="answer">Explained in <a href="lesson-17.html#key-types-ed25519-ecdsa-rsa-and-hardware-keys">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -104,12 +104,12 @@
 <p><b>Question:</b> What is an orphaned SSH key?</p>
 <p>Options:</p>
 <ul>
-<li>A. A host key that changed</li>
+<li>A. A key generated on a laptop</li>
 <li>B. A key with no passphrase</li>
-<li>C. A key generated on a laptop</li>
-<li>D. A key still trusted somewhere whose owner is gone or unknown</li>
+<li>C. A key still trusted somewhere whose owner is gone or unknown</li>
+<li>D. A host key that changed</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. A key still trusted somewhere whose owner is gone or unknown</p>
+<p class="answer"><b>Answer:</b> C. A key still trusted somewhere whose owner is gone or unknown</p>
 <p class="answer"><b>Why:</b> An orphaned SSH key is still trusted somewhere (for example in authorized_keys) even though its owner has left or is unknown. It is not simply a key without a passphrase, a host key that changed, or a key generated on a laptop. Discovery scans authorized_keys, matches fingerprints to owners and removes the orphans.</p>
 <p class="answer">Explained in <a href="lesson-17.html#key-sprawl-and-orphaned-keys">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -118,12 +118,12 @@
 <p><b>Question:</b> An admin must reach production servers through a shared bastion. Which setup does the lesson recommend?</p>
 <p>Options:</p>
 <ul>
-<li>A. Copy the private key onto the bastion so the second hop can use it</li>
-<li>B. Use agent forwarding (-A), since only the admin can use the agent</li>
-<li>C. Skip the bastion and trust the admin's key on every server directly</li>
-<li>D. Use ProxyJump (-J), which tunnels through without copying keys to it</li>
+<li>A. Use ProxyJump (-J), which tunnels through without copying keys to it</li>
+<li>B. Skip the bastion and trust the admin's key on every server directly</li>
+<li>C. Use agent forwarding (-A), since only the admin can use the agent</li>
+<li>D. Copy the private key onto the bastion so the second hop can use it</li>
 </ul>
-<p class="answer"><b>Answer:</b> D. Use ProxyJump (-J), which tunnels through without copying keys to it</p>
+<p class="answer"><b>Answer:</b> A. Use ProxyJump (-J), which tunnels through without copying keys to it</p>
 <p class="answer"><b>Why:</b> ProxyJump (-J) tunnels through the bastion without copying private keys onto it. The lesson says to avoid agent forwarding (-A) to shared hosts, because anyone with root there can use your agent while you are connected. Skipping the bastion loses its purpose: access logged and controlled in one place, not keys trusted on every server from everywhere.</p>
 <p class="answer">Explained in <a href="lesson-17.html#bastions-and-access-paths">CS 17 · SSH lifecycle</a>.</p>
 </article>
@@ -139,12 +139,12 @@
 <p><b>Question:</b> A user's OpenSSH client shows the WarnWeakCrypto warning when connecting to one server. What does the lesson say to do?</p>
 <p>Options:</p>
 <ul>
-<li>A. Fix the server: it is too old or has KexAlgorithms pinned</li>
-<li>B. Silence the warning in the client config, as it is harmless</li>
+<li>A. Silence the warning in the client config, as it is harmless</li>
+<li>B. Add the server's host key to the KRL file on the client</li>
 <li>C. Replace the user's Ed25519 login key with a new RSA key</li>
-<li>D. Add the server's host key to the KRL file on the client</li>
+<li>D. Fix the server: it is too old or has KexAlgorithms pinned</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. Fix the server: it is too old or has KexAlgorithms pinned</p>
+<p class="answer"><b>Answer:</b> D. Fix the server: it is too old or has KexAlgorithms pinned</p>
 <p class="answer"><b>Why:</b> The client warns when a connection uses non-post-quantum key exchange. The lesson says that if you see the banner, the server is too old or has KexAlgorithms pinned, and you should fix the server, not silence the warning. The warning is about key exchange, so changing the user's login key type does not help, and a KRL revokes keys and certificates; it does not upgrade key exchange.</p>
 <p class="answer">Explained in <a href="lesson-17.html#post-quantum-ssh">CS 17 · SSH lifecycle</a>.</p>
 </article>

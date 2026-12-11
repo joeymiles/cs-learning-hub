@@ -10,6 +10,7 @@ import { Page, Section, Text, Callout, Segmented, useGrokTheme } from "../kit";
 import { LESSONS } from "./registry";
 import { go, entryNote, noteOnEntry, cameByHistory } from "./nav";
 import type { Boot } from "./main";
+import { localToday } from "./webstore";
 import DATA from "../content/dates.json";
 
 type Firm = "done" | "rule" | "plan";
@@ -180,7 +181,7 @@ function keptDates(): KeptDates | null {
 }
 
 export function DatesPage({ boot, pick = "", nonce = 0 }: { boot: Boot; pick?: string; nonce?: number }) {
-  const today: string = boot.today || (boot.deck && boot.deck.today) || new Date().toISOString().slice(0, 10);
+  const today: string = boot.today || (boot.deck && boot.deck.today) || localToday();
   const next = nextDate(today);
   // What the reader chose is kept with the history entry (shell/nav.tsx), so Back and Forward show the page as it was.
   const kept = useRef(keptDates()).current;

@@ -22,11 +22,11 @@
 <p>Options:</p>
 <ul>
 <li>A. On the CA: revoked certificates</li>
-<li>B. On the server: private keys of users</li>
-<li>C. On the server: public keys allowed to log in as that user</li>
-<li>D. On the client: trusted server host keys</li>
+<li>B. On the client: trusted server host keys</li>
+<li>C. On the server: private keys of users</li>
+<li>D. On the server: public keys allowed to log in as that user</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. On the server: public keys allowed to log in as that user</p>
+<p class="answer"><b>Answer:</b> D. On the server: public keys allowed to log in as that user</p>
 <p class="answer"><b>Why:</b> authorized_keys lives on the server and lists the public keys allowed to log in as that user. It does not hold private keys. known_hosts, on the client, is the list of trusted server host keys — that is the common mix-up.</p>
 <p class="answer">Explained in <a href="lesson-16.html#files-to-know">CS 16 · SSH keys &amp; certs</a>.</p>
 </article>
@@ -41,8 +41,8 @@
 <ul>
 <li>A. CA signs your public key into a short-lived certificate</li>
 <li>B. CA sends your private key to every server</li>
-<li>C. The client edits known_hosts</li>
-<li>D. Admin adds the key to authorized_keys on every server</li>
+<li>C. Admin adds the key to authorized_keys on every server</li>
+<li>D. The client edits known_hosts</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. CA signs your public key into a short-lived certificate</p>
 <p class="answer"><b>Why:</b> The CA signs the user's public key into a short-lived certificate that carries principals and a validity window. The point of SSH certificates is that an admin does not have to add that key to authorized_keys on every server.</p>
@@ -61,8 +61,8 @@
 <ul>
 <li>A. Check that the user's password is correct</li>
 <li>B. Check CA signature, principal, expiry and KRL</li>
-<li>C. Check that the certificate chains to a public web root</li>
-<li>D. Check that the user's key is in authorized_keys</li>
+<li>C. Check that the user's key is in authorized_keys</li>
+<li>D. Check that the certificate chains to a public web root</li>
 </ul>
 <p class="answer"><b>Answer:</b> B. Check CA signature, principal, expiry and KRL</p>
 <p class="answer"><b>Why:</b> The server trusts the CA public key listed in TrustedUserCAKeys, then checks the CA's signature, the principal, the validity window and the KRL. It does not expect an X.509 chain to a public web root, and with certificates it does not need the user's key to be in authorized_keys.</p>
@@ -79,8 +79,8 @@
 <p>Options:</p>
 <ul>
 <li>A. Client reads the server's authorized_keys file</li>
-<li>B. Client shows a TOFU prompt and waits for the user to type yes</li>
-<li>C. Client builds an X.509 chain to a public root</li>
+<li>B. Client builds an X.509 chain to a public root</li>
+<li>C. Client shows a TOFU prompt and waits for the user to type yes</li>
 <li>D. Client finds an @cert-authority line for the domain</li>
 </ul>
 <p class="answer"><b>Answer:</b> D. Client finds an @cert-authority line for the domain</p>
@@ -100,9 +100,9 @@
 <p>Options:</p>
 <ul>
 <li>A. Uncontrolled spread of SSH keys across servers with no owner or inventory</li>
-<li>B. Rotating SSH keys so often that scripts break between changes</li>
+<li>B. Too many host keys stored in one known_hosts file</li>
 <li>C. One SSH CA key signing certificates for too many servers</li>
-<li>D. Too many host keys stored in one known_hosts file</li>
+<li>D. Rotating SSH keys so often that scripts break between changes</li>
 </ul>
 <p class="answer"><b>Answer:</b> A. Uncontrolled spread of SSH keys across servers with no owner or inventory</p>
 <p class="answer"><b>Why:</b> SSH key sprawl is the uncontrolled spread of keys across servers, with no owner or inventory — often years of copy-and-paste, including keys left behind when people leave. It is not about rotating too often, one SSH CA signing for many servers, or a large known_hosts file. The fix is discovery, ownership and short-lived certificates.</p>
@@ -113,12 +113,12 @@
 <p><b>Question:</b> An engineer left the company a year ago. Their public key is still in authorized_keys on several servers. What is true of that key?</p>
 <p>Options:</p>
 <ul>
-<li>A. It still works, because a plain key never expires by itself</li>
-<li>B. It stopped working on the day the engineer left the company</li>
-<li>C. It expired by itself about eight hours after it was last used</li>
-<li>D. It is blocked, because known_hosts no longer lists that key</li>
+<li>A. It stopped working on the day the engineer left the company</li>
+<li>B. It is blocked, because known_hosts no longer lists that key</li>
+<li>C. It still works, because a plain key never expires by itself</li>
+<li>D. It expired by itself about eight hours after it was last used</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. It still works, because a plain key never expires by itself</p>
+<p class="answer"><b>Answer:</b> C. It still works, because a plain key never expires by itself</p>
 <p class="answer"><b>Why:</b> A plain key in authorized_keys works forever, even after the person leaves; access lasts until someone removes the line. Nothing ties a plain key to the person's employment. Expiry after hours is a property of short-lived SSH certificates, not of plain keys, and known_hosts is the client's list of trusted server host keys, so it does not block user keys.</p>
 <p class="answer">Explained in <a href="lesson-16.html#key-sprawl-why-it-matters">CS 16 · SSH keys &amp; certs</a>.</p>
 </article>

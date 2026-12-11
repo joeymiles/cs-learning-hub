@@ -22,11 +22,11 @@
 <p>Options:</p>
 <ul>
 <li>A. The secrecy of the exponent 65537</li>
-<li>B. How hard it is to factor a large number n = p × q</li>
+<li>B. Elliptic-curve point multiplication</li>
 <li>C. How hard it is to reverse SHA-256</li>
-<li>D. Elliptic-curve point multiplication</li>
+<li>D. How hard it is to factor a large number n = p × q</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. How hard it is to factor a large number n = p × q</p>
+<p class="answer"><b>Answer:</b> D. How hard it is to factor a large number n = p × q</p>
 <p class="answer"><b>Why:</b> RSA is hard to break because factoring a large number n = p × q is hard, while multiplying the two primes is easy. The public exponent (often 65537) is not a secret. RSA does not rest on reversing SHA-256 or on elliptic-curve discrete log — that last one is the basis of ECC.</p>
 <p class="answer">Explained in <a href="lesson-02.html#rsa-in-60-seconds">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -35,12 +35,12 @@
 <p><b>Question:</b> Which pair has roughly the same 128-bit security strength, according to NIST SP 800-57?</p>
 <p>Options:</p>
 <ul>
-<li>A. RSA-1024 and Ed25519</li>
-<li>B. RSA-3072 and ECDSA P-256</li>
-<li>C. RSA-4096 and AES-256</li>
-<li>D. RSA-2048 and ECDSA P-384</li>
+<li>A. RSA-2048 and ECDSA P-384</li>
+<li>B. RSA-4096 and AES-256</li>
+<li>C. RSA-1024 and Ed25519</li>
+<li>D. RSA-3072 and ECDSA P-256</li>
 </ul>
-<p class="answer"><b>Answer:</b> B. RSA-3072 and ECDSA P-256</p>
+<p class="answer"><b>Answer:</b> D. RSA-3072 and ECDSA P-256</p>
 <p class="answer"><b>Why:</b> NIST rates RSA-3072, ECDSA P-256 and AES-128 as about 128-bit security. RSA-2048 is only about 112-bit, so it is not a match for P-384. RSA-1024 is weaker still, and RSA-4096 is not equivalent to AES-256.</p>
 <p class="answer">Explained in <a href="lesson-02.html#key-sizes-and-equivalent-strength">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -56,12 +56,12 @@
 <p><b>Question:</b> Which elliptic curves are allowed for ECDSA on a publicly trusted TLS certificate, under the CA/B Forum Baseline Requirements?</p>
 <p>Options:</p>
 <ul>
-<li>A. P-256, P-384 or P-521</li>
-<li>B. secp256k1 only</li>
-<li>C. Curve25519 (Ed25519) only</li>
-<li>D. Any curve the CA chooses</li>
+<li>A. Any curve the CA chooses</li>
+<li>B. Curve25519 (Ed25519) only</li>
+<li>C. P-256, P-384 or P-521</li>
+<li>D. secp256k1 only</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. P-256, P-384 or P-521</p>
+<p class="answer"><b>Answer:</b> C. P-256, P-384 or P-521</p>
 <p class="answer"><b>Why:</b> Publicly trusted TLS certificates may use ECDSA with P-256, P-384 or P-521. Ed25519 (Curve25519) is the default SSH key type but is not allowed for publicly trusted TLS. secp256k1 is used in other systems and is not a CA/B TLS curve, and a CA may not pick an arbitrary curve.</p>
 <p class="answer">Explained in <a href="lesson-02.html#ecc-in-60-seconds">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -77,12 +77,12 @@
 <p><b>Question:</b> A colleague wants to switch a busy web server from an RSA certificate to an ECDSA certificate. According to the lesson, what is the main gain?</p>
 <p>Options:</p>
 <ul>
-<li>A. It lowers server CPU per connection, because the server does the signing</li>
-<li>B. It makes the certificate safe against a large quantum computer</li>
+<li>A. It removes the need to keep RSA for old clients and some appliances</li>
+<li>B. It lowers server CPU per connection, because the server does the signing</li>
 <li>C. It makes clients verify much faster, which users notice on every visit</li>
-<li>D. It removes the need to keep RSA for old clients and some appliances</li>
+<li>D. It makes the certificate safe against a large quantum computer</li>
 </ul>
-<p class="answer"><b>Answer:</b> A. It lowers server CPU per connection, because the server does the signing</p>
+<p class="answer"><b>Answer:</b> B. It lowers server CPU per connection, because the server does the signing</p>
 <p class="answer"><b>Why:</b> In a TLS handshake the server does the signing, and ECC signs faster, so ECDSA certificates lower server CPU per connection. Verification is cheap for both, so clients barely notice. ECDSA is not quantum-safe (Shor's algorithm breaks both RSA and ECC), and old clients and some appliances still need RSA.</p>
 <p class="answer">Explained in <a href="lesson-02.html#performance-and-where-each-is-used">CS 2 · RSA vs ECC</a>.</p>
 </article>
@@ -91,12 +91,12 @@
 <p><b>Question:</b> A colleague says: 'Nobody has built a quantum computer that can break RSA or ECC, so nothing we send today is at risk.' According to the lesson, what is already at risk?</p>
 <p>Options:</p>
 <ul>
-<li>A. Data encrypted with AES-256, because Grover's algorithm breaks it outright</li>
-<li>B. SHA-384 hashes, because Shor's algorithm can run them backwards</li>
-<li>C. Key exchanges recorded today, which can be decrypted once such a computer exists</li>
-<li>D. Handshake signatures made today, which can be forged later and still be useful</li>
+<li>A. Key exchanges recorded today, which can be decrypted once such a computer exists</li>
+<li>B. Handshake signatures made today, which can be forged later and still be useful</li>
+<li>C. SHA-384 hashes, because Shor's algorithm can run them backwards</li>
+<li>D. Data encrypted with AES-256, because Grover's algorithm breaks it outright</li>
 </ul>
-<p class="answer"><b>Answer:</b> C. Key exchanges recorded today, which can be decrypted once such a computer exists</p>
+<p class="answer"><b>Answer:</b> A. Key exchanges recorded today, which can be decrypted once such a computer exists</p>
 <p class="answer"><b>Why:</b> Recorded key exchanges can be decrypted later once a cryptographically relevant quantum computer exists (harvest now, decrypt later), so key exchange had to move first. A forged signature is only useful in real time, so signatures only need replacing before such a computer exists (long-lived trust anchors are the exception). AES-256 and SHA-384 are only modestly weakened by Grover's algorithm and are considered fine.</p>
 <p class="answer">Explained in <a href="lesson-02.html#what-quantum-computers-threaten">CS 2 · RSA vs ECC</a>.</p>
 </article>
