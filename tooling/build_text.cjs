@@ -8,10 +8,12 @@
      quiz-lesson-NN.html      the questions on that lesson, each with its answer and explanation
      quiz.html                all questions in one page
      outline.html             every lesson with its keywords: the mind map as text
+     notes-people.html, notes-words.html   the people and the words of the Notes lessons (lesson-22 to lesson-41)
      cases.html, case-<id>.html, toolbox.html, toolbox-<group>.html, dates.html, puns.html
    and docs/llms.txt, a plain index of those pages for assistants that look for that file.
 
    How it works, in the order of the files in tooling/text/:
+     app.cjs                  bundles the app's own modules for Node and loads them
      app-src/text/entry.tsx   renders each lesson to static HTML with React: the same components the app uses, with
                               printAll set so that every fold starts open
      blocks.cjs               reduces that HTML to headings, paragraphs, lists, tables and code
@@ -25,16 +27,17 @@
    short of text, a page is nearly empty, a link leads to a page or to an id that is not there, an entity is escaped
    twice, a page does not have exactly one h1, a heading skips a level, an id is used twice on a page, or, among the
    questions of a lesson that have the same number of options, the right option falls on one letter more often than
-   on another by more than one.
+   on another by more than one. It also stops when two Notes lessons describe the same person, or explain the same
+   word, with different text.
    tooling/build.cjs runs both. */
 "use strict";
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { decode, parseHtml, blocksOf, withoutSections, blocksText, textOutsideDrawings } = require("./text/blocks.cjs");
 const { interactiveText, addInteractive } = require("./text/interactive.cjs");
 const { two, lessonFile, quizFile, blocksHtml, h, p, link, CSS, pageHtml } = require("./text/html.cjs");
 const pages = require("./text/pages.cjs");
+const { loadApp } = require("./text/app.cjs");
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : fallback; };
@@ -44,32 +47,6 @@ const OUT = path.resolve(arg("--out", path.join(ROOT, "docs")));
 const CHECK_ONLY = args.includes("--check");
 const MODULES = path.join(ROOT, "tooling", "node_modules");
 const readJson = file => JSON.parse(fs.readFileSync(file, "utf8"));
-
-/** Bundle app-src/text/entry.tsx (it imports the lessons) for Node into a temporary file and load it. It exports the
-    lessons with their HTML. The lesson code expects a browser in two places (an address to read, a page to query);
-    the banner gives it empty ones. */
-function renderApp() {
-  const esbuild = require(path.join(MODULES, "esbuild"));
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cslh-text-"));
-  const outfile = path.join(dir, "entry.cjs");
-  const browser = 'globalThis.location ??= { hash: "", search: "", href: "" };'
-    + ' globalThis.document ??= { querySelector: () => null, documentElement: { dataset: {} } };';
-  // The lessons and the shell import each other, so the order in which the files run matters. The app's own entry
-  // (shell/main.tsx) loads shell/nav before the list of lessons; the text version does the same here. Without it a
-  // lesson that imports shell/nav makes the mind map lay itself out before the study stages exist, and the load fails.
-  const first = 'import "./shell/nav"; export * from "./text/entry";';
-  try {
-    esbuild.buildSync({
-      stdin: { contents: first, resolveDir: SRC, sourcefile: "text-entry-first.ts", loader: "ts" },
-      outfile, bundle: true, platform: "node", format: "cjs",
-      jsx: "automatic", nodePaths: [MODULES], logLevel: "warning", banner: { js: browser },
-      define: { "process.env.NODE_ENV": '"production"' },
-    });
-    return require(outfile);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-}
 
 /** The text page of one lesson. Returns { html, words }. */
 function lessonPage(lesson, { app, ts, pageIds, order, countOf, topNav }) {
@@ -87,17 +64,19 @@ function lessonPage(lesson, { app, ts, pageIds, order, countOf, topNav }) {
     blocks = addInteractive(blocks, interactiveText(ts, source, shown));
   }
   const byN = n => app.lessons.find(l => l.n === n);
-  const at = order.indexOf(lesson.n);
-  const prev = at > 0 ? byN(order[at - 1]) : null;
-  const next = at >= 0 && at < order.length - 1 ? byN(order[at + 1]) : null;
+  const course = order.find(list => list.includes(lesson.n)) || [];      // the study path, or that of the Notes lessons
+  const at = course.indexOf(lesson.n);
+  const prev = at > 0 ? byN(course[at - 1]) : null;
+  const next = at >= 0 && at < course.length - 1 ? byN(course[at + 1]) : null;
   const count = countOf(lesson.n);
   const nav = [
     topNav,
-    prev ? `Previous: ${link(lessonFile(prev.n), `CS ${prev.n} · ${prev.short}`)}` : "",
-    next ? `Next: ${link(lessonFile(next.n), `CS ${next.n} · ${next.short}`)}` : "",
+    prev ? `Previous: ${link(lessonFile(prev.n), `${prev.tag} · ${prev.short}`)}` : "",
+    next ? `Next: ${link(lessonFile(next.n), `${next.tag} · ${next.short}`)}` : "",
     count ? link(quizFile(lesson.n), `Quiz on this lesson (${count} questions with answers)`) : "",
   ].filter(Boolean).join(" · ");
-  const which = `Text version of lesson ${lesson.n} of ${app.lessons.length}${lesson.level ? `, ${lesson.level} level` : ""}. `;
+  const what = lesson.n > app.hubLessons ? `${lesson.tag} of ${course.length}` : `lesson ${lesson.n} of ${app.hubLessons}`;
+  const which = `Text version of ${what}${lesson.level ? `, ${lesson.level} level` : ""}. `;
   // The glossary page has no drawing and no interactive part: its note says what is left out and where the entries are.
   const note = which + (isGlossary
     ? "The search box and the flashcards of the app are left out. Every entry is in the list at the end of this page."
@@ -109,7 +88,7 @@ function lessonPage(lesson, { app, ts, pageIds, order, countOf, topNav }) {
   // the list stands at the end of the page and carries the id of the section that held the search box, so the
   // links to that section land on the list
   if (isGlossary) body += "\n" + h(2, `All ${app.glossary.length} entries`, "search-the-glossary") + "\n" + pages.glossaryList(app.glossary);
-  const html = pageHtml({ title: `CS ${lesson.n} · ${lesson.title}`, description: lesson.blurb, nav, body });
+  const html = pageHtml({ title: `${lesson.tag} · ${lesson.title}`, description: lesson.blurb, nav, body });
   return { html, words: blocksText(blocks).split(/\s+/).length };
 }
 
@@ -184,9 +163,23 @@ function optionProblems(questions, orders) {
   return problems;
 }
 
+/** The same person described, or the same word explained, with different text in two Notes lessons. One line per fault. */
+function wordingProblems(parts) {
+  const first = new Map();                     // "person" or "word" and the name -> where it was first, and its text
+  const problems = [];
+  for (const { n, people, terms } of parts) {
+    for (const [kind, name, text] of [...people.map(x => ["person", x.name, x.known]), ...terms.map(x => ["word", x[0], x[1]])]) {
+      const key = `${kind} ${name.toLowerCase()}`, had = first.get(key);
+      if (!had) first.set(key, { n, name, text });
+      else if (had.text !== text || had.name !== name) problems.push(`lessons ${had.n} and ${n}: the ${kind} "${name}" has two texts: "${had.name}: ${had.text}" and "${name}: ${text}"`);
+    }
+  }
+  return problems;
+}
+
 /** Make every page in memory. Returns { files: name -> HTML, llms, problems, lessonWords, questions }. */
 function build() {
-  const app = renderApp();
+  const app = loadApp('export * from "./text/entry";');       // the lessons with their HTML
   const bank = readJson(path.join(ROOT, "app", "content", "questions.json"));
   const cases = readJson(path.join(SRC, "content", "cases.json"));
   const box = readJson(path.join(SRC, "content", "toolbox.json"));
@@ -196,7 +189,8 @@ function build() {
     app, bank, cases, box, dates, version, lessons: app.lessons,
     ts: require(path.join(MODULES, "typescript")),
     pageIds: Object.fromEntries(app.lessons.map(l => [l.pageId, l.n])),
-    order: [...app.stages.flatMap(stage => stage.lessons), app.glossaryN],      // study order, the glossary last
+    // two paths: the study order, the glossary last, and the Notes lessons
+    order: [[...app.stages.flatMap(stage => stage.lessons), app.glossaryN], app.noteStages.flatMap(stage => stage.lessons)],
     countOf: n => bank.questions.filter(q => q.topic === n).length,
     orders: pages.optionOrders(bank.questions),
     topNav: `${link("index.html", "Text version: all pages")} · ${link("../index.html", "The app (needs JavaScript)")}`,
@@ -211,7 +205,7 @@ function build() {
     if (words < (lesson.n === app.glossaryN ? 100 : 600)) problems.push(`lesson ${lesson.n}: only ${words} words of text`);
   }
   if (bank.questions.length < 150) problems.push(`only ${bank.questions.length} questions in the bank`);
-  problems.push(...optionProblems(bank.questions, ctx.orders));
+  problems.push(...optionProblems(bank.questions, ctx.orders), ...wordingProblems(app.noteParts));
   Object.assign(files, pages.quizPages(ctx), pages.casePages(ctx), pages.toolboxPages(ctx));
   // the index says how long the page with all questions is, to the nearest thousand words
   const words = html => decode(html.replace(/<[^>]+>/g, " ")).split(/\s+/).filter(Boolean).length;
@@ -219,6 +213,7 @@ function build() {
   files["dates.html"] = pages.datesPage(ctx);
   files["outline.html"] = pages.outlinePage(ctx);
   files["puns.html"] = pages.punsPage(ctx);
+  Object.assign(files, pages.notePages(ctx));
   const index = pages.indexPage(ctx);
   files["index.html"] = index.html;
   for (const [name, html] of Object.entries(files)) if (html.length < 600) problems.push(`${name}: nearly empty`);

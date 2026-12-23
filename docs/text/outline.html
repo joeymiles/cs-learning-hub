@@ -14,7 +14,7 @@
 <nav aria-label="Pages"><a href="index.html">Text version: all pages</a> · <a href="../index.html">The app (needs JavaScript)</a></nav>
 <main>
 <h1>Outline: every lesson and its keywords</h1>
-<p>The mind map of the app as text: eight study stages, the lessons of each in study order, and each lesson's keywords with a one-line meaning.</p>
+<p>The mind map of the app as text: eight study stages, the lessons of each in study order, and each lesson's keywords with a one-line meaning. The Notes lessons, a course of their own, follow in the same way.</p>
 <h2>Stage 1: Start here</h2>
 <p>What are keys and trust? Key pairs, CAs and the chain of trust, then the basic crypto tools.</p>
 <h3><a href="lesson-03.html">CS 3 · Keys, CAs and trust</a></h3>
@@ -219,6 +219,220 @@
 <li><b>Turducken certs</b>: Draft: a post-quantum-issued certificate tucked inside an ordinary one.</li>
 <li><b>Downgrade problem</b>: A client that still trusts a classical CA can be given a forged classical certificate.</li>
 <li><b>LMS / XMSS</b>: Hash-based signatures for firmware; never reuse a one-time key.</li>
+</ul>
+<h2>Notes, stage 1: Start here</h2>
+<p>What am I looking at? What crypto-notes is and how far to trust it, then the few ideas every other lesson leans on.</p>
+<h3><a href="lesson-22.html">Notes 1 · What the notes are</a></h3>
+<ul>
+<li><b>223 folders</b>: Sixteen engineering projects, 204 theory notes, and three folders about the collection itself.</li>
+<li><b>As is</b>: Rough notes signed by an AI model, published without a promise that they are right.</li>
+<li><b>Four kinds of claim</b>: Proved, proved with an if, measured, or only the best known so far.</li>
+<li><b>What Lean checks</b>: Every step of a proof, the way a browser checks every signature in a chain.</li>
+<li><b>What it cannot check</b>: Whether the theorem is the one you wanted, and whether its assumption holds.</li>
+<li><b>Who was first</b>: At least five notes prove something others had published weeks before, in the same or a similar form.</li>
+<li><b>The trust label</b>: The box in every lesson on a note that says how far its claims go.</li>
+</ul>
+<h3><a href="lesson-23.html">Notes 2 · Keys, hashes, one-way</a></h3>
+<ul>
+<li><b>Shared key</b>: The same key locks and unlocks. A pad as long as the message is perfect, and awkward.</li>
+<li><b>XOR</b>: Flip a bit where the key has a 1. Do it twice and everything is back.</li>
+<li><b>Fingerprint</b>: Quick to make. Nobody has published a way back other than trying.</li>
+<li><b>2ⁿ</b>: One more bit doubles the work of whoever has to try all keys.</li>
+<li><b>Trapdoor</b>: A secret that makes the hard direction easy. It is what a private key is made from.</li>
+<li><b>Hard</b>: Nobody has published a fast way for today's computers. Not the same as proved.</li>
+<li><b>Reduction</b>: Whoever breaks the lock could also solve a famous hard problem.</li>
+</ul>
+<h2>Notes, stage 2: Secrets in public</h2>
+<p>Can strangers share a secret? How two people agree on a secret in the open, from a pile of puzzles to the newest proposals.</p>
+<h3><a href="lesson-24.html">Notes 3 · Merkle's puzzles</a></h3>
+<ul>
+<li><b>The trick</b>: Make many weak puzzles; the other side solves one and says the label inside.</li>
+<li><b>Real hashes</b>: Solve SHA-256 puzzles yourself, then watch Eve try.</li>
+<li><b>The square</b>: Double your work and Eve's goes up four times.</li>
+<li><b>The ceiling</b>: With a hash function alone, nobody can beat the square.</li>
+<li><b>Quantum Eve</b>: Quantum search wipes out the head start; a new puzzle wins it back.</li>
+<li><b>A rejected idea</b>: Turned down in class, then almost three years at a journal.</li>
+</ul>
+<h3><a href="lesson-25.html">Notes 4 · The missing trapdoor</a></h3>
+<ul>
+<li><b>Trapdoor</b>: Your secret shortcut. In RSA it is the two primes behind the public number.</li>
+<li><b>Random places</b>: Five secret bits from random places, mixed into one. Nobody knows a quick way back.</li>
+<li><b>Key in a program</b>: A scrambled program with your secret key inside serves as the public key.</li>
+<li><b>Obfuscation</b>: Same answers, but nobody can tell how the program is written.</li>
+<li><b>Weak is enough</b>: The scrambler only has to beat the table of all answers by a little.</li>
+<li><b>One hidden path</b>: Give away every key beside a path, and one ending still stays secret.</li>
+<li><b>The rule of 1989</b>: It covers sealed boxes. These proofs look inside the box.</li>
+</ul>
+<h3><a href="lesson-26.html">Notes 5 · Scrambled codes</a></h3>
+<ul>
+<li><b>Either order</b>: Diffie-Hellman needs two secret steps that give the same result, whichever comes first.</li>
+<li><b>Code equivalence</b>: Find how the columns of a code were shuffled and multiplied. Believed hard for long codes.</li>
+<li><b>Staircase</b>: Random at the top, a column of zeros at the bottom: hidden above, public below.</li>
+<li><b>Relay</b>: Send the answer back, shuffled again: wrong guesses sink and right ones rise.</li>
+<li><b>Who chose it</b>: The secret of eKEX: which of the two picked the last number.</li>
+<li><b>321 GB</b>: One eKEX session, against about 2 kB for ML-KEM.</li>
+<li><b>Telling is finding</b>: Note 46: a test for shuffled copies would find the shuffle itself.</li>
+</ul>
+<h3><a href="lesson-27.html">Notes 6 · Nothing assumed</a></h3>
+<ul>
+<li><b>Four corners</b>: Shared key or strangers, guess or proof: see which locks stand if the guesses are wrong.</li>
+<li><b>P against NP</b>: Why nobody can prove today that the locks of the web are safe.</li>
+<li><b>Merkle's table</b>: Alice and Bob compute a few cells, and Eve has to search for theirs.</li>
+<li><b>Steering words</b>: A circuit cannot jump to a word. It has to steer it there through switches.</li>
+<li><b>Six out of eight</b>: Guess a majority without paying for the last bit, and see where you get stuck.</li>
+<li><b>Eve's walk</b>: If your work is one centimeter, how far does Eve have to go?</li>
+<li><b>Proof, not product</b>: What the note proves, and why nobody should use its scheme.</li>
+</ul>
+<h2>Notes, stage 3: What keeps secrets safe</h2>
+<p>Which problems are really hard? The puzzles that new encryption rests on, and what the broken designs have in common.</p>
+<h3><a href="lesson-28.html">Notes 7 · Equations with mistakes</a></h3>
+<ul>
+<li><b>Wrong clues</b>: Each wrong clue roughly doubles the guessing. Try it with real elimination.</li>
+<li><b>Bits and clocks</b>: LPN has a few wrong bits; LWE nudges most answers on a clock.</li>
+<li><b>Noisy shared bits</b>: Both sides combine published sums; the flips make almost a third of the bits differ.</li>
+<li><b>1.29 MB</b>: No pattern and a wide margin: about 190 times the bytes of HQC.</li>
+<li><b>Big numbers, small value</b>: A sum with weights 2 and 4 whose answer is always 0 or 1.</li>
+<li><b>Proved, if</b>: If decoding is hard enough and the hash is ideal, ordinary attacks hardly beat an AES-128 key search.</li>
+<li><b>Prange's two papers</b>: First to study cyclic codes, then the guess and check of 1962.</li>
+</ul>
+<h3><a href="lesson-29.html">Notes 8 · Which designs break</a></h3>
+<ul>
+<li><b>The disguise</b>: Rainbow hid an easy set of equations. Look for such a weak spot yourself.</li>
+<li><b>The hint</b>: SIKE published two extra points beside its key, and they gave the key away.</li>
+<li><b>37 of 65, 4 of 60</b>: How the special and the generic entries of three competitions fared.</li>
+<li><b>Hindsight</b>: The two AI models that sorted the entries knew them. It takes 24 wrong labels to hide the gap.</li>
+<li><b>Two handfuls</b>: The secret errors of both sides must miss each other, and that takes room.</li>
+<li><b>About 150 kB</b>: Enough errors, enough room and enough repeats: three demands that multiply.</li>
+</ul>
+<h2>Notes, stage 4: Everyday tools, up close</h2>
+<p>Are hashes and ciphers strong enough? Hashes, ciphers and secret sharing: what is proved about the designs behind everyday tools, and what is not.</p>
+<h3><a href="lesson-30.html">Notes 9 · Inside SHA-3</a></h3>
+<ul>
+<li><b>The sponge</b>: Soak up the message, stir, squeeze out the hash.</li>
+<li><b>The inner part</b>: 512 of the 1,600 bits, which no block touches and no hash shows.</li>
+<li><b>The price of 2⁸⁵</b>: The fast quantum search for collisions stores as many hashes as it works out.</li>
+<li><b>Two rooms</b>: How many stirs until you can tell a sponge from a perfect hash?</li>
+<li><b>Notes that vanish</b>: A helper in the proof must forget what a quantum visitor takes back.</li>
+<li><b>The quarrel of 2013</b>: Why SHA3-256 kept its 512 inner bits.</li>
+</ul>
+<h3><a href="lesson-31.html">Notes 10 · Rounds of a cipher</a></h3>
+<ul>
+<li><b>Split, stir, swap</b>: Feistel's trick can always be run backwards, whatever the round function.</li>
+<li><b>Secret parts since 1988</b>: With secret round functions, three or four rounds look random.</li>
+<li><b>Five rounds caught</b>: Public round functions let an attacker start in the middle.</li>
+<li><b>One round more</b>: Questions in superposition break the classic round counts. One round more repairs them.</li>
+<li><b>Two rounds, 16 bytes</b>: One flipped bit reaches every byte of AES after two rounds.</li>
+<li><b>1,401 for three</b>: Rounds that a proof needs for three inputs, in a model of AES. It says nothing against the 10 rounds of real AES.</li>
+<li><b>From Demon to DES</b>: How Lucifer got its name and became the standard of 1977.</li>
+</ul>
+<h3><a href="lesson-32.html">Notes 11 · Splitting a secret</a></h3>
+<ul>
+<li><b>A curve hides a number</b>: Any three of six friends rebuild the secret, and any two learn nothing.</li>
+<li><b>Cards, shares, signing</b>: HSM cards unlock a whole key, shares rebuild one, threshold signing never has one.</li>
+<li><b>A leak in every share</b>: One yes-or-no answer about each share: exact in bytes, vague on a prime clock.</li>
+<li><b>Why the leak fades</b>: Every rough hint cuts the lead to a little under 64% of what it was.</li>
+<li><b>Rules that are lists</b>: If only certain groups may open the secret, shares can get long.</li>
+<li><b>Note 96 and note 118</b>: What the two notes claim, how the proofs work and what they do not say.</li>
+<li><b>Eleven scientists</b>: The puzzle with 462 padlocks at the start of Shamir's paper.</li>
+</ul>
+<h2>Notes, stage 5: Quantum computers</h2>
+<p>What changes, and what does not? What a quantum computer speeds up, what it does not, and the standards built to withstand it.</p>
+<h3><a href="lesson-33.html">Notes 12 · What quantum can do</a></h3>
+<ul>
+<li><b>Not all at once</b>: Reading a superposition gives one answer, picked by chance.</li>
+<li><b>Grover's search</b>: Makes the right box likelier with every look-up. Look too often and the chance falls again.</li>
+<li><b>The hidden repeat</b>: A list that repeats gives away the two primes behind an RSA key.</li>
+<li><b>What survives</b>: RSA and elliptic curves fall. AES and SHA-256 stay.</li>
+<li><b>The ceiling</b>: On typical data, a yes-or-no question cannot save an enormous number of look-ups.</li>
+<li><b>Rounds that vote</b>: How one note shows that public rounds hardly help a quantum attacker.</li>
+<li><b>A rejected paper</b>: The committee said no to Simon's idea. Shor had argued for it, and remembered.</li>
+</ul>
+<h3><a href="lesson-34.html">Notes 13 · The replacements</a></h3>
+<ul>
+<li><b>Bytes against time</b>: The new keys cost many more bytes. With fast programs they need no more computing than an elliptic curve.</li>
+<li><b>The cautious cousin</b>: FrodoKEM leaves out the pattern that keeps ML-KEM small, in case somebody finds a practical way to exploit it.</li>
+<li><b>Thrown away</b>: An ML-DSA signer throws most attempts away, because their results would say something about the private key.</li>
+<li><b>No empty seat</b>: Fast code lets the short SHA-3 jobs ride along with the long fingerprint.</li>
+<li><b>The reach of a proof</b>: It stops wrong instructions and leaking jumps, but not a misread standard.</li>
+<li><b>Forging the real program</b>: Note 7 ties the finished program itself to the hard problems behind ML-DSA.</li>
+<li><b>Two crystals and a ring</b>: Kyber, dilithium and Frodo: names from Star Wars, Star Trek and a novel.</li>
+</ul>
+<h2>Notes, stage 6: Out in the wild</h2>
+<p>Where does this meet real money? Bitcoin, Zcash, shared signing keys, passwords and lotteries.</p>
+<h3><a href="lesson-35.html">Notes 14 · Bitcoin's new locks</a></h3>
+<ul>
+<li><b>Two doors</b>: One fingerprint on the ledger, and two ways to open the coin.</li>
+<li><b>Heavy backup</b>: A signature made from hashes can be 90 times the size of today's.</li>
+<li><b>Keeping count</b>: Use a one-time key twice, and your browser forges a signature.</li>
+<li><b>Closing the doors</b>: One new rule could shut the everyday doors and leave the backups open.</li>
+<li><b>Shared coins</b>: Alice needs an exit that Bob has signed for the backup door too.</li>
+<li><b>Cover condition</b>: Whatever you rely on must also work through the backup door, alone.</li>
+<li><b>Waystone</b>: Ten days later came a revised proposal, with no alarm and no closing built in.</li>
+</ul>
+<h3><a href="lesson-36.html">Notes 15 · Zcash privacy</a></h3>
+<ul>
+<li><b>The hidden page</b>: One ledger, three readers: a mark, two envelopes and a proof, and no amounts.</li>
+<li><b>Envelopes that add</b>: On a real tiny curve, 5 = 3 + 2 can be checked without opening an envelope.</li>
+<li><b>Below zero</b>: 8 and −3 make 5 as well. A proof has to rule that out.</li>
+<li><b>A hole in the proof</b>: Found in 2026: one missing step could have let a coin be spent again, unseen.</li>
+<li><b>Open it as anything</b>: Find the link between two points, and an envelope opens as any amount.</li>
+<li><b>Rows that grow</b>: Lattice envelopes add a few times. Hashes do not add at all.</li>
+<li><b>The proof takes over</b>: Twelve experimental ledgers check the sum inside the proof.</li>
+<li><b>Nobody keeps the key</b>: A key ceremony of 2016 whose aim was that no one could keep the secret.</li>
+</ul>
+<h3><a href="lesson-37.html">Notes 16 · Many signers</a></h3>
+<ul>
+<li><b>A key that stays split</b>: Any 17 of 25 people sign together, and no place ever needs the whole key.</li>
+<li><b>What must not get out</b>: The answers an ML-DSA signer throws away show where the secret is.</li>
+<li><b>Four ways, four prices</b>: Skip the test, split it, hide it or open it: from kilobytes to megabytes.</li>
+<li><b>All boxes but one</b>: FAEST masks an AES key with random bytes and opens all of them but one.</li>
+<li><b>Prepared signatures</b>: With a small change to FAEST a group does the long work before the message.</li>
+<li><b>Note 1 and note 6</b>: A map with 35 designs, a change to FAEST, and what neither of them says.</li>
+<li><b>A split root key, 1997</b>: The root CA of a card payment plan signed with several hardware tokens.</li>
+</ul>
+<h3><a href="lesson-38.html">Notes 17 · Passwords and lotteries</a></h3>
+<ul>
+<li><b>Guessing at home</b>: A stolen password file has no counter. A server does.</li>
+<li><b>Blinding</b>: A server uses its key on your password without seeing it.</li>
+<li><b>Many servers</b>: Enough of them give your key back. A few bad ones cannot guess at home.</li>
+<li><b>One round trip or two</b>: With hashes alone, one trip works only if the servers needed are more than twice the bad ones.</li>
+<li><b>Provable lottery</b>: One number per draw. You cannot choose it, and anyone can check it.</li>
+<li><b>Name tags</b>: The same name on one site, another on every other.</li>
+<li><b>The price in bytes</b>: Leaving elliptic curves costs almost nothing or a lot. It depends on the job.</li>
+</ul>
+<h2>Notes, stage 7: What computers cannot do</h2>
+<p>Are some questions out of reach? Why hardness is so hard to prove, and questions that no program can answer.</p>
+<h3><a href="lesson-39.html">Notes 18 · Why hard is hard</a></h3>
+<ul>
+<li><b>Lower bound</b>: A proof that fewer gates will not do, whatever circuit you build.</li>
+<li><b>Mostly hay</b>: Almost every question needs a huge circuit. A count shows it, and names none.</li>
+<li><b>The record book</b>: From 2 gates per input bit in 1974 to 3.1 in 2022, and past every fixed number in 2026.</li>
+<li><b>Ciphers in the way</b>: If good ciphers exist, the most natural kind of hardness proof cannot get far.</li>
+<li><b>Steer or mix</b>: Two pictures cross a wire that has room for one. A circuit may use such tricks.</li>
+<li><b>A very deep root</b>: The bound climbs past every fixed number, but far too slowly for anyone to notice.</li>
+<li><b>Not P against NP</b>: The job is an easy one, so this bound cannot settle the famous question.</li>
+</ul>
+<h3><a href="lesson-40.html">Notes 19 · No program can answer</a></h3>
+<ul>
+<li><b>The contrary program</b>: Ask any checker, then do the opposite: why no checker is always right.</li>
+<li><b>Grids to zero</b>: Press real 2 × 2 grids and try to reach all zeros.</li>
+<li><b>Vanishing rules</b>: Two rules for one letter: when everything vanishes, and when one is left over.</li>
+<li><b>Count the corners</b>: Corners minus edges plus triangles tells a ball from a donut.</li>
+<li><b>The last gaps</b>: Where programs stop being able to answer, before 2026 and now.</li>
+<li><b>Hard is not impossible</b>: A faster machine can settle a hard question, but never every case of an undecidable one.</li>
+<li><b>Father and son</b>: Pyotr Novikov settled a question about rules, Sergei Novikov one about spheres.</li>
+</ul>
+<h2>Notes, stage 8: Proof you can check</h2>
+<p>Why believe any of it? How a computer checks a proof, and what is left to trust.</p>
+<h3><a href="lesson-41.html">Notes 20 · Checked by computer</a></h3>
+<ul>
+<li><b>The rare slip</b>: One wrong carry in 37 billion billion additions. Random tests will not meet it.</li>
+<li><b>The core of Lean</b>: A small program that accepts a proof only if every step follows.</li>
+<li><b>Three axioms</b>: The basic rules that Lean takes on trust.</li>
+<li><b>Empty claims</b>: A correct proof can show something that is of no use to anybody.</li>
+<li><b>The Wi-Fi proof</b>: The proof was right, and the attack worked. The claim had left something out.</li>
+<li><b>From text to chip</b>: Proofs go down to a description of the processor, and no further.</li>
+<li><b>Testing the tests</b>: Plant a mistake on purpose and see whether the tests notice it.</li>
 </ul>
 </main>
 <nav aria-label="Pages, repeated"><a href="index.html">Text version: all pages</a> · <a href="../index.html">The app (needs JavaScript)</a></nav>

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, PointerEvent as RPointerEvent } from "react";
 import { StableCaption, Page, Section, Text, Button, Segmented, Select, Callout, Table, useGrokTheme } from "../kit";
 import type { GrokTheme } from "../kit";
-import { LESSONS } from "./registry";
+import { LESSONS, isNote, lessonTag, lessonWord } from "./registry";
 import { go, swapTo, LessonView, cameByHistory } from "./nav";
 import { apiGet, apiPost } from "./api";
 import { localNow } from "./webstore";
@@ -53,7 +53,7 @@ export function nextDueText(deck: DeckView | undefined): string {
   return gap === 1 ? "tomorrow" : noon(later[0]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
 
-export const TYPE_LABEL: Record<Q["type"], string> = { mcq: "Multiple choice", tf: "True or false", next: "What happens next", chain: "Find the broken link", match: "Match the acronym", order: "Put in order" };
+export const TYPE_LABEL: Record<Q["type"], string> = { mcq: "Multiple choice", tf: "True or false", next: "What happens next", chain: "Find the broken link", match: "Match the pairs", order: "Put in order" };
 
 export function useQuestions(): QBank | null {
   const [b, setB] = useState<QBank | null>(null);
@@ -103,6 +103,8 @@ export function QuizHome({ questions, boot, q, lastTopic, start }: { questions: 
   const askedOk = !!asked && LESSONS.some(l => String(l.n) === asked);
   const mode: "topic" | "mixed" | "missed" = q.get("mode") === "missed" ? "missed" : asked ? "topic" : "mixed";
   const topic = mode === "topic" && askedOk ? asked! : String(lastTopic);
+  // A mixed quiz draws on the study lessons or on the Notes lessons (#/quiz?from=notes), never on both: they are two courses.
+  const fromNotes = mode === "mixed" && q.get("from") === "notes";
   const setMode = (m: "topic" | "mixed" | "missed") => swapTo(m === "topic" ? `#/quiz?topic=${topic}` : m === "missed" ? "#/quiz?mode=missed" : "#/quiz");
   const setTopic = (v: string) => swapTo(`#/quiz?topic=${v}`);
   const [diff, setDiff] = useState<"all" | Difficulty>("all");
@@ -115,7 +117,7 @@ export function QuizHome({ questions, boot, q, lastTopic, start }: { questions: 
   const deckIds = new Set(deck.filter(d => missedScope === "all" || d.isDue).map(d => d.qid));
   // base: what the mode, the deck and the format leave. A level button counts base, so it shows what pressing it gives.
   const base = questions.questions.filter(x =>
-    (mode !== "topic" || x.topic === Number(topic)) && (mode !== "missed" || deckIds.has(x.id)) && (fmt === "all" || x.type === fmt));
+    (mode !== "topic" || x.topic === Number(topic)) && (mode !== "mixed" || isNote(x.topic) === fromNotes) && (mode !== "missed" || deckIds.has(x.id)) && (fmt === "all" || x.type === fmt));
   const pool = base.filter(x => diff === "all" || x.difficulty === diff);
   const n = len === "all" ? pool.length : Math.min(Number(len), pool.length);
   const counts = (d: Difficulty) => base.filter(x => x.difficulty === d).length;
@@ -124,7 +126,7 @@ export function QuizHome({ questions, boot, q, lastTopic, start }: { questions: 
   const go_ = () => {
     const picked = shuffle(pool).slice(0, n);
     const qids = runOrder(picked.map(p => p.id));
-    const lbl = mode === "topic" ? `Lesson ${topic} · ${LESSONS[Number(topic) - 1].short}` : mode === "missed" ? (missedScope === "due" ? "Missed questions · due" : "Missed questions · practice all") : "Mixed · all lessons";
+    const lbl = mode === "topic" ? `${lessonWord(Number(topic))} · ${LESSONS[Number(topic) - 1].short}` : mode === "missed" ? (missedScope === "due" ? "Missed questions · due" : "Missed questions · practice all") : fromNotes ? "Mixed · Notes lessons" : "Mixed · study lessons";
     const extra = [diff !== "all" ? diff : "", fmt !== "all" ? TYPE_LABEL[fmt] : ""].filter(Boolean).join(", ");
     apiPost("/api/settings", { quizLength: len }).catch(() => {});
     start({ runId: Date.now(), label: lbl + (extra ? ` (${extra})` : ""), mode, filters: { topic: mode === "topic" ? Number(topic) : null, difficulty: diff, format: fmt, missedScope: mode === "missed" ? missedScope : null }, qids, practice: mode === "missed" && missedScope === "all" });
@@ -133,7 +135,8 @@ export function QuizHome({ questions, boot, q, lastTopic, start }: { questions: 
     <Page title="Quiz" summary="Pick what to practise. Every answer shows an explanation and a link to the exact lesson section.">
       <Section heading="Mode">
         <Segmented<"topic" | "mixed" | "missed"> options={[{ value: "topic", label: "By lesson" }, { value: "mixed", label: "Mixed" }, { value: "missed", label: `Missed only (${boot.deck?.dueCount || 0} due)` }]} value={mode} onChange={setMode} />
-        {mode === "topic" && <Select label="Lesson" options={LESSONS.map(l => ({ value: String(l.n), label: `${l.n}. ${l.title} (${questions.questions.filter(x => x.topic === l.n).length})` }))} value={topic} onChange={setTopic} />}
+        {mode === "topic" && <Select label="Lesson" options={LESSONS.map(l => ({ value: String(l.n), label: `${isNote(l.n) ? lessonTag(l.n) : l.n}. ${l.title} (${questions.questions.filter(x => x.topic === l.n).length})` }))} value={topic} onChange={setTopic} />}
+        {mode === "mixed" && <Segmented<"study" | "notes"> options={[{ value: "study", label: "Study lessons" }, { value: "notes", label: "Notes lessons" }]} value={fromNotes ? "notes" : "study"} onChange={v => swapTo(v === "notes" ? "#/quiz?from=notes" : "#/quiz")} />}
         {mode === "missed" && deck.length === 0 && <Callout tone="success" lead="Deck is empty">Questions you answer wrong in any quiz will show up here.</Callout>}
         {mode === "missed" && deck.length > 0 && <>
           <Segmented<"due" | "all"> options={[{ value: "due", label: "Due now" }, { value: "all", label: `Practise whole deck (${deck.length})` }]} value={missedScope} onChange={setMissedScope} />
@@ -278,6 +281,27 @@ function ChainPick({ q, value, onPick, checked, t }: { q: Extract<Q, { type: "ch
   );
 }
 
+/** In the Notes a chain is a line of argument and not a certificate chain: it reads from the top down, and its text wraps on a phone. */
+function StepPick({ q, value, onPick, checked, t }: { q: Extract<Q, { type: "chain" }>; value: number | null; onPick: (i: number) => void; checked: boolean; t: GrokTheme }) {
+  return (
+    <div>
+      <div style={{ ...t.font.label, color: t.text.secondary, marginBottom: 10 }}>Read the links from the top down and pick the one that breaks.</div>
+      <div className="choices">
+        {q.chain.map((c, i) => {
+          const sel = value === i, bad = checked && i === q.answer;
+          return (
+            <button key={i} type="button" data-link={i} aria-pressed={sel} disabled={checked} onClick={() => onPick(i)} className={"choice chain-node" + (sel ? " sel" : "") + (bad ? " wrong" : "")}>
+              <span style={{ fontWeight: 600 }}>{i + 1}. {c.label}</span>
+              <span style={{ fontSize: 14, color: t.text.secondary }}>{c.detail}</span>
+              {checked && <span className={"choice-tag " + (bad ? "bad" : "ok")}>{(sel ? "Your answer · " : "") + (bad ? "This link breaks" : "This link holds")}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ order list (drag and drop + arrows) */
 function moveItem(a: number[], from: number, to: number): number[] {
   const b = a.slice(); const [x] = b.splice(from, 1); b.splice(to, 0, x); return b;
@@ -378,13 +402,13 @@ function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAg
     <div className={"qcard" + (practice ? " practice" : "")}>
       {practice ? <div className="practice-note" role="note">Practice retry{practice > 1 ? ` ${practice}` : ""} · this try does not change your score, history or missed deck. Your first answer was {firstOk ? "correct" : "not correct"} and that is the one that counts.</div> : null}
       <div className="qmeta">
-        <span>{TYPE_LABEL[q.type]}</span><span>·</span><span>Lesson {q.topic} · {LESSONS[q.topic - 1]?.short}</span><span>·</span><span className={"diff " + q.difficulty}>{q.difficulty}</span>
+        <span>{TYPE_LABEL[q.type]}</span><span>·</span><span>{lessonWord(q.topic)} · {LESSONS[q.topic - 1]?.short}</span><span>·</span><span className={"diff " + q.difficulty}>{q.difficulty}</span>
       </div>
       <div className="qprompt">{q.prompt}</div>
       {q.type === "next" && bank.flows[q.flow] && <FlowMini flow={bank.flows[q.flow]} upto={q.pauseAfter} reveal={checked} t={t} />}
       {(q.type === "mcq" || q.type === "next") && <div className="choices">{order.map(i => choiceBtn(q.choices[i], i, i))}</div>}
       {q.type === "tf" && <div className="choices tf">{choiceBtn("True", true, "t")}{choiceBtn("False", false, "f")}</div>}
-      {q.type === "chain" && <ChainPick q={q} value={typeof given === "number" ? given : null} onPick={i => setGiven(i)} checked={checked} t={t} />}
+      {q.type === "chain" && (isNote(q.topic) ? <StepPick q={q} value={typeof given === "number" ? given : null} onPick={i => setGiven(i)} checked={checked} t={t} /> : <ChainPick q={q} value={typeof given === "number" ? given : null} onPick={i => setGiven(i)} checked={checked} t={t} />)}
       {q.type === "match" && Array.isArray(given) && (
         <div className="match">
           {termOrder.map(i => {
@@ -395,7 +419,7 @@ function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAg
               <div key={i} className={"match-row" + (rowOk === true ? " right" : rowOk === false ? " wrong" : "")}>
                 <span className="match-term">{p[0]}</span>
                 <select className="kit-field" aria-label={p[0]} data-pair={i} disabled={checked} value={v} onChange={e => { const g = (given as number[]).slice(); g[i] = Number(e.target.value); setGiven(g); }}>
-                  <option value={-1}>Choose the meaning…</option>
+                  <option value={-1}>Choose a match…</option>
                   {defOrder.map(d => <option key={d} value={d}>{q.pairs[d][1]}</option>)}
                 </select>
                 {checked && rowOk === false && <span className="match-fix">Correct: {p[1]}</span>}
@@ -412,7 +436,7 @@ function QuestionCard({ q, bank, given, setGiven, checked, onOpenLesson, onTryAg
           <div>{q.explanation}</div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
             {onTryAgain && !ok && <button type="button" className="kit-btn kit-btn-outline" onClick={onTryAgain}>Try again</button>}
-            <button type="button" className="linkish" onClick={() => onOpenLesson(q)}>Open lesson {q.topic} at this section</button>
+            <button type="button" className="linkish" onClick={() => onOpenLesson(q)}>{`Open ${isNote(q.topic) ? lessonTag(q.topic) : `lesson ${q.topic}`} at this section`}</button>
           </div>
         </div>
       )}
@@ -637,7 +661,7 @@ function Results({ cfg, list, given, result, setCfg, openLesson, drawer, closeDr
               <div className="review-detail">{q.explanation}</div>
               <div className="review-foot">
                 {oc && <span className="pill">{oc}</span>}
-                <button className="linkish" onClick={() => openLesson(q)}>Lesson {q.topic} section →</button>
+                <button className="linkish" onClick={() => openLesson(q)}>{`${lessonWord(q.topic)} section →`}</button>
               </div>
             </div>
           );
@@ -683,7 +707,7 @@ export function MissedDeck({ questions, boot, refresh, start }: { questions: QBa
         <Section heading={`In the deck (${items.length})`}>
           <Table columns={["Question", "Lesson", "Box", "Next review", "Misses"]} rows={items.map(x => {
             const q = byId.get(x.qid);
-            return [q ? q.prompt : x.qid, q ? `${q.topic}. ${LESSONS[q.topic - 1]?.short}` : "—", `${x.box} of 3`, x.isDue ? { text: "Due now", tone: "warning" as const } : fmtDate(x.due), String(x.misses)];
+            return [q ? q.prompt : x.qid, q ? `${isNote(q.topic) ? lessonTag(q.topic) : q.topic}. ${LESSONS[q.topic - 1]?.short}` : "—", `${x.box} of 3`, x.isDue ? { text: "Due now", tone: "warning" as const } : fmtDate(x.due), String(x.misses)];
           })} />
         </Section>
       ) : <Section><Callout tone="success" lead="Deck is empty">Questions you answer wrong in any quiz will show up here.</Callout></Section>}
@@ -765,7 +789,7 @@ export function HistoryDetail({ id, questions, start }: { id: number; questions:
               <div className="review-head"><span>{k + 1}. {q.prompt}</span><span className="review-status">{x.correct ? "Correct" : "Missed"}</span></div>
               {!x.correct && <AnswerCompare q={q} g={g} />}
               <div className="review-detail">{q.explanation}</div>
-              <div className="review-foot"><span className="pill">{TYPE_LABEL[q.type]} · {q.difficulty}</span><button className="linkish" onClick={() => setDrawer(q)}>Lesson {q.topic} section →</button></div>
+              <div className="review-foot"><span className="pill">{TYPE_LABEL[q.type]} · {q.difficulty}</span><button className="linkish" onClick={() => setDrawer(q)}>{`${lessonWord(q.topic)} section →`}</button></div>
             </div>
           );
         })}

@@ -5,6 +5,14 @@ import L10 from "../lessons/lesson10"; import L11 from "../lessons/lesson11"; im
 import L13 from "../lessons/lesson13"; import L14 from "../lessons/lesson14"; import L15 from "../lessons/lesson15";
 import L16 from "../lessons/lesson16"; import L17 from "../lessons/lesson17"; import L18 from "../lessons/lesson18";
 import L19 from "../lessons/lesson19"; import L20 from "../lessons/lesson20"; import L21 from "../lessons/lesson21";
+// the Notes section: lessons 22 to 41 are Notes 1 to 20
+import L22 from "../lessons/lesson22"; import L23 from "../lessons/lesson23"; import L24 from "../lessons/lesson24";
+import L25 from "../lessons/lesson25"; import L26 from "../lessons/lesson26"; import L27 from "../lessons/lesson27";
+import L28 from "../lessons/lesson28"; import L29 from "../lessons/lesson29"; import L30 from "../lessons/lesson30";
+import L31 from "../lessons/lesson31"; import L32 from "../lessons/lesson32"; import L33 from "../lessons/lesson33";
+import L34 from "../lessons/lesson34"; import L35 from "../lessons/lesson35"; import L36 from "../lessons/lesson36";
+import L37 from "../lessons/lesson37"; import L38 from "../lessons/lesson38"; import L39 from "../lessons/lesson39";
+import L40 from "../lessons/lesson40"; import L41 from "../lessons/lesson41";
 
 /* A lesson's level is set per lesson, from what its visible text needs the reader to know already
    (structure review, 8 Dec 2026). It is not a number range: lesson 3 is the easiest and lesson 14 one of the hardest. */
@@ -40,6 +48,27 @@ export const LESSONS: Lesson[] = [
   { n: 20, short: "Acronym glossary", title: "Acronym glossary A–Z", blurb: "Every acronym in the set, searchable, with flashcards.", C: L20, pageId: "997ccecb-b03d-4556-ba00-075a8c7fa96f", level: null },
   // Lesson 21 comes after the glossary in this list on purpose: LESSONS[n - 1] is lesson n everywhere in the app. Its place in the study path is set by STAGES.
   { n: 21, short: "PQ certificates", title: "Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures", blurb: "Why post-quantum certificates are big, Merkle Tree Certificates, turducken certificates, and LMS and XMSS for firmware.", C: L21, pageId: "383a2d3a-4ee7-4d5a-a9f3-7e3a9e18c90a", level: "advanced" },
+  // The Notes section (NOTE_STAGES below): on screen lesson 22 is Notes 1 and lesson 41 is Notes 20. No study stage lists them.
+  { n: 22, short: "What the notes are", title: "What these notes are, and how far to trust them", blurb: "Who wrote them, what \"as is\" means, and what a computer-checked proof does and does not tell you.", C: L22, pageId: "9c0e5a10-0000-4000-8000-000000000022", level: "entry" },
+  { n: 23, short: "Keys and hashes", title: "Keys, hashes and one-way streets", blurb: "The handful of ideas everything else builds on: locking, fingerprints, trapdoors, and what \"hard\" means.", C: L23, pageId: "9c0e5a10-0000-4000-8000-000000000023", level: "entry" },
+  { n: 24, short: "Merkle's puzzles", title: "Two strangers, one secret: Merkle's puzzles", blurb: "How two people who have never met can agree on a secret while someone listens to every word.", C: L24, pageId: "9c0e5a10-0000-4000-8000-000000000024", level: "entry" },
+  { n: 25, short: "The missing trapdoor", title: "Where does the trapdoor come from?", blurb: "Public-key encryption seemed to need a problem with something special built in, like a hidden shortcut. Two notes claim that it works without one.", C: L25, pageId: "9c0e5a10-0000-4000-8000-000000000025", level: "advanced" },
+  { n: 26, short: "Scrambled codes", title: "Passing a scrambled code back and forth", blurb: "A key exchange that works by shuffling, many times over, instead of by number theory.", C: L26, pageId: "9c0e5a10-0000-4000-8000-000000000026", level: "intermediate" },
+  { n: 27, short: "Nothing assumed", title: "Security with nothing assumed", blurb: "Almost all encryption rests on an educated guess that some problem is hard. What can be proved without guessing?", C: L27, pageId: "9c0e5a10-0000-4000-8000-000000000027", level: "intermediate" },
+  { n: 28, short: "Equations with mistakes", title: "Equations with mistakes in them", blurb: "Take easy equations, make a few of them wrong, and they become very hard to solve. New encryption standards are built on this.", C: L28, pageId: "9c0e5a10-0000-4000-8000-000000000028", level: "beginner" },
+  { n: 29, short: "Which designs break", title: "Which designs get broken", blurb: "A count of 125 competition entries: 37 of the 65 with special structure were broken, against 4 of the 60 built on ordinary hard problems.", C: L29, pageId: "9c0e5a10-0000-4000-8000-000000000029", level: "beginner" },
+  { n: 30, short: "Inside SHA-3", title: "Inside SHA-3: the sponge", blurb: "A standard hash function that soaks up a message and squeezes out a fingerprint. How close does the proof come to the best attack?", C: L30, pageId: "9c0e5a10-0000-4000-8000-000000000030", level: "beginner" },
+  { n: 31, short: "Rounds of a cipher", title: "How many times should a cipher stir?", blurb: "Ciphers repeat one simple step over and over. How many repeats are enough, even against quantum questions?", C: L31, pageId: "9c0e5a10-0000-4000-8000-000000000031", level: "intermediate" },
+  { n: 32, short: "Splitting a secret", title: "Splitting a secret between friends", blurb: "Cut a secret into shares so that, say, any three people can rebuild it and two learn nothing. What if every share leaks a little?", C: L32, pageId: "9c0e5a10-0000-4000-8000-000000000032", level: "beginner" },
+  { n: 33, short: "What quantum can do", title: "What a quantum computer can and cannot speed up", blurb: "It is not a faster everything machine. For some questions the gain is huge, for others it is provably small.", C: L33, pageId: "9c0e5a10-0000-4000-8000-000000000033", level: "beginner" },
+  { n: 34, short: "The replacements", title: "The replacements: ML-KEM, ML-DSA and FrodoKEM", blurb: "What will take over from today's keys, how it is made fast, and how its code is checked. Builds on CS 18.", C: L34, pageId: "9c0e5a10-0000-4000-8000-000000000034", level: "intermediate" },
+  { n: 35, short: "Bitcoin's new locks", title: "Changing the locks on Bitcoin", blurb: "A proposal by Antoine Poinsot and nine others for coins with a quantum-safe backup key, and what has to go right.", C: L35, pageId: "9c0e5a10-0000-4000-8000-000000000035", level: "beginner" },
+  { n: 36, short: "Zcash privacy", title: "Zcash: paying without showing the amount", blurb: "How everyone can check a payment that no outsider can read, and whether that can survive quantum computers.", C: L36, pageId: "9c0e5a10-0000-4000-8000-000000000036", level: "intermediate" },
+  { n: 37, short: "Many signers", title: "One signature, many signers", blurb: "Split a signing key between several people, so that no one can sign alone and the result looks like any other signature.", C: L37, pageId: "9c0e5a10-0000-4000-8000-000000000037", level: "intermediate" },
+  { n: 38, short: "Passwords and lotteries", title: "Passwords, lotteries and pseudonyms", blurb: "Recover a key from a password without trusting any one server, and draw lots that everyone can check.", C: L38, pageId: "9c0e5a10-0000-4000-8000-000000000038", level: "beginner" },
+  { n: 39, short: "Why hard is hard", title: "Why “hard” is so hard to prove", blurb: "Everyone believes some problems are hard. Proving it is another matter, even for rearranging a list.", C: L39, pageId: "9c0e5a10-0000-4000-8000-000000000039", level: "intermediate" },
+  { n: 40, short: "No program can answer", title: "Questions no program can answer", blurb: "Is this shape a sphere? Do these grids of numbers ever multiply to zero? For some questions, no program can always give the right answer.", C: L40, pageId: "9c0e5a10-0000-4000-8000-000000000040", level: "intermediate" },
+  { n: 41, short: "Checked by computer", title: "When a computer checks the proof", blurb: "How a small program checks a proof, what that tells you, and what you still have to trust.", C: L41, pageId: "9c0e5a10-0000-4000-8000-000000000041", level: "beginner" },
 ];
 export const MINDMAP_PAGE_ID = "515e9897-4e54-4616-9708-fade02e6093a";
 export const HUB_PAGE_ID = "4f0ff77d-bf40-4ac7-ba61-66fa4c163a41";
@@ -65,3 +94,38 @@ export function stageOf(n: number): Stage | undefined { return STAGES.find(st =>
 /** The 20 study lessons (1-19 and 21) in study order, stage by stage. The glossary is not in it. */
 export const STUDY_ORDER: number[] = STAGES.flatMap(st => st.lessons);
 export function lessonByPageId(id: string): Lesson | undefined { return LESSONS.find(l => l.pageId === id); }
+
+/* ---------------- the Notes section ----------------
+   Twenty lessons on crypto-notes, a public collection of research notes, for a reader without the background. They have
+   a map, stages and numbers of their own: STAGES, the mind map and the study path do not list them, and "Notes 3" on
+   screen is lesson 24 in LESSONS and in every address. The notes behind each lesson are in notelist.ts. */
+export const NOTES_FROM = 22;
+export const NOTE_STAGES: Stage[] = [
+  { key: "start", n: 1, name: "Start here", ask: "What am I looking at?", blurb: "What crypto-notes is and how far to trust it, then the few ideas every other lesson leans on.", lessons: [22, 23] },
+  { key: "public", n: 2, name: "Secrets in public", ask: "Can strangers share a secret?", blurb: "How two people agree on a secret in the open, from a pile of puzzles to the newest proposals.", lessons: [24, 25, 26, 27] },
+  { key: "hard", n: 3, name: "What keeps secrets safe", ask: "Which problems are really hard?", blurb: "The puzzles that new encryption rests on, and what the broken designs have in common.", lessons: [28, 29] },
+  { key: "tools", n: 4, name: "Everyday tools, up close", ask: "Are hashes and ciphers strong enough?", blurb: "Hashes, ciphers and secret sharing: what is proved about the designs behind everyday tools, and what is not.", lessons: [30, 31, 32] },
+  { key: "quantum", n: 5, name: "Quantum computers", ask: "What changes, and what does not?", blurb: "What a quantum computer speeds up, what it does not, and the standards built to withstand it.", lessons: [33, 34] },
+  { key: "wild", n: 6, name: "Out in the wild", ask: "Where does this meet real money?", blurb: "Bitcoin, Zcash, shared signing keys, passwords and lotteries.", lessons: [35, 36, 37, 38] },
+  { key: "limits", n: 7, name: "What computers cannot do", ask: "Are some questions out of reach?", blurb: "Why hardness is so hard to prove, and questions that no program can answer.", lessons: [39, 40] },
+  { key: "proof", n: 8, name: "Proof you can check", ask: "Why believe any of it?", blurb: "How a computer checks a proof, and what is left to trust.", lessons: [41] },
+];
+export const NOTE_ORDER: number[] = NOTE_STAGES.flatMap(st => st.lessons);
+export const isNote = (n: number) => NOTE_ORDER.includes(n);
+/** The number a Notes lesson has on screen: lesson 24 is Notes 3. */
+export const noteNo = (n: number) => n - NOTES_FROM + 1;
+export function noteStageOf(n: number): Stage | undefined { return NOTE_STAGES.find(st => st.lessons.includes(n)); }
+/** How many lessons the hub has without the Notes section, the glossary included. */
+export const HUB_LESSONS = LESSONS.length - NOTE_ORDER.length;
+/** How a lesson is named beside its title: "CS 5", or "Notes 3" in the Notes section. */
+export const lessonTag = (n: number) => (isNote(n) ? `Notes ${noteNo(n)}` : `CS ${n}`);
+/** The same where the hub says "Lesson 5": "Lesson 5" or "Notes 3". */
+export const lessonWord = (n: number) => (isNote(n) ? `Notes ${noteNo(n)}` : `Lesson ${n}`);
+/** What a level asks of the reader. The hub's own words name certificates and TLS, which a Notes lesson does not need. */
+const NOTE_LEVELS: Record<LevelKey, string> = {
+  entry: "Needs no prior knowledge.",
+  beginner: "Needs only the ideas of Notes 2: keys, hashes and steps that are hard to undo.",
+  intermediate: "Builds on one or two earlier Notes lessons.",
+  advanced: "The hardest ideas of the section, still told without formulas.",
+};
+export const levelBlurb = (n: number, level: LevelKey) => (isNote(n) ? NOTE_LEVELS[level] : LEVEL_INFO[level].blurb);

@@ -22,14 +22,14 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LESSONS = 21
+LESSONS = 41   # the one place that holds the count: the validators import it, and anchors.cjs lists the files
 GLOSSARY = 20
 # The web version has kept progress in the browser since question-id scheme 3, so every rename map after it runs there.
 WEB_SINCE = 3
 # A heading that most lessons share ("Key terms") is not a topic, so it is left out.
 SHARED_FROM = 8
 # Sections that close every lesson; the lesson map shows the teaching sections only.
-MAP_SKIP = {"Say it in plain words", "Key terms", "Related pages and sources", "More in this series", "All pages"}
+MAP_SKIP = {"Say it in plain words", "Key terms", "Related pages and sources", "All pages"}
 LEAD_MAX = 170      # a card's opening text: whole sentences up to this length
 FIRST_MAX = 220     # the first sentence alone may run to this length before it is replaced or cut
 
@@ -115,7 +115,7 @@ def main():
     if found != list(range(1, LESSONS + 1)):
         raise SystemExit(f"app-src/lessons holds the lesson files {found}, but LESSONS is {LESSONS} in tooling/build_search_index.py: "
                          f"lesson01.tsx to lesson{LESSONS:02d}.tsx are expected, with no gap and none extra. After adding or removing a lesson, "
-                         "change the number here and in tooling/anchors.cjs, validate_mindmap.py, validate_glossary.py and validate_data.py")
+                         "change the number here")
     rows = []
     lesson_map = {}
     lesson_tail = {}

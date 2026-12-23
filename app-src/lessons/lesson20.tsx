@@ -55,8 +55,8 @@ export const GLOSSARY: E[] = [
   { a: "CLM", x: "Certificate Lifecycle Management", m: "Discovering, issuing, renewing, deploying and revoking certificates at scale, usually with a platform.", p: [11, 13], c: "PKI" },
   { a: "CMP", x: "Certificate Management Protocol", m: "Full-featured enrollment protocol (RFC 9810, which replaced RFC 4210 and RFC 9480 in 2025), common in telecom and industrial PKI.", p: [13, 14], c: "Protocol" },
   { a: "CMS", x: "Cryptographic Message Syntax", m: "Format for signed or encrypted data (RFC 5652); the successor to PKCS#7.", p: [4], c: "Format" },
-  { a: "CMVP", x: "Cryptographic Module Validation Program", m: "NIST and Canadian program that tests cryptographic modules and issues FIPS 140 certificates.", p: [9], c: "Policy" },
-  { a: "CN", x: "Common Name", m: "Subject field once used for the hostname; browsers now ignore it and use the SAN.", p: [4], c: "PKI" },
+  { a: "CMVP", x: "Cryptographic Module Validation Program", m: "NIST and Canadian program that issues FIPS 140 certificates for cryptographic modules, after a lab has tested them.", p: [9], c: "Policy" },
+  { a: "CN", x: "Common Name", m: "The name in a certificate's subject. Once used for the hostname; browsers now ignore it and use the SAN.", p: [4], c: "PKI" },
   { a: "CNSA 2.0", x: "Commercial National Security Algorithm Suite 2.0", m: "NSA's required quantum-resistant algorithms for US national-security systems.", p: [18], c: "Policy", d: "AES-256, SHA-384/512, ML-KEM-1024, ML-DSA-87, LMS/XMSS." },
   { a: "CP / CPS", x: "Certificate Policy / Certification Practice Statement", m: "Documents stating what a CA promises (CP) and how it delivers it (CPS).", p: [3], c: "Policy" },
   { a: "CRL", x: "Certificate Revocation List", m: "A signed list of revoked certificate serial numbers published by a CA.", p: [12], c: "PKI" },
@@ -64,13 +64,13 @@ export const GLOSSARY: E[] = [
   { a: "CSR", x: "Certificate Signing Request", m: "The request (PKCS#10) containing a public key and requested names, signed with the matching private key.", p: [4, 10, 11], c: "Format" },
   { a: "CT", x: "Certificate Transparency", m: "Public append-only logs of issued certificates so mis-issuance can be spotted (RFC 6962).", p: [7], c: "PKI" },
   { a: "DCV", x: "Domain Control Validation", m: "Proving you control a domain (DNS record, HTTP file, email) before a CA issues.", p: [6], c: "Policy", d: "The persistent TXT method (BR 3.2.2.4.22) uses one standing record at _validation-persist that names the CA and your account, instead of a new token per renewal." },
-  { a: "DER", x: "Distinguished Encoding Rules", m: "Binary encoding of ASN.1; a .der/.cer file is a raw binary certificate.", p: [4], c: "Format" },
+  { a: "DER", x: "Distinguished Encoding Rules", m: "Binary encoding of ASN.1, used for certificates and keys. A .der file holds it; a .cer file holds DER or PEM.", p: [4], c: "Format" },
   { a: "DH", x: "Diffie–Hellman", m: "Key agreement letting two parties derive a shared secret over a public channel.", p: [1], c: "Crypto" },
   { a: "Downgrade attack", x: "Forcing the weaker option", m: "An attacker gets a client to accept the weakest option it still trusts (e.g. a classical CA) even though the site supports a stronger one.", p: [19, 21], c: "Crypto" },
   { a: "DV / OV / EV", x: "Domain / Organization / Extended Validation", m: "How much a CA checked: domain control only, plus organization, plus strict legal vetting.", p: [6], c: "Policy" },
   { a: "ECC", x: "Elliptic Curve Cryptography", m: "Public-key crypto based on elliptic-curve math; smaller keys than RSA for similar strength.", p: [2], c: "Crypto" },
   { a: "ECDHE", x: "Elliptic Curve Diffie–Hellman Ephemeral", m: "DH on elliptic curves with fresh keys per session; gives forward secrecy.", p: [1, 5], c: "Crypto" },
-  { a: "ECDSA", x: "Elliptic Curve Digital Signature Algorithm", m: "Signature algorithm on NIST curves such as P-256 and P-384.", p: [2], c: "Crypto" },
+  { a: "ECDSA", x: "Elliptic Curve Digital Signature Algorithm", m: "Signature algorithm on elliptic curves; certificates use NIST curves such as P-256 and P-384.", p: [2], c: "Crypto" },
   { a: "EdDSA", x: "Edwards-curve Digital Signature Algorithm", m: "Modern signature scheme; Ed25519 is the common form and OpenSSH's default key type.", p: [2], c: "Crypto" },
   { a: "EJBCA", x: "Open-source Java CA (Keyfactor)", m: "Open-source software for running a private certificate authority, RA and VA. Community edition is for learning and testing; Enterprise is for production.", p: [14], c: "PKI" },
   { a: "EKU", x: "Extended Key Usage", m: "Extension stating what a certificate is for, e.g. serverAuth, clientAuth, codeSigning.", p: [4], c: "PKI" },
@@ -114,7 +114,7 @@ export const GLOSSARY: E[] = [
   { a: "PKCS#1", x: "Public-Key Cryptography Standards #1", m: "RSA standard (RFC 8017): key format, padding, signatures.", p: [2, 4], c: "Format" },
   { a: "PKCS#10", x: "Public-Key Cryptography Standards #10", m: "Format of a certificate signing request (CSR), RFC 2986.", p: [4], c: "Format" },
   { a: "PKCS#11", x: "Public-Key Cryptography Standards #11", m: "Standard API apps use to talk to HSMs and smart cards.", p: [9, 10], c: "Format" },
-  { a: "PKCS#12", x: "Public-Key Cryptography Standards #12", m: "Password-protected bundle of certificate + private key (.pfx/.p12), RFC 7292.", p: [4, 10], c: "Format" },
+  { a: "PKCS#12", x: "Public-Key Cryptography Standards #12", m: "Password-protected file for certificates, usually with their private key (.pfx/.p12), RFC 7292.", p: [4, 10], c: "Format" },
   { a: "PKCS#7", x: "Public-Key Cryptography Standards #7", m: "Signed/enveloped data format; .p7b files carry certificate chains. Now CMS.", p: [4], c: "Format" },
   { a: "PKCS#8", x: "Public-Key Cryptography Standards #8", m: "Generic private-key container (BEGIN PRIVATE KEY; BEGIN ENCRYPTED PRIVATE KEY when it has a password).", p: [4], c: "Format" },
   { a: "PKI", x: "Public Key Infrastructure", m: "The people, policies, CAs and systems that bind public keys to identities.", p: [3], c: "PKI" },
@@ -126,7 +126,7 @@ export const GLOSSARY: E[] = [
   { a: "SAN", x: "Subject Alternative Name", m: "Extension listing the DNS names, IPs or emails a certificate is valid for.", p: [4], c: "PKI" },
   { a: "SCEP", x: "Simple Certificate Enrollment Protocol", m: "Older device enrollment protocol (RFC 8894), widely used for MDM and network gear.", p: [8, 13, 14], c: "Protocol" },
   { a: "SCT", x: "Signed Certificate Timestamp", m: "A CT log's promise to log a certificate; browsers require SCTs for public TLS certs.", p: [4, 7], c: "PKI" },
-  { a: "SHA", x: "Secure Hash Algorithm", m: "Family of hash functions; SHA-256/384 (SHA-2) are standard, SHA-1 is broken for signatures.", p: [1], c: "Crypto" },
+  { a: "SHA", x: "Secure Hash Algorithm", m: "Family of hash functions; SHA-2 (such as SHA-256 and SHA-384) and SHA-3 are standard, SHA-1 is broken for signatures.", p: [1], c: "Crypto" },
   { a: "SignServer", x: "Open-source signing server (Keyfactor)", m: "Signs code, documents and timestamps with protected keys and an audit trail; EJBCA's sibling product.", p: [14], c: "PKI" },
   { a: "SLH-DSA", x: "Stateless Hash-Based Digital Signature Algorithm", m: "Conservative post-quantum signature (FIPS 205, from SPHINCS+); large signatures.", p: [18], c: "Crypto" },
   { a: "SNI", x: "Server Name Indication", m: "TLS extension where the client names the host it wants, so one IP can serve many certs.", p: [5], c: "Protocol" },
@@ -243,6 +243,9 @@ export default function Glossary() {
   }, [q, cat, letter]);
   const sorted = [...GLOSSARY].sort((x, y) => x.a.localeCompare(y.a));
   const filtered = sorted.filter(e => (cat === "All" || e.c === cat) && (!letter || e.a.toUpperCase().startsWith(letter)) && (!q || (e.a + " " + e.x + " " + e.m).toLowerCase().includes(q.toLowerCase())));
+  // The entry whose name is what the box says comes first: the letters RA also stand in "infrastructure".
+  const named = filtered.findIndex(e => e.a.toLowerCase() === q.trim().toLowerCase());
+  if (named > 0) filtered.unshift(...filtered.splice(named, 1));
   const letters = Array.from(new Set(sorted.map(e => e.a[0].toUpperCase())));
   return (
     <Page title="CS 20 · Acronym glossary A–Z" width="wide" summary="The main acronyms used across the lessons: what they stand for, what they mean in one line, and which lesson explains each. Search, filter, or drill into any entry. Doubles as a flashcard deck.">

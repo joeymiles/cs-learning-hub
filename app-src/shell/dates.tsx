@@ -6,7 +6,7 @@
    from and until, the first and last day of the period it names. isPast() is the one rule for "has this passed". */
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Page, Section, Text, Callout, Segmented, useGrokTheme } from "../kit";
+import { Page, Section, Text, Callout, Segmented, Marked, WordArea, useGrokTheme } from "../kit";
 import { LESSONS } from "./registry";
 import { go, entryNote, noteOnEntry, cameByHistory } from "./nav";
 import type { Boot } from "./main";
@@ -155,12 +155,13 @@ function Row({ it, today }: { it: DateItem; today: string }) {
   const tr = TRACKS.find(x => x.key === it.track);
   // An adopted rule whose date has passed is in force. A plan whose date has passed stays a plan: the page cannot know.
   const firm: Firm = it.firm === "rule" && isPast(it, today) ? "done" : it.firm;
+  // Each date is read on its own, so each marks its words anew.
   return (
-    <li className="dates-row" data-date-row={it.id}>
+    <WordArea><li className="dates-row" data-date-row={it.id}>
       <div className="dates-when"><span className="dates-day">{it.shown}</span><span className="dates-away">{away(it, today)}</span></div>
       <div className="dates-body">
-        <div className="dates-title">{it.title}</div>
-        <div className="dates-what">{it.what}</div>
+        <div className="dates-title"><Marked>{it.title}</Marked></div>
+        <div className="dates-what"><Marked>{it.what}</Marked></div>
         <div className="dates-meta">
           <span className={"dates-firm " + firm} title={FIRM[firm].blurb}>{FIRM[firm].name}</span>
           <span>{tr ? tr.name : ""}</span>
@@ -168,7 +169,7 @@ function Row({ it, today }: { it: DateItem; today: string }) {
           <a href={href} onClick={e => { if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(href); }}>{`CS ${it.n} · ${LESSONS[it.n - 1].short}`}</a>
         </div>
       </div>
-    </li>
+    </li></WordArea>
   );
 }
 

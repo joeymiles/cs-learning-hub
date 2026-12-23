@@ -223,6 +223,186 @@ export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
     { k: "Downgrade problem", d: "A client that still trusts a classical CA can be given a forged classical certificate.", s: "embedded-alternate-issuer-certificates-turducken", f: ["why-it-exists-the-downgrade-problem"] },
     { k: "LMS / XMSS", d: "Hash-based signatures for firmware; never reuse a one-time key.", s: "stateful-hash-based-signatures-lms-and-xmss" },
   ] },
+  // Lessons 22 to 41 are the Notes section (Notes 1 to 20 on screen). No stage of this map holds them: their keywords
+  // feed their lesson maps and the search.
+  { name: "What the notes are", page: "CS 22", leaves: [
+    { k: "223 folders", d: "Sixteen engineering projects, 204 theory notes, and three folders about the collection itself.", s: "what-is-in-the-collection" },
+    { k: "As is", d: "Rough notes signed by an AI model, published without a promise that they are right.", s: "who-wrote-them-and-what-they-promise" },
+    { k: "Four kinds of claim", d: "Proved, proved with an if, measured, or only the best known so far.", s: "four-kinds-of-claim" },
+    { k: "What Lean checks", d: "Every step of a proof, the way a browser checks every signature in a chain.", s: "what-a-checked-proof-tells-you" },
+    { k: "What it cannot check", d: "Whether the theorem is the one you wanted, and whether its assumption holds.", s: "what-a-checked-proof-tells-you", f: ["how-it-works"] },
+    { k: "Who was first", d: "At least five notes prove something others had published weeks before, in the same or a similar form.", s: "who-got-there-first" },
+    { k: "The trust label", d: "The box in every lesson on a note that says how far its claims go.", s: "how-to-read-the-label" },
+  ] },
+  { name: "Keys, hashes, one-way", page: "CS 23", leaves: [
+    { k: "Shared key", d: "The same key locks and unlocks. A pad as long as the message is perfect, and awkward.", s: "one-key-for-both-sides" },
+    { k: "XOR", d: "Flip a bit where the key has a 1. Do it twice and everything is back.", s: "one-key-for-both-sides", f: ["how-it-works"] },
+    { k: "Fingerprint", d: "Quick to make. Nobody has published a way back other than trying.", s: "fingerprints" },
+    { k: "2ⁿ", d: "One more bit doubles the work of whoever has to try all keys.", s: "counting-the-tries" },
+    { k: "Trapdoor", d: "A secret that makes the hard direction easy. It is what a private key is made from.", s: "anyone-can-lock-one-can-open" },
+    { k: "Hard", d: "Nobody has published a fast way for today's computers. Not the same as proved.", s: "what-hard-means" },
+    { k: "Reduction", d: "Whoever breaks the lock could also solve a famous hard problem.", s: "what-hard-means" },
+  ] },
+  { name: "Merkle's puzzles", page: "CS 24", leaves: [
+    { k: "The trick", d: "Make many weak puzzles; the other side solves one and says the label inside.", s: "the-puzzle-trick" },
+    { k: "Real hashes", d: "Solve SHA-256 puzzles yourself, then watch Eve try.", s: "try-it-with-real-hashes" },
+    { k: "The square", d: "Double your work and Eve's goes up four times.", s: "how-big-is-the-head-start" },
+    { k: "The ceiling", d: "With a hash function alone, nobody can beat the square.", s: "could-anyone-do-better" },
+    { k: "Quantum Eve", d: "Quantum search wipes out the head start; a new puzzle wins it back.", s: "what-the-notes-add", f: ["eve-with-a-quantum-computer"] },
+    { k: "A rejected idea", d: "Turned down in class, then almost three years at a journal.", s: "who-is-who", f: ["the-class-project"] },
+  ] },
+  { name: "The missing trapdoor", page: "CS 25", leaves: [
+    { k: "Trapdoor", d: "Your secret shortcut. In RSA it is the two primes behind the public number.", s: "rsa-is-built-around-its-shortcut" },
+    { k: "Random places", d: "Five secret bits from random places, mixed into one. Nobody knows a quick way back.", s: "a-problem-with-no-shortcut-inside" },
+    { k: "Key in a program", d: "A scrambled program with your secret key inside serves as the public key.", s: "put-the-shortcut-into-a-program" },
+    { k: "Obfuscation", d: "Same answers, but nobody can tell how the program is written.", s: "put-the-shortcut-into-a-program", f: ["how-it-works", "technical-detail"] },
+    { k: "Weak is enough", d: "The scrambler only has to beat the table of all answers by a little.", s: "the-scrambler-may-be-very-weak" },
+    { k: "One hidden path", d: "Give away every key beside a path, and one ending still stays secret.", s: "hide-one-path-at-a-time" },
+    { k: "The rule of 1989", d: "It covers sealed boxes. These proofs look inside the box.", s: "what-the-notes-add", f: ["was-this-not-proved-impossible"] },
+  ] },
+  { name: "Scrambled codes", page: "CS 26", leaves: [
+    { k: "Either order", d: "Diffie-Hellman needs two secret steps that give the same result, whichever comes first.", s: "diffie-hellman-needs-steps-that-can-swap-places" },
+    { k: "Code equivalence", d: "Find how the columns of a code were shuffled and multiplied. Believed hard for long codes.", s: "shuffle-a-code-then-try-to-find-the-shuffle" },
+    { k: "Staircase", d: "Random at the top, a column of zeros at the bottom: hidden above, public below.", s: "pass-the-code-back-and-forth" },
+    { k: "Relay", d: "Send the answer back, shuffled again: wrong guesses sink and right ones rise.", s: "pass-the-code-back-and-forth", f: ["how-it-works"] },
+    { k: "Who chose it", d: "The secret of eKEX: which of the two picked the last number.", s: "who-chose-the-number" },
+    { k: "321 GB", d: "One eKEX session, against about 2 kB for ML-KEM.", s: "321-gigabytes-for-one-key" },
+    { k: "Telling is finding", d: "Note 46: a test for shuffled copies would find the shuffle itself.", s: "what-the-notes-add", f: ["telling-is-as-hard-as-finding"] },
+  ] },
+  { name: "Nothing assumed", page: "CS 27", leaves: [
+    { k: "Four corners", d: "Shared key or strangers, guess or proof: see which locks stand if the guesses are wrong.", s: "almost-every-lock-rests-on-a-guess" },
+    { k: "P against NP", d: "Why nobody can prove today that the locks of the web are safe.", s: "almost-every-lock-rests-on-a-guess", f: ["how-it-works"] },
+    { k: "Merkle's table", d: "Alice and Bob compute a few cells, and Eve has to search for theirs.", s: "merkle-s-table-you-need-a-little-eve-a-lot" },
+    { k: "Steering words", d: "A circuit cannot jump to a word. It has to steer it there through switches.", s: "a-chip-has-to-steer-every-word" },
+    { k: "Six out of eight", d: "Guess a majority without paying for the last bit, and see where you get stuck.", s: "why-eve-finds-no-shortcut" },
+    { k: "Eve's walk", d: "If your work is one centimeter, how far does Eve have to go?", s: "how-big-is-the-head-start" },
+    { k: "Proof, not product", d: "What the note proves, and why nobody should use its scheme.", s: "what-the-note-adds" },
+  ] },
+  { name: "Equations with mistakes", page: "CS 28", leaves: [
+    { k: "Wrong clues", d: "Each wrong clue roughly doubles the guessing. Try it with real elimination.", s: "a-few-wrong-clues-make-an-easy-puzzle-hard" },
+    { k: "Bits and clocks", d: "LPN has a few wrong bits; LWE nudges most answers on a clock.", s: "rare-mistakes-and-small-mistakes" },
+    { k: "Noisy shared bits", d: "Both sides combine published sums; the flips make almost a third of the bits differ.", s: "how-mistakes-become-a-shared-key" },
+    { k: "1.29 MB", d: "No pattern and a wide margin: about 190 times the bytes of HQC.", s: "the-price-of-the-plain-problem" },
+    { k: "Big numbers, small value", d: "A sum with weights 2 and 4 whose answer is always 0 or 1.", s: "a-bridge-from-bits-to-numbers" },
+    { k: "Proved, if", d: "If decoding is hard enough and the hash is ideal, ordinary attacks hardly beat an AES-128 key search.", s: "what-the-notes-add", f: ["shannonkem-the-plain-problem"] },
+    { k: "Prange's two papers", d: "First to study cyclic codes, then the guess and check of 1962.", s: "who-is-who", f: ["one-name-on-both-sides"] },
+  ] },
+  { name: "Which designs break", page: "CS 29", leaves: [
+    { k: "The disguise", d: "Rainbow hid an easy set of equations. Look for such a weak spot yourself.", s: "a-disguise-and-what-is-under-it" },
+    { k: "The hint", d: "SIKE published two extra points beside its key, and they gave the key away.", s: "a-disguise-and-what-is-under-it", f: ["sike-undone-by-a-hint"] },
+    { k: "37 of 65, 4 of 60", d: "How the special and the generic entries of three competitions fared.", s: "counting-125-entries" },
+    { k: "Hindsight", d: "The two AI models that sorted the entries knew them. It takes 24 wrong labels to hide the gap.", s: "could-the-judges-have-been-swayed" },
+    { k: "Two handfuls", d: "The secret errors of both sides must miss each other, and that takes room.", s: "what-plain-costs-two-handfuls-that-must-miss" },
+    { k: "About 150 kB", d: "Enough errors, enough room and enough repeats: three demands that multiply.", s: "why-plain-stays-big" },
+  ] },
+  { name: "Inside SHA-3", page: "CS 30", leaves: [
+    { k: "The sponge", d: "Soak up the message, stir, squeeze out the hash.", s: "soak-stir-squeeze" },
+    { k: "The inner part", d: "512 of the 1,600 bits, which no block touches and no hash shows.", s: "the-part-no-one-can-reach" },
+    { k: "The price of 2⁸⁵", d: "The fast quantum search for collisions stores as many hashes as it works out.", s: "quantum-speed-costs-memory" },
+    { k: "Two rooms", d: "How many stirs until you can tell a sponge from a perfect hash?", s: "two-rooms-you-cannot-tell-apart" },
+    { k: "Notes that vanish", d: "A helper in the proof must forget what a quantum visitor takes back.", s: "the-helper-has-to-forget" },
+    { k: "The quarrel of 2013", d: "Why SHA3-256 kept its 512 inner bits.", s: "who-is-who", f: ["the-quarrel-over-the-hidden-part"] },
+  ] },
+  { name: "Rounds of a cipher", page: "CS 31", leaves: [
+    { k: "Split, stir, swap", d: "Feistel's trick can always be run backwards, whatever the round function.", s: "split-stir-swap" },
+    { k: "Secret parts since 1988", d: "With secret round functions, three or four rounds look random.", s: "split-stir-swap", f: ["how-it-works", "technical-detail"] },
+    { k: "Five rounds caught", d: "Public round functions let an attacker start in the middle.", s: "public-parts-five-rounds-give-themselves-away" },
+    { k: "One round more", d: "Questions in superposition break the classic round counts. One round more repairs them.", s: "quantum-questions-need-one-round-more" },
+    { k: "Two rounds, 16 bytes", d: "One flipped bit reaches every byte of AES after two rounds.", s: "aes-reaches-every-byte-in-two-rounds" },
+    { k: "1,401 for three", d: "Rounds that a proof needs for three inputs, in a model of AES. It says nothing against the 10 rounds of real AES.", s: "looking-random-three-inputs-at-a-time" },
+    { k: "From Demon to DES", d: "How Lucifer got its name and became the standard of 1977.", s: "who-is-who", f: ["from-demonstration-to-des"] },
+  ] },
+  { name: "Splitting a secret", page: "CS 32", leaves: [
+    { k: "A curve hides a number", d: "Any three of six friends rebuild the secret, and any two learn nothing.", s: "a-curve-that-hides-a-number" },
+    { k: "Cards, shares, signing", d: "HSM cards unlock a whole key, shares rebuild one, threshold signing never has one.", s: "three-things-that-look-alike" },
+    { k: "A leak in every share", d: "One yes-or-no answer about each share: exact in bytes, vague on a prime clock.", s: "what-if-every-share-leaks-a-little" },
+    { k: "Why the leak fades", d: "Every rough hint cuts the lead to a little under 64% of what it was.", s: "why-the-leak-fades-on-a-clock" },
+    { k: "Rules that are lists", d: "If only certain groups may open the secret, shares can get long.", s: "when-the-rule-is-a-list" },
+    { k: "Note 96 and note 118", d: "What the two notes claim, how the proofs work and what they do not say.", s: "what-the-notes-add" },
+    { k: "Eleven scientists", d: "The puzzle with 462 padlocks at the start of Shamir's paper.", s: "who-is-who", f: ["eleven-scientists-and-a-cabinet"] },
+  ] },
+  { name: "What quantum can do", page: "CS 33", leaves: [
+    { k: "Not all at once", d: "Reading a superposition gives one answer, picked by chance.", s: "it-does-not-try-every-answer-at-once" },
+    { k: "Grover's search", d: "Makes the right box likelier with every look-up. Look too often and the chance falls again.", s: "it-does-not-try-every-answer-at-once", f: ["how-it-works"] },
+    { k: "The hidden repeat", d: "A list that repeats gives away the two primes behind an RSA key.", s: "where-the-gain-is-huge-a-hidden-repeat" },
+    { k: "What survives", d: "RSA and elliptic curves fall. AES and SHA-256 stay.", s: "what-that-means-for-your-keys" },
+    { k: "The ceiling", d: "On typical data, a yes-or-no question cannot save an enormous number of look-ups.", s: "on-typical-data-the-gain-has-a-ceiling" },
+    { k: "Rounds that vote", d: "How one note shows that public rounds hardly help a quantum attacker.", s: "what-the-notes-add", f: ["on-a-textbook-cipher-grover-s-search-is-nearly-the-best-attack"] },
+    { k: "A rejected paper", d: "The committee said no to Simon's idea. Shor had argued for it, and remembered.", s: "who-is-who", f: ["the-paper-that-was-turned-down"] },
+  ] },
+  { name: "The replacements", page: "CS 34", leaves: [
+    { k: "Bytes against time", d: "The new keys cost many more bytes. With fast programs they need no more computing than an elliptic curve.", s: "the-price-is-in-the-bytes" },
+    { k: "The cautious cousin", d: "FrodoKEM leaves out the pattern that keeps ML-KEM small, in case somebody finds a practical way to exploit it.", s: "the-price-is-in-the-bytes" },
+    { k: "Thrown away", d: "An ML-DSA signer throws most attempts away, because their results would say something about the private key.", s: "a-signer-that-throws-most-attempts-away" },
+    { k: "No empty seat", d: "Fast code lets the short SHA-3 jobs ride along with the long fingerprint.", s: "fast-code-fills-every-seat" },
+    { k: "The reach of a proof", d: "It stops wrong instructions and leaking jumps, but not a misread standard.", s: "what-a-proof-can-rule-out-and-what-it-cannot" },
+    { k: "Forging the real program", d: "Note 7 ties the finished program itself to the hard problems behind ML-DSA.", s: "what-the-notes-add", f: ["a-security-proof-for-the-finished-bytes"] },
+    { k: "Two crystals and a ring", d: "Kyber, dilithium and Frodo: names from Star Wars, Star Trek and a novel.", s: "who-is-who", f: ["two-crystals-and-a-ring"] },
+  ] },
+  { name: "Bitcoin's new locks", page: "CS 35", leaves: [
+    { k: "Two doors", d: "One fingerprint on the ledger, and two ways to open the coin.", s: "a-safe-with-two-doors" },
+    { k: "Heavy backup", d: "A signature made from hashes can be 90 times the size of today's.", s: "the-backup-door-is-heavy" },
+    { k: "Keeping count", d: "Use a one-time key twice, and your browser forges a signature.", s: "a-small-signature-needs-a-signer-that-counts" },
+    { k: "Closing the doors", d: "One new rule could shut the everyday doors and leave the backups open.", s: "closing-the-everyday-doors" },
+    { k: "Shared coins", d: "Alice needs an exit that Bob has signed for the backup door too.", s: "two-people-need-more-than-a-backup-door" },
+    { k: "Cover condition", d: "Whatever you rely on must also work through the backup door, alone.", s: "what-the-note-adds" },
+    { k: "Waystone", d: "Ten days later came a revised proposal, with no alarm and no closing built in.", s: "who-is-who", f: ["ten-days-then-a-new-name"] },
+  ] },
+  { name: "Zcash privacy", page: "CS 36", leaves: [
+    { k: "The hidden page", d: "One ledger, three readers: a mark, two envelopes and a proof, and no amounts.", s: "a-ledger-that-everyone-checks-and-no-outsider-can-read" },
+    { k: "Envelopes that add", d: "On a real tiny curve, 5 = 3 + 2 can be checked without opening an envelope.", s: "envelopes-that-add-up" },
+    { k: "Below zero", d: "8 and −3 make 5 as well. A proof has to rule that out.", s: "the-sum-is-not-enough" },
+    { k: "A hole in the proof", d: "Found in 2026: one missing step could have let a coin be spent again, unseen.", s: "the-sum-is-not-enough", f: ["how-it-works", "a-hole-in-the-proof-found-in-2026"] },
+    { k: "Open it as anything", d: "Find the link between two points, and an envelope opens as any amount.", s: "what-a-quantum-computer-could-open" },
+    { k: "Rows that grow", d: "Lattice envelopes add a few times. Hashes do not add at all.", s: "lattices-add-a-few-times-hashes-not-at-all" },
+    { k: "The proof takes over", d: "Twelve experimental ledgers check the sum inside the proof.", s: "what-the-note-adds" },
+    { k: "Nobody keeps the key", d: "A key ceremony of 2016 whose aim was that no one could keep the secret.", s: "who-is-who", f: ["a-key-ceremony-where-nobody-keeps-the-key"] },
+  ] },
+  { name: "Many signers", page: "CS 37", leaves: [
+    { k: "A key that stays split", d: "Any 17 of 25 people sign together, and no place ever needs the whole key.", s: "a-signature-that-no-one-can-make-alone" },
+    { k: "What must not get out", d: "The answers an ML-DSA signer throws away show where the secret is.", s: "what-an-ml-dsa-signer-must-not-show" },
+    { k: "Four ways, four prices", d: "Skip the test, split it, hide it or open it: from kilobytes to megabytes.", s: "four-ways-around-the-test" },
+    { k: "All boxes but one", d: "FAEST masks an AES key with random bytes and opens all of them but one.", s: "faest-open-every-box-but-one" },
+    { k: "Prepared signatures", d: "With a small change to FAEST a group does the long work before the message.", s: "do-the-work-before-the-message-arrives" },
+    { k: "Note 1 and note 6", d: "A map with 35 designs, a change to FAEST, and what neither of them says.", s: "what-the-notes-add" },
+    { k: "A split root key, 1997", d: "The root CA of a card payment plan signed with several hardware tokens.", s: "who-is-who", f: ["a-root-ca-with-a-split-key"] },
+  ] },
+  { name: "Passwords and lotteries", page: "CS 38", leaves: [
+    { k: "Guessing at home", d: "A stolen password file has no counter. A server does.", s: "a-stolen-password-file-has-no-counter" },
+    { k: "Blinding", d: "A server uses its key on your password without seeing it.", s: "a-server-can-help-without-learning-the-password" },
+    { k: "Many servers", d: "Enough of them give your key back. A few bad ones cannot guess at home.", s: "several-servers-and-no-single-one-has-to-be-trusted" },
+    { k: "One round trip or two", d: "With hashes alone, one trip works only if the servers needed are more than twice the bad ones.", s: "several-servers-and-no-single-one-has-to-be-trusted", f: ["how-it-works"] },
+    { k: "Provable lottery", d: "One number per draw. You cannot choose it, and anyone can check it.", s: "a-lottery-number-that-nobody-can-choose" },
+    { k: "Name tags", d: "The same name on one site, another on every other.", s: "the-same-tool-gives-out-pseudonyms" },
+    { k: "The price in bytes", d: "Leaving elliptic curves costs almost nothing or a lot. It depends on the job.", s: "what-it-costs-to-leave-elliptic-curves" },
+  ] },
+  { name: "Why hard is hard", page: "CS 39", leaves: [
+    { k: "Lower bound", d: "A proof that fewer gates will not do, whatever circuit you build.", s: "how-few-gates-are-enough" },
+    { k: "Mostly hay", d: "Almost every question needs a huge circuit. A count shows it, and names none.", s: "almost-every-question-is-hard" },
+    { k: "The record book", d: "From 2 gates per input bit in 1974 to 3.1 in 2022, and past every fixed number in 2026.", s: "half-a-century-for-one-more-gate" },
+    { k: "Ciphers in the way", d: "If good ciphers exist, the most natural kind of hardness proof cannot get far.", s: "half-a-century-for-one-more-gate", f: ["good-ciphers-stand-in-the-way"] },
+    { k: "Steer or mix", d: "Two pictures cross a wire that has room for one. A circuit may use such tricks.", s: "steer-the-words-or-mix-them" },
+    { k: "A very deep root", d: "The bound climbs past every fixed number, but far too slowly for anyone to notice.", s: "more-than-any-fixed-number" },
+    { k: "Not P against NP", d: "The job is an easy one, so this bound cannot settle the famous question.", s: "more-than-any-fixed-number", f: ["what-about-p-against-np"] },
+  ] },
+  { name: "No program can answer", page: "CS 40", leaves: [
+    { k: "The contrary program", d: "Ask any checker, then do the opposite: why no checker is always right.", s: "one-program-beats-every-checker" },
+    { k: "Grids to zero", d: "Press real 2 × 2 grids and try to reach all zeros.", s: "a-program-can-hide-in-a-multiplication" },
+    { k: "Vanishing rules", d: "Two rules for one letter: when everything vanishes, and when one is left over.", s: "rules-that-wipe-out-everything" },
+    { k: "Count the corners", d: "Corners minus edges plus triangles tells a ball from a donut.", s: "is-this-shape-a-sphere" },
+    { k: "The last gaps", d: "Where programs stop being able to answer, before 2026 and now.", s: "where-the-border-runs" },
+    { k: "Hard is not impossible", d: "A faster machine can settle a hard question, but never every case of an undecidable one.", s: "in-plain-english", f: ["new-to-this-four-words-you-need", "where-the-hub-explains-the-rest", "edge-case-hard-is-not-impossible"] },
+    { k: "Father and son", d: "Pyotr Novikov settled a question about rules, Sergei Novikov one about spheres.", s: "who-is-who", f: ["father-and-son"] },
+  ] },
+  { name: "Checked by computer", page: "CS 41", leaves: [
+    { k: "The rare slip", d: "One wrong carry in 37 billion billion additions. Random tests will not meet it.", s: "some-mistakes-hide-from-a-million-tests" },
+    { k: "The core of Lean", d: "A small program that accepts a proof only if every step follows.", s: "a-checker-that-trusts-nobody" },
+    { k: "Three axioms", d: "The basic rules that Lean takes on trust.", s: "a-checker-that-trusts-nobody", f: ["how-it-works", "technical-detail"] },
+    { k: "Empty claims", d: "A correct proof can show something that is of no use to anybody.", s: "what-a-person-still-has-to-read" },
+    { k: "The Wi-Fi proof", d: "The proof was right, and the attack worked. The claim had left something out.", s: "what-a-person-still-has-to-read", f: ["a-proof-that-was-right-and-an-attack-that-worked"] },
+    { k: "From text to chip", d: "Proofs go down to a description of the processor, and no further.", s: "from-the-program-text-to-the-chip" },
+    { k: "Testing the tests", d: "Plant a mistake on purpose and see whether the tests notice it.", s: "where-only-tests-can-help" },
+  ] },
 ];
 
 /** Link to the part of lesson i + 1 that explains a keyword: its section, with the fold opened when it sits inside one. */
@@ -295,8 +475,10 @@ const onKey = (fn: () => void) => (e: KeyboardEvent) => { if (e.key === "Enter" 
 
 // The stage and lesson that are open are kept with the history entry of this visit to the map (noteOnEntry in
 // shell/nav.tsx). Following a keyword link and pressing Back returns to that view, on that entry and on no other;
-// cameByHistory tells a real Back from a click. Opening the map from the menu always starts at the full map, and so
-// does a click on the menu's Mind map entry while the map is on screen (MAP_HOME, sent by the menu).
+// cameByHistory tells a real Back from a click. Opening the map from the menu always starts at the full map. The
+// menu's Mind map entry sends MAP_HOME when it is clicked while the map is on screen: with a stage or a lesson open, the
+// map goes back to the full map and takes the event; at the full map it leaves the event alone, and the menu then folds
+// its own list.
 type MapView = { stage: number; lesson: number | null };
 function viewOfEntry(): MapView | null {
   const m = entryNote("map") as { stage?: unknown; lesson?: unknown } | null | undefined;
@@ -457,7 +639,7 @@ export default function MindMap({ boot, questions, start }: { boot?: Boot; quest
   const goToNow = useRef(goTo);
   goToNow.current = goTo;
   useEffect(() => {
-    const home = () => { void goToNow.current(null, null); };
+    const home = (e: Event) => { if (dest.current === "all") return; e.preventDefault(); void goToNow.current(null, null); };
     window.addEventListener(MAP_HOME, home);
     return () => window.removeEventListener(MAP_HOME, home);
   }, []);

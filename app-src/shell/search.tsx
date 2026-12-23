@@ -1,11 +1,16 @@
-/* Sidebar topic search: lessons, section headings, glossary entries, mind map keywords, and the pages beyond the
+/* The topic search: lessons, section headings, glossary entries, mind map keywords, and the pages beyond the
    lessons with what they hold: incident cases, key dates and the Toolbox questions.
+   There are two boxes with the same answers: one at the head of the side menu, and one in the top bar, which is in view
+   on every page, also on a phone, where the menu is shut most of the time.
    An entry is also found by the name the side menu gives it: a lesson by "lesson 12" or "cs 12" and by its stage, a
-   Toolbox question and an incident case by its short name and its group.
+   Toolbox question and an incident case by its short name and its group. A Notes lesson is also found by the number,
+   the folder or the title of a note behind it ("note 139", "000139").
    Everything is matched in the browser from data the bundle already holds; nothing is sent anywhere. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { LESSONS, GLOSSARY_N, stageOf } from "./registry";
+import { LESSONS, GLOSSARY_N, NOTES_FROM, NOTE_ORDER, stageOf, noteStageOf, isNote, noteNo, lessonTag } from "./registry";
+import { NOTE_PEOPLE, NOTE_TERMS } from "./notedata";
+import { NOTES, NOTES_BEHIND } from "./notelist";
 import { SECTION_INDEX } from "./searchdata";
 import { GLOSSARY } from "../lessons/lesson20";
 import { BRANCHES, leafHref } from "../lessons/mindmap";
@@ -14,7 +19,7 @@ import { CASES, areaName } from "./cases";
 import { DATE_ITEMS } from "./dates";
 import { TOOL_TASKS, TOOL_GROUPS, toolsOf } from "./toolbox";
 
-export type Kind = "Lessons" | "Sections" | "Glossary" | "Mind map" | "Pages" | "Incident cases" | "Toolbox" | "Key dates";
+export type Kind = "Lessons" | "Sections" | "Glossary" | "Mind map" | "Pages" | "Incident cases" | "Toolbox" | "Key dates" | "Notes lessons" | "Notes sections" | "Notes words" | "People";
 export type Item = { kind: Kind; title: string; detail: string; href: string; more: string };
 type Indexed = Item & { pt: string[]; pc: string; st: string[] };
 
@@ -82,19 +87,34 @@ function lessonOf(page: string): number {
   return m ? Number(m[1]) : 0;
 }
 
+/** Built once, when the first box is drawn; both boxes read it. */
+let INDEX: Indexed[] | null = null;
+const theIndex = () => INDEX || (INDEX = buildIndex());
+
 function buildIndex(): Indexed[] {
   const short = (n: number) => LESSONS.find(l => l.n === n)?.short || "";
   const items: Item[] = [];
-  for (const l of LESSONS) { const st = stageOf(l.n); items.push({ kind: "Lessons", title: l.title, detail: `Lesson ${l.n} · ${l.blurb}`, href: `#/lesson/${l.n}`, more: `${l.short} ${l.blurb} lesson ${l.n} cs ${l.n} ${st ? st.name : ""}` }); }
-  for (const r of SECTION_INDEX) items.push({ kind: "Sections", title: r.h, detail: `CS ${r.n} · ${short(r.n)}`, href: `#/lesson/${r.n}?s=${encodeURIComponent(r.s)}`, more: "" });
+  // The Notes lessons have groups of their own in the results: a group shows its best few, and twenty more lessons in
+  // the same groups would push the study lessons out of them.
+  for (const l of LESSONS) {
+    const st = stageOf(l.n) || noteStageOf(l.n), own = isNote(l.n) ? `notes ${noteNo(l.n)}` : `lesson ${l.n} cs ${l.n}`;
+    const behind = (NOTES_BEHIND[l.n] || []).map(k => ` note ${k} ${NOTES[k].folder} ${NOTES[k].title}`).join("");
+    items.push({ kind: isNote(l.n) ? "Notes lessons" : "Lessons", title: l.title, detail: `${isNote(l.n) ? lessonTag(l.n) : `Lesson ${l.n}`} · ${l.blurb}`, href: `#/lesson/${l.n}`, more: `${l.short} ${l.blurb} ${own} ${st ? st.name : ""}${behind}` });
+  }
+  for (const r of SECTION_INDEX) items.push({ kind: isNote(r.n) ? "Notes sections" : "Sections", title: r.h, detail: `${lessonTag(r.n)} · ${short(r.n)}`, href: `#/lesson/${r.n}?s=${encodeURIComponent(r.s)}`, more: "" });
   for (const e of GLOSSARY) items.push({ kind: "Glossary", title: e.a, detail: e.x, href: `#/lesson/${GLOSSARY_N}?s=search-the-glossary&g=${encodeURIComponent(e.a)}`, more: `${e.x} ${e.m}` });
   for (const b of BRANCHES) {
     const n = lessonOf(b.page);
     if (!n) continue;
-    for (const leaf of b.leaves) items.push({ kind: "Mind map", title: leaf.k, detail: `CS ${n} · ${leaf.d}`, href: leafHref(n - 1, leaf), more: `${leaf.d} ${b.name}` });
+    for (const leaf of b.leaves) items.push({ kind: isNote(n) ? "Notes sections" : "Mind map", title: leaf.k, detail: `${lessonTag(n)} · ${leaf.d}`, href: leafHref(n - 1, leaf), more: `${leaf.d} ${b.name}` });
   }
   items.push({ kind: "Pages", title: "Home", detail: "The study path and your progress", href: "#/home", more: "start overview study path progress stages" });
   items.push({ kind: "Pages", title: "Mind map", detail: "The whole field at a glance: eight stages and their lessons", href: "#/map", more: "mindmap map overview stages lessons keywords" });
+  for (const p of NOTE_PEOPLE) items.push({ kind: "People", title: p.name, detail: `${p.lessons.map(lessonTag).join(", ")} · ${p.text}`, href: `#/lesson/${p.lessons[0]}?s=who-is-who`, more: p.text });
+  for (const w of NOTE_TERMS) items.push({ kind: "Notes words", title: w.name, detail: `${lessonTag(w.lessons[0])} · ${w.text}`, href: `#/lesson/${w.lessons[0]}?s=key-terms`, more: w.text });
+  items.push({ kind: "Pages", title: "Notes map", detail: "New cryptography research in plain language: twenty lessons", href: "#/notes", more: "crypto-notes research notes map anthropic claude papers github repository source" });
+  items.push({ kind: "Pages", title: "Who is who", detail: "The people from the Notes lessons", href: "#/notes/people", more: "people names researchers inventors authors" });
+  items.push({ kind: "Pages", title: "Words to know", detail: "The key terms of the Notes lessons in one list", href: "#/notes/words", more: "words terms glossary meaning definition vocabulary" });
   items.push({ kind: "Pages", title: "About and settings", detail: "Version, theme and quiz history", href: "#/about", more: "about settings version theme dark light" });
   items.push({ kind: "Pages", title: "Decode a certificate", detail: "Paste a real certificate and read every field", href: "#/cert", more: "decode decoder explain explained paste your own certificate X.509 PEM fields chain" });
   items.push({ kind: "Pages", title: "Incident cases", detail: "Diagnose a failure from what the client sees", href: "#/cases", more: "troubleshooting diagnose outage practice broken" });
@@ -119,14 +139,15 @@ export function searchItems(index: Indexed[], query: string): { kind: Kind; item
   const qt = tokens(query);
   const qc = qt.join("");
   if (qc.length < 2) return [];
-  // "lesson 12" and "cs 12" are names of that lesson: it comes first, whatever else holds the number. No other score
+  // "lesson 12", "cs 12" and "notes 12" are names of that lesson: it comes first, whatever else holds the number. No other score
   // reaches 2, so nothing else moves.
-  const named = /^(?:lesson|cs)(\d{1,2})$/.exec(qc);
-  const namedHref = named ? `#/lesson/${Number(named[1])}` : "";
+  const named = /^(lesson|cs|notes?)(\d{1,2})$/.exec(qc), no = named ? Number(named[2]) : 0;
+  const namedN = !named ? 0 : named[1].startsWith("note") ? no + NOTES_FROM - 1 : no < NOTES_FROM ? no : 0;
+  const namedHref = namedN && (!isNote(namedN) || NOTE_ORDER.includes(namedN)) ? `#/lesson/${namedN}` : "";
   const groups = new Map<Kind, { s: number; it: Item }[]>();
   for (const it of index) {
     let s = score(qt, qc, it);
-    if (namedHref && it.kind === "Lessons" && it.href === namedHref) s = Math.max(s, 0) + 2;
+    if (namedHref && (it.kind === "Lessons" || it.kind === "Notes lessons") && it.href === namedHref) s = Math.max(s, 0) + 2;
     if (!s) continue;
     const g = groups.get(it.kind) || [];
     g.push({ s, it });
@@ -143,8 +164,13 @@ function typingElsewhere(el: EventTarget | null): boolean {
   return !!n && (n.tagName === "INPUT" || n.tagName === "TEXTAREA" || n.tagName === "SELECT" || n.isContentEditable);
 }
 
-export function SideSearch() {
-  const index = useMemo(buildIndex, []);
+/** at: where the box stands. The box in the top bar gets narrower with the bar (.search-top in app.css). On a phone it
+    grows over the whole bar while it is in use, and shows its Close button then (tooling/web/web.css). The press on
+    Close leaves the focus where it is: Safari gives a button none, and the box would be small again, its button gone,
+    before the click. */
+export function SearchBox({ at }: { at: "side" | "top" }) {
+  const index = theIndex();
+  const id = `${at}-search`;
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -155,12 +181,14 @@ export function SideSearch() {
   const show = open && typed;
 
   useEffect(() => { setActive(0); }, [q]);
-  // "/" jumps to the box from anywhere, unless the reader is typing in another field or the sidebar is closed.
+  // "/" jumps to the box in the top bar from anywhere, unless the reader is typing in another field, or a dialog lies
+  // over the bar (the quiz's lesson panel is one). While the menu of a phone covers the page, that box cannot be
+  // reached and the menu's own box takes the key.
   useEffect(() => {
     const on = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || typingElsewhere(e.target)) return;
+      if (e.key !== "/" || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typingElsewhere(e.target) || document.querySelector('[aria-modal="true"]')) return;
       const el = input.current;
-      if (!el || el.closest("[inert]")) return;
+      if (!el || el.closest("[inert]") || (at === "side" && !document.querySelector("[inert] #top-search"))) return;
       e.preventDefault();
       el.focus();
       el.select();
@@ -170,7 +198,7 @@ export function SideSearch() {
   }, []);
   useEffect(() => {
     if (!show) return;
-    document.getElementById(`side-search-opt-${active}`)?.scrollIntoView({ block: "nearest" });
+    document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [active, show]);
 
   // after a pick the keyboard goes to the page area, also when the result is a part of the page already on screen
@@ -184,27 +212,28 @@ export function SideSearch() {
   };
   let pos = -1;
   return (
-    <div className="side-search">
-      <input ref={input} id="side-search" className="kit-field side-search-input" type="search" autoComplete="off" spellCheck={false}
-        role="combobox" aria-label="Search topics" aria-expanded={show} aria-controls="side-search-list" aria-autocomplete="list"
-        aria-activedescendant={show && flat.length ? `side-search-opt-${active}` : undefined}
-        placeholder="Search topics" value={q}
+    <div className={"search-box search-" + at} role="search" aria-label={at === "side" ? "In the menu" : "In the top bar"}><div className="search-in">
+      <input ref={input} id={id} className="kit-field search-input" type="search" autoComplete="off" spellCheck={false}
+        role="combobox" aria-label="Search topics" aria-expanded={show} aria-controls={`${id}-list`} aria-autocomplete="list"
+        aria-activedescendant={show && flat.length ? `${id}-opt-${active}` : undefined}
+        placeholder={at === "side" ? "Search topics" : "Search"} value={q}
         onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey} />
-      {!q && <span className="side-search-key" aria-hidden="true">/</span>}
+      {at === "top" && !q && <span className="search-key" aria-hidden="true">/</span>}
+      {at === "top" && <button type="button" className="topbar-text search-close" onMouseDown={e => e.preventDefault()} onClick={() => { setQ(""); setOpen(false); (document.activeElement as HTMLElement | null)?.blur(); }}>Close</button>}
       {show && (
-        <div className="side-search-panel" id="side-search-list" role="listbox" aria-label="Search results" onMouseDown={e => e.preventDefault()}>
-          {!flat.length && <div className="side-search-empty">No topic matches "{q.trim()}". Try a shorter word or an acronym.</div>}
+        <div className="search-panel" id={`${id}-list`} role="listbox" aria-label="Search results" onMouseDown={e => e.preventDefault()}>
+          {!flat.length && <div className="search-empty">No topic matches "{q.trim()}". Try a shorter word or an acronym.</div>}
           {groups.map(g => (
             <div key={g.kind} role="group" aria-label={g.kind}>
-              <div className="side-search-group">{g.kind}</div>
+              <div className="search-group">{g.kind}</div>
               {g.items.map(it => {
                 pos += 1;
                 const k = pos;
                 return (
-                  <div key={it.kind + it.href + it.title} id={`side-search-opt-${k}`} role="option" aria-selected={k === active}
-                    className={"side-search-opt" + (k === active ? " on" : "")} onMouseEnter={() => setActive(k)} onClick={() => pick(it)}>
-                    <div className="side-search-title">{it.title}</div>
-                    <div className="side-search-detail">{it.detail}</div>
+                  <div key={it.kind + it.href + it.title} id={`${id}-opt-${k}`} role="option" aria-selected={k === active}
+                    className={"search-opt" + (k === active ? " on" : "")} onMouseEnter={() => setActive(k)} onClick={() => pick(it)}>
+                    <div className="search-title">{it.title}</div>
+                    <div className="search-detail">{it.detail}</div>
                   </div>
                 );
               })}
@@ -212,6 +241,6 @@ export function SideSearch() {
           ))}
         </div>
       )}
-    </div>
+    </div></div>
   );
 }

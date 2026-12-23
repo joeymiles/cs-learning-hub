@@ -15,27 +15,31 @@ CS Learning Hub is a study app for cryptographic services: PKI, certificates, ke
 | `app/static/` | What the desktop window loads: `index.html` and `app.css` (written by hand), `app.js` (generated) and the icons. |
 | `app/content/` | `questions.json`, the question bank, and `qid-map-v<N>.json`, the renames of question ids from older versions. |
 | `app-src/kit/index.tsx` | The blocks every page is built from: `Page`, `Section`, `Fold`, `Text`, `Callout`, `Table` and the rest. |
-| `app-src/lessons/` | `lesson01.tsx` to `lesson21.tsx`, one lesson each (lesson 20 is the glossary), and `mindmap.tsx`. |
+| `app-src/kit/figures.tsx`, `sums.ts` | What the drawings of the Notes lessons share: a drawing as wide as its place, steps with Play, Back and Step, a message flow, the table of people and the trust label; and SHA-256 with a repeatable random order, for drawings that compute. |
+| `app-src/kit/words.tsx` | The marked words of a page, and the card that says what one means. See Marked words, below. |
+| `app-src/lessons/` | `lesson01.tsx` to `lesson41.tsx`, one lesson each (lesson 20 is the glossary, 22 to 41 are the Notes section), and `mindmap.tsx`. |
 | `app-src/content/` | Data for the pages beyond the lessons: `cases.json`, `dates.json`, `certlinks.json`, `toolbox.json` and the sample certificate. |
 | `app-src/shell/` | The app around the lessons. One line per file below. |
 | `app-src/text/entry.tsx` | What `tooling/build_text.cjs` runs to render every lesson with all folds open. It is not in the app's bundle. |
 | `docs/` | The web copy. Generated, except `LESSON-CHANGELOG.md` and `screenshot.png`. |
-| `tooling/` | The build, the validators and the tests. `tooling/web/` holds the web copy's page and its narrow-screen styles, `tooling/text/` the parts of the text version. |
+| `tooling/` | The build, the validators and the tests. `tooling/web/` holds the web copy's page and its narrow-screen styles, `tooling/text/` the parts of the text version, with `app.cjs`, which loads the app's modules in Node. |
 | `data/` | Made at first run: history, logs and the app window's browser profile. Not in Git. Leave it out of searches. |
 
 Files in `app-src/shell/`:
 
-- `main.tsx`: where the app starts. `App` reads the start data (see Today and the start data, below). The side menu (`Sidebar`), the top bar (`crumbs`, `TopBar`), the two About pages and the router (`Shell`).
+- `main.tsx`: where the app starts. `App` reads the start data (see Today and the start data, below). The side menu (`Sidebar`), the top bar (`crumbs`, `TopBar`), the two About pages and the router (`Shell`). In the side menu `mapHead` draws the row of a map: its name opens the map, and once the map is on screen the name folds and unfolds the list under it, as the chevron does on every page.
 - `nav.tsx`: addresses and history (`useRoute`, `go`, `swapTo`, telling Back from a click with `cameByHistory`), the reader's place for Back (`arrivedPlace`, `foldChanged`, `entryNote`, `noteOnEntry`) and the frame around a lesson (`LessonView`).
-- `registry.ts`: the list of lessons (`LESSONS`), the levels, and the study stages (`STAGES`), the one place that groups lessons.
-- `home.tsx`: the Home page.
+- `registry.ts`: the list of lessons (`LESSONS`), the levels, the study stages (`STAGES`) and the stages of the Notes section (`NOTE_STAGES`), the one place that groups lessons.
+- `home.tsx`: the Home page: your practice, the study path, the pages beyond the lessons, the Notes. It names each lesson once, in the study path.
 - `quiz.tsx`: the quiz: setup, a run and its results, missed questions, the quiz history.
 - `shuffle.ts`: the order of questions and answers. `know.ts`: what the learner knows per mind map keyword, worked out from quiz results.
 - `cases.tsx`: incident cases. `practice.tsx`: the Practice map. `puns.tsx`: PKI puns. `dates.tsx`: key dates.
 - `toolbox.tsx`: the Toolbox and the Tool map. `toolread.ts`: reads command output one line at a time.
 - `certpage.tsx`: Decode a certificate. `x509.ts`: the certificate reader, written by hand. `certhand.ts`: hands certificate text from one page to another in memory.
-- `buzan.tsx`: the still map that draws the Tool map and the Practice map. `lessonmap.tsx`: the map of one lesson.
-- `search.tsx`: the search box in the side menu.
+- `notes.tsx`: the Notes map and the two lists of the Notes section. `notelist.ts`: which notes stand behind which lesson, and the links to them. `notedata.ts`: the people and the words, gathered from the lessons. `notefolders.ts`: the title of every note in the collection, for the drawing in Notes 1.
+- `buzan.tsx`: the still map that draws the Tool map, the Practice map and the Notes map. `lessonmap.tsx`: the map of one lesson.
+- `search.tsx`: the search box. It stands twice, in the top bar and at the head of the side menu, with the same answers.
+- `words.ts`: which words the pages mark, and how the texts write them.
 - `clock.ts`: when the page looks at the time again (`onLook`), and the present moment for a page that measures from it (`useNow`).
 - `api.ts`: loading and saving for both copies. `webstore.ts`: the web copy's storage in the browser, with the same review schedule as the server.
 - `modal.tsx`: the app's own dialogs and toasts. `actions.tsx`: Quit and Uninstall. `icon.tsx`: the app mark.
@@ -48,9 +52,9 @@ Run them from the repository root. Node.js and Python must be on the PATH.
 | Command | What it does |
 |---|---|
 | `npm ci` in `tooling/`, once | Installs the build tools into `tooling/node_modules/`. |
-| `node tooling/build.cjs` | The build: the generated data files, the type check, the four validators, a check that the text version still builds, and then the bundle. It stops at the first failure, and every check comes before the bundle is written. |
+| `node tooling/build.cjs` | The build: the generated data files, the type check, the five validators, a check that the text version still builds, and then the bundle. It stops at the first failure, and every check comes before the bundle is written. |
 | `node tooling/build.cjs --web` | The same, and then the web copy in `docs/` with the text version. |
-| `python tooling/validate_questions.py` | The question bank alone. `validate_mindmap.py`, `validate_glossary.py` and `validate_data.py` start the same way. |
+| `python tooling/validate_questions.py` | The question bank alone. `validate_mindmap.py`, `validate_glossary.py` and `validate_data.py` start the same way; `node tooling/validate_words.cjs` checks the marked words. |
 | `node tooling/anchors.cjs` | Lists the section ids and fold ids of every lesson, for writing a link to a lesson part. |
 | `node tooling/test_all.cjs` | Runs the unit tests in the table below and prints one line for each. |
 
@@ -106,17 +110,40 @@ In `docs/` only `LESSON-CHANGELOG.md` and `screenshot.png` are written by hand. 
 - An answer is put in place unless the answer to a later request is there already (`asked` and `applied` in `App`). The desktop server answers requests side by side, so answers can arrive in the other order.
 - On the desktop copy the date in the start data is the server's own. On Windows the Python process keeps the time zone it started with, so a change of time zone while the app is open is followed at the next local midnight or after a restart. The web copy takes the date from the browser.
 
+## The Notes section
+
+Lessons 22 to 41 explain crypto-notes (`https://github.com/anthropics/crypto-notes`), a public collection of research notes. On screen they are Notes 1 to 20. They are ordinary lessons in every list, file, question id and address; these things are their own:
+
+- `STAGES`, the study path, the mind map and a mixed quiz of the study lessons do not hold them. `isNote(n)` tells them apart, and `lessonTag(n)` gives the name on screen: "CS 5" or "Notes 3".
+- Each lesson exports `PEOPLE` and `TERMS`. `notedata.ts` gathers them for Who is who and Words to know, the search and the text version. A person or a word that stands in several lessons has the same text in each: the build stops when two lessons differ.
+- `NOTES_BEHIND` in `notelist.ts` names the notes behind each lesson. Every link to a note goes to one commit (`NOTES_COMMIT`), the state the lessons were written from. To move to a newer state of the collection, read what changed first, then change the commit.
+- A lesson keeps apart what is common knowledge, with public sources, and what a note claims, under "What the notes add" with the trust label (`Trust` in `kit/figures.tsx`). The notes are signed by Claude and so are not an outside review of themselves; nor are the lessons. A result that others had first is said to be theirs.
+- The drawings follow the width of their place (`useRoom`), also in the lesson panel of a quiz. The text version takes the words of a drawing from the lesson's source, so steps, captions and choices stand there as plain text in lists at the top of the file. A drawing made of boxes instead of an svg gets `role="img"` and an `aria-label` that says in one sentence what it shows: the text version prints that sentence, and not the letters and digits in the boxes.
+
+## Marked words
+
+Where a text uses a word of the glossary, the page marks it, and a click opens a card under the word with its meaning. The lessons hold no marks. The kit finds the words when it draws a text, so a new lesson has them at once, and the search, the lesson maps and the text version read the lessons as before.
+
+- The meanings come from the glossary (`GLOSSARY` in `lesson20.tsx`). In a Notes lesson the key terms of the Notes lessons (`NOTE_TERMS`) come first. Change a meaning there and nowhere else.
+- `words.ts` holds the rest: how texts write a word beside its own name (`FORMS`, `NOTE_FORMS`), where it is part of another name or an everyday word (`NOT`, `ONLY`), which key terms are marked in every Notes lesson (`NOTE_WIDE`), and which pages have marks (`lessonWords`, `pageWords`).
+- `tooling/validate_words.cjs` stops the build when a line there names no entry or does nothing, or when a form is not found as its own word or is marked inside a longer one. It cannot tell whether a marked word means in its sentence what the card says. So after adding a word or a form, read the places it marks.
+- A word is marked once in each section, once in each fold and, in the Notes lessons, once in each caption of a drawing (`WordArea`), at its first use there.
+- A text that goes on by itself must not leave while the card of one of its words is read. The drawings of the Notes lessons (`useSteps` and `FlowPlayer` in `kit/figures.tsx`) wait while a card is open near them. Those of lessons 1 to 21 run on clocks of their own, so `StableCaption` marks nothing there. Put any other text of that kind into `<WordArea plain>`, as the roadmap in lesson 19 does.
+- No marks in headings, code, links, buttons and the labels of drawings. None in a section or fold that explains words itself ("Key terms", "Vocabulary", "Four words you need").
+- The page's summary, `Text`, `Callout`, `Table`, `Steps`, `Rows` and the lists mark their words by themselves. Put other sentences, such as a line from a data file, into `<Marked>`.
+- The quiz has no marks, because a meaning could give an answer away. The maps have none, because their words are links, and the glossary has none, because it is the list. In the quiz's lesson panel a card has no link: a link would leave the quiz.
+
 ## Adding a page
 
 A page is written by hand in five places:
 
 1. `Shell` in `app-src/shell/main.tsx`: its address and the component that draws it.
 2. `crumbs()` in the same file: its name in the top bar.
-3. `Sidebar` in the same file: its entry in the side menu, and the map row that holds it.
+3. `Sidebar` in the same file: its entry in the side menu, and the map row that holds it. A page that no map holds goes to the foot of the menu (`side-foot`).
 4. `buildIndex()` in `app-src/shell/search.tsx`: its row under "Pages".
 5. `app/static/app.css`: its styles. Rules that only a narrow web page needs go in `tooling/web/web.css`.
 
-If the page should also be in the text version, write it in `tooling/text/pages.cjs` and add it to `build()` in `tooling/build_text.cjs`.
+If the page explains something in sentences, name it in `pageWords()` in `app-src/shell/words.ts`, so that its words are marked. If it should also be in the text version, write it in `tooling/text/pages.cjs` and add it to `build()` in `tooling/build_text.cjs`.
 
 ## Rules of the house
 
@@ -124,6 +151,7 @@ If the page should also be in the text version, write it in `tooling/text/pages.
 - Plain, short text. The detail goes into a fold: a `Fold`, or a `Section` with `collapsible`.
 - One chevron for every fold: the `.chev` class in `app/static/app.css`. Do not draw another.
 - Every overview map looks like the mind map: a centre, numbered branches read clockwise from the top right, one pill per item. `app-src/shell/buzan.tsx` draws such a map.
+- A lesson ends with "Related pages and sources" (the glossary with "All pages"), and no second list of lessons follows it. The side menu, the maps and the buttons under the lesson already lead to the other lessons, so a related page is one that belongs to the subject.
 - Examples use placeholder names (`example.com`, Example Corp, `bank.example`). Nothing about a real employer or customer goes into lesson text.
 - An incident case never gives its cause away before it is solved: its address is a neutral id, the causes are shuffled on every run, and its closing line joins PKI puns only afterwards. The header of `app-src/shell/cases.tsx` states the rule.
 - `LESSONS[n - 1]` is lesson `n` everywhere. Lesson 21 stands after the glossary in that list on purpose; `STAGES` sets its place in the study path.
@@ -133,7 +161,7 @@ If the page should also be in the text version, write it in `tooling/text/pages.
 
 - **Question ids.** Renaming question ids takes three things in one commit: the new `app/content/qid-map-v<N>.json`, its line in `QID_STEPS` in `app/server.py` (`QID_SCHEME` is taken from the last line), and the regenerated `app-src/shell/qidmap.ts`. The server reads the map file when it brings an older history up to date and has no fallback when the file is missing. The web copy applies only the newest map, so a second map after v3 also needs `app-src/shell/webstore.ts` to apply every map in order; the build stops and says so.
 - **The review schedule is written twice**: in `app/server.py` for the desktop app and in `app-src/shell/webstore.ts` for the web copy. Change both.
-- **The number of lessons is written in several tooling files**: `LESSONS` in `tooling/build_search_index.py`, and `tooling/anchors.cjs`, `validate_mindmap.py`, `validate_glossary.py` and `validate_data.py`. The build stops when the lesson files and `LESSONS` disagree.
+- **The number of lessons is written once for the tools**: `LESSONS` in `tooling/build_search_index.py`. `validate_mindmap.py` and `validate_glossary.py` import it, and `anchors.cjs` lists the files. The build stops when the lesson files and `LESSONS` disagree. `STUDY` in `validate_data.py` is another thing: the lessons that an incident case or a key date may link to, which leaves out the glossary and the Notes lessons. `tooling/e2e.mjs` holds the count as well.
 - **The rule that turns a heading into an id is written four times**: `slug()` in `app-src/kit/index.tsx`, and copies in `tooling/anchors.cjs`, `tooling/build_search_index.py` and `tooling/text/interactive.cjs`. Change all four or none.
 - **Very long lines.** Some lines are many hundreds of characters long; the longest are in `app-src/content/toolbox.json` and `tooling/e2e.mjs`. To change one, match its exact text and read the diff afterwards. Do not retype the line.
 - **Narrow screens.** The side menu that slides in, and the other narrow-screen rules of `tooling/web/web.css`, exist in the web copy only; the desktop window does not load that file. Check a phone width on the web copy, not in the desktop window. The page scrolls inside `.main`, so a part that is too wide shows as `.main` scrolling sideways (its `scrollWidth` above its `clientWidth`) while the document keeps its width. Check with every fold open (`#/lesson/<n>?open=all`): the usual cause is a long word or a piece of code that cannot wrap. A lesson also opens in the lesson panel of a quiz ("Open lesson N at this section"), which is narrower than the page: about 260 px of room on a phone 320 px wide. A box with a minimum width must never be wider than its row: write `minWidth: "min(280px, 100%)"`, not `minWidth: 280`.

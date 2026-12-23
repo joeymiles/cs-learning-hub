@@ -458,12 +458,6 @@ export default function PQCertificates() {
           ]} />
         </Fold>
       </Section>
-      <Section heading="More in this series">
-        <LinkCards links={[
-          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
-          { title: "CS 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
-        ]} />
-      </Section>
     </Page>
   );
 }

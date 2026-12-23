@@ -9,7 +9,7 @@
    This page is the list of the cases; it has no map of its own. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Page, Section, Text, Callout, BulletList, NumberedList, LinkCards, Button, Fold } from "../kit";
+import { Page, Section, Text, Callout, BulletList, NumberedList, LinkCards, Button, Fold, Marked } from "../kit";
 import { LESSONS, LEVEL_INFO } from "./registry";
 import type { LevelKey } from "./registry";
 import { go, entryNote, noteOnEntry } from "./nav";
@@ -208,7 +208,7 @@ export function CaseRun({ id, boot, refresh }: { id: string; boot: Boot; refresh
                   <div className="kit-fold-body case-check-body">
                     {k.how && <div className="case-how"><span>How you would check:</span><code>{k.how}</code></div>}
                     <pre className="case-out">{k.finding}</pre>
-                    <p className="case-reading"><b>What it tells you. </b>{k.reading}</p>
+                    <p className="case-reading"><b>What it tells you. </b><Marked>{k.reading}</Marked></p>
                   </div>
                 )}
               </div>

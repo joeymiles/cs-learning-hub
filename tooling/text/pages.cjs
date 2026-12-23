@@ -146,7 +146,7 @@ function questionHtml(q, bank, lessons, k, total, orders) {
     ...ask,
     ...answer,
     `<p class="answer"><b>Why:</b> ${esc(q.explanation)}</p>`,
-    `<p class="answer">Explained in ${link(where, `CS ${q.topic}${lesson ? " · " + lesson.short : ""}`)}.</p>`,
+    `<p class="answer">Explained in ${link(where, lesson ? `${lesson.tag} · ${lesson.short}` : `CS ${q.topic}`)}.</p>`,
     "</article>",
   );
   return out.join("\n");
@@ -172,15 +172,15 @@ function quizPages({ bank, lessons, topNav, orders }) {
     if (!questions.length) continue;
     withQuiz.push(l);
     files[quizFile(l.n)] = quizPage({
-      title: `Quiz on CS ${l.n} · ${l.short}`,
+      title: `Quiz on ${l.tag} · ${l.short}`,
       description: `${questions.length} quiz questions on ${l.title}, with answers and explanations.`,
-      questions, back: link(lessonFile(l.n), `The lesson: CS ${l.n} · ${l.short}`), bank, lessons, topNav, orders, lead: "",
+      questions, back: link(lessonFile(l.n), `The lesson: ${l.tag} · ${l.short}`), bank, lessons, topNav, orders, lead: "",
     });
   }
   // The page with every question is long. A reader that shortens long pages (the page reader of an AI assistant, for
   // one) gets its first questions and a guess at the rest. So the page says that first, and names the short pages.
   const lead = '<p class="note">This page is long. A reader that shortens long pages gets only its first questions: '
-    + `use the quiz page of one lesson instead. ${withQuiz.map(l => link(quizFile(l.n), `CS ${l.n}`)).join(", ")}.</p>`;
+    + `use the quiz page of one lesson instead. ${withQuiz.map(l => link(quizFile(l.n), l.tag)).join(", ")}.</p>`;
   files["quiz.html"] = quizPage({
     title: "All quiz questions",
     description: `All ${bank.questions.length} quiz questions of the CS Learning Hub, with answers and explanations.`,
@@ -295,7 +295,7 @@ function toolboxPages({ box, lessons, topNav }) {
     });
   }
   const intro = `${box.tasks.length} questions a person answers with a command or a public site. `
-    + "Each has the command and simulated runs: healthy, and with the common faults.";
+    + "Each has the command and simulated runs: healthy, and for most questions also with a common fault.";
   const index = [h(1, "Toolbox"), p(intro), p(note, "note")];
   for (const g of box.groups) {
     index.push(h(2, `${g.name}: ${g.ask}`), ul(tasksOf(g).map(t => link(`toolbox-${g.id}.html#${t.id}`, t.question))));
@@ -331,16 +331,29 @@ function datesPage({ dates, topNav }) {
 /** The mind map as text: the stages, their lessons in study order, and each lesson's keywords. */
 function outlinePage({ app, topNav }) {
   const intro = "The mind map of the app as text: eight study stages, the lessons of each in study order, "
-    + "and each lesson's keywords with a one-line meaning.";
+    + "and each lesson's keywords with a one-line meaning. The Notes lessons, a course of their own, follow in the same way.";
   const body = [h(1, "Outline: every lesson and its keywords"), p(intro)];
-  for (const stage of app.stages) {
-    body.push(h(2, `Stage ${stage.n}: ${stage.name}`), p(`${stage.ask} ${stage.blurb}`));
+  for (const [stage, course] of [...app.stages.map(s => [s, "Stage"]), ...app.noteStages.map(s => [s, "Notes, stage"])]) {
+    body.push(h(2, `${course} ${stage.n}: ${stage.name}`), p(`${stage.ask} ${stage.blurb}`));
     for (const n of stage.lessons) {
-      const branch = app.branches[n - 1];
-      body.push(`<h3>${link(lessonFile(n), `CS ${n} · ${branch.name}`)}</h3>`, ul(branch.leaves.map(l => `<b>${esc(l.k)}</b>: ${esc(l.d)}`)));
+      const branch = app.branches[n - 1], tag = app.lessons.find(l => l.n === n).tag;
+      body.push(`<h3>${link(lessonFile(n), `${tag} · ${branch.name}`)}</h3>`, ul(branch.leaves.map(l => `<b>${esc(l.k)}</b>: ${esc(l.d)}`)));
     }
   }
   return pageHtml({ title: "Outline", description: "Every lesson of the CS Learning Hub with its keywords.", nav: topNav, body: body.join("\n") });
+}
+
+/** The people and the words of the Notes lessons, one page each, with links to the lessons that have them. */
+function notePages({ app, topNav }) {
+  const tagOf = n => app.lessons.find(l => l.n === n).tag;
+  const listOf = rows => ul(rows.map(r => `<b>${esc(r.name)}</b>: ${esc(r.text)} In ${r.lessons.map(n => link(lessonFile(n), tagOf(n))).join(", ")}.`));
+  const page = (title, description, intro, rows) => pageHtml({ title, description, nav: topNav, body: [h(1, title), p(intro), listOf(rows)].join("\n") });
+  return {
+    "notes-people.html": page("Who is who in the Notes lessons", "The people from the Notes lessons.",
+      `${app.notePeople.length} people, in order of surname: what each is known for, and the lessons that name them.`, app.notePeople),
+    "notes-words.html": page("Words to know in the Notes lessons", "The key terms of the Notes lessons.",
+      `${app.noteTerms.length} words and what they mean, with the lessons that use them.`, app.noteTerms),
+  };
 }
 
 function punsPage({ cases, topNav }) {
@@ -354,7 +367,8 @@ function punsPage({ cases, topNav }) {
 /* ------------------------------------------------------------------ the index, as a page and as llms.txt */
 
 const ABOUT = "This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and "
-  + "post-quantum cryptography with a quiz bank. The app itself is drawn in the browser and keeps detail in folds. "
+  + "post-quantum cryptography with a quiz bank. A second course, the Notes lessons, tells new cryptography research in "
+  + "plain language. The app itself is drawn in the browser and keeps detail in folds. "
   + "These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.";
 
 /** A whole number with a comma between the thousands: 31000 -> "31,000". */
@@ -367,19 +381,27 @@ function indexPage({ app, bank, cases, box, dates, version, countOf, quizWords }
     + "To run a troubleshooting exercise, open an incident case. ";
   // the names of the files as seen from where the index lies: llms.txt is one folder above the pages
   const names = dir => `Lesson pages are ${dir}lesson-01.html to ${dir}lesson-${two(app.lessons.length)}.html `
-    + `and quiz pages are ${dir}quiz-lesson-01.html and so on.`;
+    + `(${two(app.hubLessons + 1)} to ${two(app.lessons.length)} are the Notes lessons) and quiz pages are ${dir}quiz-lesson-01.html and so on.`;
   const byN = n => app.lessons.find(l => l.n === n);
   const html = [h(1, "CS Learning Hub: text version"), p(ABOUT), p(forAi + names(""), "note"), h(2, "Lessons, in study order")];
   const llms = ["# CS Learning Hub", "", "> " + ABOUT, "", forAi + names("text/"), "", "## Lessons, in study order", ""];
-  for (const stage of app.stages) {
-    const items = stage.lessons.map(n => {
-      const l = byN(n);
-      llms.push(`- [CS ${n} · ${l.title}](text/${lessonFile(n)}): ${l.blurb} ${l.level} level. Quiz: [${countOf(n)} questions](text/${quizFile(n)}).`);
-      const quiz = link(quizFile(n), `Quiz: ${countOf(n)} questions with answers`);
-      return `${link(lessonFile(n), `CS ${n} · ${l.title}`)} (${esc(l.level)} level). ${esc(l.blurb)} ${quiz}.`;
-    });
-    html.push(h(3, `Stage ${stage.n}: ${stage.name}`), p(`${stage.ask} ${stage.blurb}`), ul(items));
-  }
+  const addStages = stages => {
+    for (const stage of stages) {
+      const items = stage.lessons.map(n => {
+        const l = byN(n);
+        llms.push(`- [${l.tag} · ${l.title}](text/${lessonFile(n)}): ${l.blurb} ${l.level} level. Quiz: [${countOf(n)} questions](text/${quizFile(n)}).`);
+        const quiz = link(quizFile(n), `Quiz: ${countOf(n)} questions with answers`);
+        return `${link(lessonFile(n), `${l.tag} · ${l.title}`)} (${esc(l.level)} level). ${esc(l.blurb)} ${quiz}.`;
+      });
+      html.push(h(3, `Stage ${stage.n}: ${stage.name}`), p(`${stage.ask} ${stage.blurb}`), ul(items));
+    }
+  };
+  addStages(app.stages);
+  const about = "Twenty lessons on crypto-notes, a public collection of research notes on cryptography signed by Claude, an AI model made by "
+    + "Anthropic. Each lesson says what a note claims, why it matters, who is behind the ideas and how far to trust the claim.";
+  html.push(h(2, "Notes lessons, in order"), p(about));
+  llms.push("", "## Notes lessons, in order", "", about, "");
+  addStages(app.noteStages);
   const more = [
     [lessonFile(app.glossaryN), `CS ${app.glossaryN} · Acronym glossary`, `${app.glossary.length} acronyms with their meanings.`],
     // the glossary is in no study stage, so its quiz page is listed here: with it the counts add up to all questions
@@ -388,6 +410,8 @@ function indexPage({ app, bank, cases, box, dates, version, countOf, quizWords }
     ["quiz.html", "All quiz questions", `All ${bank.questions.length} questions in one page, with answers and explanations. `
       + `A long page, about ${thousands(quizWords)} words: a reader that shortens long pages should use the quiz page of one lesson instead.`],
     ["outline.html", "Outline", "Every lesson with its keywords: the mind map as text."],
+    ["notes-people.html", "Who is who in the Notes lessons", `${app.notePeople.length} people and what each is known for.`],
+    ["notes-words.html", "Words to know in the Notes lessons", `${app.noteTerms.length} words and what they mean.`],
     ["cases.html", "Incident cases", `${cases.cases.length} troubleshooting cases, each with its checks, cause and fix.`],
     ["toolbox.html", "Toolbox", `${box.tasks.length} questions with the command for each and simulated runs.`],
     ["dates.html", "Key dates", `${dates.items.length} dated rules and milestones, in date order.`],
@@ -407,4 +431,4 @@ function indexPage({ app, bank, cases, box, dates, version, countOf, quizWords }
   return { html: page, llms: llms.join("\n") };
 }
 
-module.exports = { optionOrders, quizPages, glossaryList, casePages, toolboxPages, datesPage, outlinePage, punsPage, indexPage };
+module.exports = { optionOrders, quizPages, glossaryList, casePages, toolboxPages, datesPage, outlinePage, notePages, punsPage, indexPage };

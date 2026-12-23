@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { NavCtx, useGrokTheme, Page, Text, Button } from "../kit";
+import { NavCtx, WordsCtx, useGrokTheme, Page, Text, Button } from "../kit";
 import type { NavApi } from "../kit";
-import { LESSONS, STUDY_ORDER, GLOSSARY_N, lessonByPageId, MINDMAP_PAGE_ID, HUB_PAGE_ID } from "./registry";
+import { LESSONS, HUB_LESSONS, STUDY_ORDER, NOTE_ORDER, GLOSSARY_N, isNote, noteNo, lessonByPageId, MINDMAP_PAGE_ID, HUB_PAGE_ID } from "./registry";
 import { LessonMap, hasLessonMap } from "./lessonmap";
 import { LESSON_MAP, LESSON_TAIL } from "./lessonmapdata";
+import { lessonWords } from "./words";
 import { isWebPage } from "./api";
 
 /** One part of the address, decoded. A broken escape (%E0%A4%A) stays as it was typed, so such an address is treated
@@ -282,8 +283,11 @@ export function LessonView({ n, s = "", f = [], map = false, nonce, scroller = "
     if (sc && el) sc.scrollTo({ top: Math.max(0, sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12), behavior: "smooth" });
   };
   const C = lesson.C;
-  // Previous and next follow the study path (stage by stage, glossary last), not the lesson numbers.
-  const order = [...STUDY_ORDER, GLOSSARY_N];
+  // Previous and next follow the study path (stage by stage, glossary last), not the lesson numbers. The Notes lessons
+  // are a path of their own: it starts at the Notes map and ends at a quiz on the Notes lessons.
+  const note = isNote(n);
+  const order = note ? NOTE_ORDER : [...STUDY_ORDER, GLOSSARY_N];
+  const no = (l: number) => (note ? noteNo(l) : l);
   const at = order.indexOf(n);
   const prev = at > 0 ? LESSONS[order[at - 1] - 1] : undefined, next = at >= 0 && at < order.length - 1 ? LESSONS[order[at + 1] - 1] : undefined;
   return (
@@ -292,20 +296,20 @@ export function LessonView({ n, s = "", f = [], map = false, nonce, scroller = "
         {/* web copy only: the same lesson as a plain page (tooling/build_text.cjs), which the desktop app does not
             carry. It stands beside the count as a link. Where the bar has no room for both beside the buttons, the
             link goes under the count (tooling/web/web.css), so it costs the bar no row. */}
-        <span style={{ ...t.font.label, color: t.text.secondary }}><span className="lesson-count">Lesson {n} of {LESSONS.length}</span>{!inDrawer && isWebPage() && <> · <a id="lesson-text-link" className="linkish" href={`text/lesson-${String(n).padStart(2, "0")}.html`}>Text version</a></>}</span>
+        <span style={{ ...t.font.label, color: t.text.secondary }}><span className="lesson-count">{note ? `Notes ${noteNo(n)} of ${NOTE_ORDER.length}` : `Lesson ${n} of ${HUB_LESSONS}`}</span>{!inDrawer && isWebPage() && <> · <a id="lesson-text-link" className="linkish" href={`text/lesson-${String(n).padStart(2, "0")}.html`}>Text version</a></>}</span>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Button label="Expand all" onClick={() => setEa({ visit, c: pressed })} />
           <Button label="Collapse all" onClick={() => setCa({ visit, c: pressed })} />
           {canMap && <button type="button" id="lesson-map-toggle" className="kit-btn kit-btn-quiet" aria-expanded={mapOpen} aria-controls="lesson-map" onClick={toggleMap}>{mapOpen ? "Hide lesson map" : "Lesson map"}</button>}
-          {!inDrawer && <Button label={`Quiz on lesson ${n}`} variant="primary" onClick={() => go(`#/quiz?topic=${n}`)} />}
+          {!inDrawer && <Button label={note ? `Quiz on Notes ${noteNo(n)}` : `Quiz on lesson ${n}`} variant="primary" onClick={() => go(`#/quiz?topic=${n}`)} />}
         </div>
       </div>
       {canMap && mapOpen && <div className="lmap-wrap" id="lesson-map"><LessonMap n={n} go={go} /></div>}
       {drawerSections.length > 1 && <nav className="drawer-sections" aria-label="Sections of this lesson"><span>Sections:</span>{drawerSections.map(x => <button key={x.s} type="button" className="linkish" onClick={() => jumpInDrawer(x.s)}>{x.h}</button>)}</nav>}
-      <C key={visit} />
+      <WordsCtx.Provider value={lessonWords(n, !inDrawer)}><C key={visit} /></WordsCtx.Provider>
       {!inDrawer && <div className="lesson-nav">
-        {prev ? <Button label={`← ${prev.n}. ${prev.short}`} onClick={() => go(`#/lesson/${prev.n}`)} /> : <span />}
-        {next ? <Button label={`${next.n}. ${next.short} →`} variant="primary" onClick={() => go(`#/lesson/${next.n}`)} /> : <Button label="Take a mixed quiz →" variant="primary" onClick={() => go("#/quiz")} />}
+        {prev ? <Button label={`← ${no(prev.n)}. ${prev.short}`} onClick={() => go(`#/lesson/${prev.n}`)} /> : note ? <Button label="← Notes map" onClick={() => go("#/notes")} /> : <span />}
+        {next ? <Button label={`${no(next.n)}. ${next.short} →`} variant="primary" onClick={() => go(`#/lesson/${next.n}`)} /> : <Button label="Take a mixed quiz →" variant="primary" onClick={() => go(note ? "#/quiz?from=notes" : "#/quiz")} />}
       </div>}
     </NavCtx.Provider>
   );

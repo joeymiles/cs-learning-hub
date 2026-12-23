@@ -7,7 +7,7 @@
    written, so a failed check leaves the old app/static/app.js in place:
      1. tooling/build_search_index.py writes the generated data files in app-src/shell/
      2. TypeScript checks app-src/ (no output; esbuild makes the bundle)
-     3. the end-to-end script must at least parse, and the four validators must pass
+     3. the end-to-end script must at least parse, and the five validators must pass
      4. the text version of the web copy must still build (tooling/build_text.cjs --check)
      5. with --web only: README.md and the top of docs/LESSON-CHANGELOG.md must name the version in app/VERSION,
         and tooling/web/index.html must be a page the build can fill in
@@ -61,6 +61,7 @@ node("2. type check", path.join(MODULES, "typescript", "bin", "tsc"), "-p", "app
 
 node("3a. the end-to-end script parses", "--check", "tooling/e2e.mjs");
 for (const name of ["validate_questions", "validate_mindmap", "validate_glossary", "validate_data"]) run(`3b. ${name}`, python, [`tooling/${name}.py`]);
+node("3b. validate_words", "tooling/validate_words.cjs");
 node("4. the text version still builds", "tooling/build_text.cjs", "--check");
 
 if (WEB) {

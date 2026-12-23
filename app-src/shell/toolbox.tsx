@@ -5,7 +5,7 @@
    The app runs no command and looks nothing up: every output is data in app-src/content/toolbox.json, which
    tooling/validate_data.py checks. What the learner types or pastes stays in this page's memory and is never stored. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Page, Section, Text, Callout, CodeBlock, LinkCards, Button, Segmented, Toggle, Fold, useGrokTheme } from "../kit";
+import { Page, Section, Text, Callout, CodeBlock, LinkCards, Button, Segmented, Toggle, Fold, Marked, useGrokTheme } from "../kit";
 import { go, entryNote, noteOnEntry } from "./nav";
 import { LESSONS, LEVEL_INFO, LEVEL_KEYS } from "./registry";
 import type { LevelKey } from "./registry";
@@ -90,7 +90,7 @@ function Lines({ rep, look, marks, all, id, nowrap }: { rep: Report; look: strin
             {l.mean
               ? <button type="button" className="tb-text" aria-expanded={shown} aria-label={l.tone === "bad" ? `Problem: ${l.text}` : l.tone === "ok" ? `Good: ${l.text}` : undefined} onClick={() => setOpen(at === i ? null : { of: rep, i })}>{l.text}</button>
               : <span className="tb-text">{l.text || String.fromCharCode(160)}</span>}
-            {shown && <div className="tb-mean">{l.tone === "bad" ? <b>Problem. </b> : l.tone === "ok" ? <b>Good. </b> : null}{l.mean}</div>}
+            {shown && <div className="tb-mean">{l.tone === "bad" ? <b>Problem. </b> : l.tone === "ok" ? <b>Good. </b> : null}<Marked>{l.mean}</Marked></div>}
           </li>
         );
       })}
@@ -134,7 +134,7 @@ export function ToolboxHome() {
   return (
     <Page title="Tool map" width="wide" summary={`The Toolbox at a glance: ${TOOL_TASKS.length} questions about certificates, and the public sites that answer them from outside.`}>
       <Section>
-        <Text>Pick the question you have. You get the command for your system, and a simulated run of it: healthy, and with the common faults.</Text>
+        <Text>Pick the question you have. You get the command for your system, and a simulated run of it: healthy, and for most questions also with a common fault.</Text>
         <div className="lv-legend"><span>Colour: the level of the lesson behind it</span>{LEVEL_KEYS.filter(k => used.has(k)).map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>
         <BuzanMap id="tool-map" label={`Map of the Toolbox: ${TOOL_TASKS.length} questions in ${TOOL_GROUPS.length} groups, and two pages for your own material`} centre="Toolbox" sub={`${TOOL_TASKS.length} questions`} branches={branches} rightN={3} />
         <Fold title="How this page works" hint="and what is simulated">
@@ -245,7 +245,7 @@ export function ToolTaskPage({ id }: { id: string }) {
             <div key={c.os + i} className="tb-cmd" data-os={c.os}>
               <div style={{ ...t.font.label, color: t.text.secondary, marginBottom: 6 }}>{c.label}</div>
               <CodeBlock>{fill(c.cmd, okHost, okFile, task.file, task.host)}</CodeBlock>
-              {c.note && <p className="tb-note">{c.note}</p>}
+              {c.note && <p className="tb-note"><Marked>{c.note}</Marked></p>}
             </div>
           ))}
         </div>

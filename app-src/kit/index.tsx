@@ -3,7 +3,9 @@
    offline. React is bundled locally; nothing here touches the network. */
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback, useReducer, Fragment } from "react";
 import type { ReactNode, CSSProperties, KeyboardEvent, ChangeEvent, MouseEvent, PointerEvent, FocusEvent } from "react";
+import { Marked, WordArea, Words, WordsCtx } from "./words";
 export { useEffect, useMemo, useRef, useState, useCallback, useReducer, Fragment };
+export { Marked, WordArea, WordsCtx };
 export type { ReactNode, CSSProperties, KeyboardEvent, ChangeEvent, MouseEvent, PointerEvent, FocusEvent };
 
 /* ---------------- theme ---------------- */
@@ -73,20 +75,20 @@ export function openHref(href: string, nav: NavApi) {
   else window.open(href, "_blank", "noopener");
 }
 
-/* ---------------- inline text: `code` and bare URLs ---------------- */
+/* ---------------- inline text: `code`, bare URLs, and the words of the glossary (words.tsx) ---------------- */
 function inline(node: ReactNode, t: GrokTheme): ReactNode {
   if (typeof node !== "string") {
     if (Array.isArray(node)) return node.map((n, i) => <Fragment key={i}>{inline(n, t)}</Fragment>);
     return node;
   }
   const parts = node.split(/(`[^`]+`|https?:\/\/[^\s)]+)/g);
-  if (parts.length === 1) return node;
+  if (parts.length === 1) return <Words text={node} />;
   return parts.map((p, i) => {
     // A piece of code longer than its line breaks at the end of the line. Left whole it sticks out past the edge of
     // a phone, and the page can then be pushed sideways.
     if (p.startsWith("`") && p.endsWith("`") && p.length > 1) return <code key={i} style={{ fontFamily: t.font.mono, fontSize: "0.92em", background: t.fill.secondary, borderRadius: 4, padding: "1px 5px", overflowWrap: "break-word" }}>{p.slice(1, -1)}</code>;
     if (/^https?:\/\//.test(p)) return <a key={i} href={p} target="_blank" rel="noopener noreferrer" style={{ color: t.text.accent }}>{p}</a>;
-    return <Fragment key={i}>{p}</Fragment>;
+    return p ? <Words key={i} text={p} /> : null;
   });
 }
 export function Inline({ children }: { children?: ReactNode }) { const t = useGrokTheme(); return <>{inline(children, t)}</>; }
@@ -96,9 +98,10 @@ type Tone = "success" | "warning" | "danger";
 const PageCtx = createContext<{ width: string }>({ width: "column" });
 export function Page({ title, summary, sources, width = "column", children }: { title: string; summary?: string; sources?: string[]; width?: "column" | "wide" | "full"; lang?: string; palette?: string[]; children?: ReactNode }) {
   const t = useGrokTheme();
+  const words = useContext(WordsCtx);
   const max = width === "column" ? 760 : width === "wide" ? 1280 : 1600;
   return (
-    <PageCtx.Provider value={{ width }}>
+    <PageCtx.Provider value={{ width }}><WordArea>
       <article className="kit-page" style={{ maxWidth: max, margin: "0 auto", padding: "28px 28px 64px", fontFamily: t.font.family, color: t.text.primary }}>
         <h1 style={{ ...t.font.heading1, fontWeight: 650, margin: "0 0 8px" }}>{title}</h1>
         {summary && <p style={{ ...t.font.body1, color: t.text.secondary, margin: "0 0 20px" }}>{inline(summary, t)}</p>}
@@ -108,10 +111,13 @@ export function Page({ title, summary, sources, width = "column", children }: { 
             <ul style={{ margin: 0, paddingLeft: 20, ...t.font.label, color: t.text.secondary }}>{sources.map(s => <li key={s}><a href={s} target="_blank" rel="noopener noreferrer" style={{ color: t.text.accent, wordBreak: "break-all" }}>{s}</a></li>)}</ul>
           </Section>
         )}
+        {words && <div className="word-said sr-only" role="status" />}
       </article>
-    </PageCtx.Provider>
+    </WordArea></PageCtx.Provider>
   );
 }
+/** Sections and folds that say what their words mean themselves, a word and its meaning in each row: nothing is marked. */
+const TELLS = /^(Key terms|Vocabulary)$|\bwords you need$/;
 const SectionDepth = createContext(0);
 const SectionIdCtx = createContext<string>("");
 export function Section({ heading, id, caption, actions, collapsible, defaultOpen, children }: { heading?: string; id?: string; caption?: string; actions?: ReactNode; collapsible?: boolean; defaultOpen?: boolean; children?: ReactNode }) {
@@ -142,7 +148,7 @@ export function Section({ heading, id, caption, actions, collapsible, defaultOpe
             {actions && <div style={{ marginLeft: "auto" }}>{actions}</div>}
           </div>
         )}
-        {open && <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>{children}</div>}
+        <WordArea plain={!!heading && TELLS.test(heading)}>{open && <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>{children}</div>}</WordArea>
         {open && caption && <div style={{ ...t.font.caption, color: t.text.tertiary, marginTop: 8 }}>{caption}</div>}
       </section>
     </SectionIdCtx.Provider></SectionDepth.Provider>
@@ -175,7 +181,7 @@ export function Fold({ title, hint, level = 1, children }: { title: string; hint
           <span>{title}</span>
           {hint && <span style={{ fontWeight: 400, color: t.text.tertiary, fontSize: 13 }}>{hint}</span>}
         </div>
-        {open && <div className="kit-fold-body" style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }}>{children}</div>}
+        <WordArea plain={TELLS.test(title)}>{open && <div className="kit-fold-body" style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }}>{children}</div>}</WordArea>
       </div>
     </FoldPath.Provider>
   );
@@ -419,10 +425,11 @@ function hostOf(u: string) { try { return new URL(u).hostname.replace(/^www\./, 
 // and past the edge of a phone.
 export function StableCaption({ items, index, style }: { items: ReactNode[]; index: number; style?: CSSProperties }) {
   const t = useGrokTheme();
+  const marks = useContext(WordsCtx)?.captions;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", overflowWrap: "break-word", marginTop: 10, padding: 14, borderRadius: 12, background: t.fill.accentSubtle, color: t.text.primary, fontFamily: t.font.family, fontSize: 15, lineHeight: "22px", ...style }}>
       {items.map((it, k) => (
-        <div key={k} aria-hidden={k !== index} style={{ gridArea: "1 / 1", visibility: k === index ? "visible" : "hidden" }}>{it}</div>
+        <div key={k} aria-hidden={k !== index} style={{ gridArea: "1 / 1", visibility: k === index ? "visible" : "hidden" }}>{marks && k === index ? <WordArea><Marked>{it}</Marked></WordArea> : it}</div>
       ))}
     </div>
   );

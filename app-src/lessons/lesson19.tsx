@@ -1,5 +1,5 @@
 // Lesson 19. Ported from the Grok Page source (pki17) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, useGrokTheme, useNav, useState, useEffect, Fold } from "../kit";
+import { Page, Section, Text, Callout, Table, Button, Input, BulletList, LinkCards, WordArea, useGrokTheme, useNav, useState, useEffect, Fold } from "../kit";
 import type { ReactNode, KeyboardEvent } from "../kit";
 
 
@@ -205,7 +205,8 @@ function PlaybookTimeline() {
         <Button label={play ? "Pause" : "Play"} variant="primary" onClick={() => setPlay(!play)} />
         <Button label="Next phase" onClick={() => { setPlay(false); setSel((sel + 1) % PHASES.length); }} />
       </div>
-      <div style={{ display: "grid" }}>{PHASES.map((p, k) => <div key={k} aria-hidden={k !== sel} style={{ gridArea: "1 / 1", visibility: k === sel ? "visible" : "hidden" }}><Callout tone="info" lead={p.n}>{`${p.d} Exit signal: ${p.m}.`}</Callout></div>)}</div>
+      {/* Only one of these shows, and it changes by itself: no marked words. */}
+      <WordArea plain><div style={{ display: "grid" }}>{PHASES.map((p, k) => <div key={k} aria-hidden={k !== sel} style={{ gridArea: "1 / 1", visibility: k === sel ? "visible" : "hidden" }}><Callout tone="info" lead={p.n}>{`${p.d} Exit signal: ${p.m}.`}</Callout></div>)}</div></WordArea>
       <Text>Years are illustrative relative years (Y0 = start), not a mandate. Phases overlap on purpose.</Text>
     </div>
   );

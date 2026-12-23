@@ -49,14 +49,14 @@ await startServer();
 await page.goto(BASE, { waitUntil: "networkidle0" });
 await sleep(1500);
 ok("home loads", await hasText("CS Learning Hub"));
-// ---- standards: Quit and About are always visible in the top bar, on every screen, with no scrolling
+// ---- standards: the search, Quit and About are always visible in the top bar, on every screen, with no scrolling
 const topbar = () => page.evaluate(() => {
   const vis = id => { const b = document.getElementById(id); if (!b) return false; const r = b.getBoundingClientRect(); return r.width > 20 && r.height > 15 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; };
-  return { quit: vis("btn-quit"), about:!!document.querySelector(".topbar a[href='#/about']") };
+  return { search: vis("top-search"), quit: vis("btn-quit"), about:!!document.querySelector(".topbar a[href='#/about']") };
 });
 for (const r of ["#/home", "#/map", "#/toolbox", "#/practice", "#/lesson/3", "#/dates", "#/cert", "#/cases", "#/quiz", "#/missed", "#/history", "#/about"]) {
   await nav(r, 700); const t = await topbar();
-  ok(`top bar shows Quit and About on ${r}`, t.quit && t.about, JSON.stringify(t));
+  ok(`top bar shows the search, Quit and About on ${r}`, t.search && t.quit && t.about, JSON.stringify(t));
 }
 await nav("#/home", 600);
 await page.evaluate(() => window.scrollTo(0, 0));
@@ -66,7 +66,7 @@ await sleep(2500); await shot("01-home");
 
 // ---------------- lessons: every lesson renders, Expand all opens every fold, animations run without errors
 const QUICK = !!process.env.E2E_QUICK;
-for (let n = 1; n <= (QUICK ? 0 : 21); n++) {
+for (let n = 1; n <= (QUICK ? 0 : 41); n++) {
   const before = errors.length;
   await nav(`#/lesson/${n}`, 1500);
   const hasExpand = await page.evaluate(() => [...document.querySelectorAll("button")].some(b => b.textContent.trim().startsWith("Expand all")));
@@ -74,7 +74,7 @@ for (let n = 1; n <= (QUICK ? 0 : 21); n++) {
   await sleep(1800);
   const st = await page.evaluate(() => ({ folds: document.querySelectorAll(".main .kit-fold").length, closed: document.querySelectorAll('.main .kit-fold > [aria-expanded="false"]').length, svgs: document.querySelectorAll(".main svg").length, title: document.querySelector(".main h1")?.textContent || "" }));
   ok(`lesson ${n} renders` + (hasExpand ? ", Expand all opens all folds" : " (no folds on this lesson)"), st.closed === 0 && st.title && errors.length === before, `${st.folds} folds, ${st.svgs} svg, "${st.title.slice(0, 50)}"`);
-  if ([1, 2, 3, 5, 9, 10, 13, 14, 17, 18, 19, 20, 21].includes(n)) { await page.evaluate(() => document.querySelector(".main").scrollTo(0, 0)); await sleep(200); await shot(`02-lesson-${String(n).padStart(2, "0")}`); }
+  if ([1, 2, 3, 5, 9, 10, 13, 14, 17, 18, 19, 20, 21, 22, 24, 33, 40].includes(n)) { await page.evaluate(() => document.querySelector(".main").scrollTo(0, 0)); await sleep(200); await shot(`02-lesson-${String(n).padStart(2, "0")}`); }
 }
 // play every animation control on one lesson: click all "Play"/"Replay"/"Next step" style buttons in lesson 4 and 14
 for (const n of (QUICK ? [] : [5, 12, 16, 13, 7, 18, 21, 9, 10, 14])) {
@@ -221,16 +221,16 @@ const casesOfArea = a => caseBank.map((c, i) => ({ c, i })).filter(x => x.c.area
 const sideState = () => page.evaluate(() => ({
   lessonsToggle: document.querySelector("#side-lessons-toggle")?.getAttribute("aria-expanded"),
   groups: [...document.querySelectorAll("[data-stage-toggle]")].map(b => ({ key: b.getAttribute("data-stage-toggle"), open: b.getAttribute("aria-expanded"), text: b.textContent })),
-  visibleLessons: document.querySelectorAll(".side-item.lesson").length }));
+  visibleLessons: document.querySelectorAll("#side-lessons .side-item.lesson").length }));
 await nav("#/home", 800);
 const s0 = await sideState();
 ok("sidebar: Lessons section shows eight stage groups, all collapsed at start", s0.lessonsToggle === "true" && s0.groups.length === 8 && s0.groups.every(g => g.open === "false") && s0.visibleLessons === 0 && JSON.stringify(s0.groups.map(g => g.key)) === JSON.stringify(STAGE_KEYS), JSON.stringify(s0));
 await shot("14-side-menu-stages-collapsed");
 for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(150); }
 const EXPECT_NAV = ["Keys, CAs and trust", "Crypto basics", "X.509 anatomy", "TLS / mTLS", "RSA vs ECC", "Validation & CAA", "Public CAs", "X9 Financial PKI", "Lifecycle", "Revocation", "Automation & ACME", "HSMs", "Java crypto", "SSH keys & certs", "SSH lifecycle", "Microsoft ADCS", "EJBCA", "PQC basics", "Crypto agility", "PQ certificates"];
-const navOrder = await page.evaluate(() => [...document.querySelectorAll(".side-item.lesson")].map(a => (a.querySelector(".side-lname")?.textContent || "").trim()));
+const navOrder = await page.evaluate(() => [...document.querySelectorAll("#side-lessons .side-item.lesson")].map(a => (a.querySelector(".side-lname")?.textContent || "").trim()));
 ok("sidebar stage groups list the 20 study lessons in study order", JSON.stringify(navOrder) === JSON.stringify(EXPECT_NAV), navOrder.map((x, i) => `${i + 1}. ${x}`).join(" | "));
-const perGroup = await page.evaluate(() => [...document.querySelectorAll(".side-level")].map(g => [...g.querySelectorAll(".side-item.lesson .side-num")].map(x => +x.textContent)));
+const perGroup = await page.evaluate(() => [...document.querySelectorAll("#side-lessons .side-level")].map(g => [...g.querySelectorAll(".side-item.lesson .side-num")].map(x => +x.textContent)));
 ok("each stage group holds exactly its lessons, in study order", JSON.stringify(perGroup) === JSON.stringify([[3, 1], [4, 5, 2], [6, 7, 15], [11, 12, 13], [9, 10], [16, 17], [8, 14], [18, 19, 21]]), JSON.stringify(perGroup));
 await shot("15-side-menu-stages-open");
 await page.click("#side-lessons-toggle"); await sleep(150);
@@ -242,12 +242,32 @@ ok("re-opening Lessons in the same session keeps the groups you opened", s2.grou
 await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
 const s3 = await sideState();
 ok("after reopening the app every stage group is collapsed again (state not remembered)", s3.groups.length === 8 && s3.groups.every(g => g.open === "false") && s3.visibleLessons === 0, JSON.stringify(s3));
-ok("the Toolbox and Practice groups start collapsed as well, under maps that start open", await page.evaluate(() => ["#side-lessons-toggle", "#side-toolbox-toggle", "#side-practice-toggle"].every(s => document.querySelector(s).getAttribute("aria-expanded") === "true") && [...document.querySelectorAll("[data-tool-toggle], [data-practice-toggle]")].every(b => b.getAttribute("aria-expanded") === "false") && document.querySelectorAll("[data-practice-toggle]").length >= 3));
+ok("the Toolbox, Practice and Notes groups start collapsed as well, under maps that start open", await page.evaluate(() => ["#side-lessons-toggle", "#side-toolbox-toggle", "#side-practice-toggle", "#side-notes-toggle"].every(s => document.querySelector(s).getAttribute("aria-expanded") === "true") && [...document.querySelectorAll("[data-tool-toggle], [data-practice-toggle], [data-note-toggle]")].every(b => b.getAttribute("aria-expanded") === "false") && document.querySelectorAll("[data-practice-toggle]").length >= 3));
 for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(100); }
 const pin = await page.evaluate(() => { const a = document.querySelector("#nav-glossary"); const head = document.querySelector("#side-lessons-toggle"); const stages = [...document.querySelectorAll("[data-stage-toggle]")]; const tools = document.querySelector("#side-toolbox-toggle"); const after = (x, y) => !!(x && y && (y.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING)); return { exists: !!a, href: a?.getAttribute("href"), underLessons: after(a, head) && after(a, stages[stages.length - 1]) && after(tools, a) }; });
 ok("Glossary sits under Lessons, after the stage groups and not inside one", pin.exists && pin.href === "#/lesson/20" && pin.underLessons && !(await page.evaluate(() => !!document.querySelector(".side-level #nav-glossary, .side-level a[href=\"#/lesson/20\"]"))), JSON.stringify(pin));
-const menu = await page.evaluate(() => { const txt = sel => [...document.querySelectorAll(sel)].map(a => a.textContent.trim()); const pos = (x, y) => !!(x && y && (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING)); const q = h => document.querySelector(`.side-nav a[href="${h}"]`); const t = g => document.querySelector(`#side-${g}-toggle`); const row = (g, h) => !!t(g) && !!q(h) && t(g).parentElement === q(h).parentElement && t(g).parentElement.classList.contains("side-map"); const pt = [...document.querySelectorAll("#side-practice [data-practice-toggle]")]; return { heads: [...document.querySelectorAll(".side-nav .side-map-toggle")].map(b => b.getAttribute("aria-label")), names: txt(".side-nav .side-map > a"), rows: row("lessons", "#/map") && row("toolbox", "#/toolbox") && row("practice", "#/practice"), holds: ["lessons", "toolbox", "practice"].every(g => pos(t(g), document.querySelector(`#side-${g}`))) && pos(q("#/map"), document.querySelector("[data-stage-toggle]")) && pos(document.querySelector("#nav-glossary"), t("toolbox")), groups: document.querySelectorAll("[data-tool-toggle]").length, ownAfterGroups: pos([...document.querySelectorAll("[data-tool-toggle]")].pop(), q("#/cert")) && pos(q("#/cert"), q("#/toolbox/read")) && pos(q("#/toolbox/read"), t("practice")), practice: pt.map(b => b.getAttribute("data-practice-toggle")), practiceNumbers: pt.map(b => b.querySelector(".side-stage-n").textContent + " " + b.querySelector(".side-stage-name").textContent), casesPageAfterGroups: pos(pt[pt.length - 1], q("#/cases")) && document.querySelector("#side-practice").contains(q("#/cases")), datesAfter: pos(document.querySelector("#side-practice"), q("#/dates")), foot: txt(".side > .side-foot a"), noHistoryEntry: !q("#/history") }; });
-ok("side menu: Mind map, Tool map and Practice map head the menu, each a chevron and the link to its map, and they hold Lessons, Toolbox and Practice; in Toolbox the question groups come first, then Decode a certificate and Read your own output; Practice holds Quiz, Missed questions and one group per area of incident cases, then the Incident cases page; Key dates follows; History is not an entry; PKI puns and About and settings stay at the foot", JSON.stringify(menu.heads) === JSON.stringify(["Lessons", "Toolbox", "Practice"]) && JSON.stringify(menu.names) === JSON.stringify(["Mind map", "Tool map", "Practice map"]) && menu.rows && menu.holds && menu.groups >= 6 && menu.ownAfterGroups && JSON.stringify(menu.practice) === JSON.stringify(["quiz", "missed", ...caseAreaIds]) && menu.casesPageAfterGroups && menu.datesAfter && menu.noHistoryEntry && JSON.stringify(menu.foot) === JSON.stringify(["PKI puns", "About and settings"]), JSON.stringify(menu));
+const menu = await page.evaluate(() => { const txt = sel => [...document.querySelectorAll(sel)].map(a => a.textContent.trim()); const pos = (x, y) => !!(x && y && (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING)); const q = h => document.querySelector(`.side-nav a[href="${h}"]`); const t = g => document.querySelector(`#side-${g}-toggle`); const row = (g, h) => !!t(g) && !!q(h) && t(g).parentElement === q(h).parentElement && t(g).parentElement.classList.contains("side-map"); const pt = [...document.querySelectorAll("#side-practice [data-practice-toggle]")]; return { heads: [...document.querySelectorAll(".side-nav .side-map-toggle")].map(b => b.getAttribute("aria-label")), names: txt(".side-nav .side-map > a"), rows: row("lessons", "#/map") && row("toolbox", "#/toolbox") && row("practice", "#/practice") && row("notes", "#/notes"), holds: ["lessons", "toolbox", "practice", "notes"].every(g => pos(t(g), document.querySelector(`#side-${g}`))) && pos(q("#/map"), document.querySelector("[data-stage-toggle]")) && pos(document.querySelector("#nav-glossary"), t("toolbox")), groups: document.querySelectorAll("[data-tool-toggle]").length, ownAfterGroups: pos([...document.querySelectorAll("[data-tool-toggle]")].pop(), q("#/cert")) && pos(q("#/cert"), q("#/toolbox/read")) && pos(q("#/toolbox/read"), t("practice")), practice: pt.map(b => b.getAttribute("data-practice-toggle")), practiceNumbers: pt.map(b => b.querySelector(".side-stage-n").textContent + " " + b.querySelector(".side-stage-name").textContent), casesPageAfterGroups: pos(pt[pt.length - 1], q("#/cases")) && document.querySelector("#side-practice").contains(q("#/cases")), notesAfter: pos(document.querySelector("#side-practice"), t("notes")) && ["#/notes/people", "#/notes/words"].every(h => document.querySelector("#side-notes").contains(q(h)) && pos([...document.querySelectorAll("[data-note-toggle]")].pop(), q(h))), notesLast: document.querySelector(".side-nav").lastElementChild === document.querySelector("#side-notes"), notesOwn: txt("#side-notes > a"), foot: txt(".side > .side-foot a"), noHistoryEntry: !q("#/history") }; });
+ok("side menu: Mind map, Tool map, Practice map and Notes map head the menu, each a chevron and the link to its map, and they hold Lessons, Toolbox, Practice and Notes; in Toolbox the question groups come first, then Decode a certificate and Read your own output; Practice holds Quiz, Missed questions and one group per area of incident cases, then the Incident cases page; Notes holds its eight stages, then the people and the words, and ends the list; History is not an entry; Key dates, PKI puns and About and settings stay at the foot", JSON.stringify(menu.heads) === JSON.stringify(["Lessons", "Toolbox", "Practice", "Notes"]) && JSON.stringify(menu.names) === JSON.stringify(["Mind map", "Tool map", "Practice map", "Notes map"]) && menu.rows && menu.holds && menu.groups >= 6 && menu.ownAfterGroups && JSON.stringify(menu.practice) === JSON.stringify(["quiz", "missed", ...caseAreaIds]) && menu.casesPageAfterGroups && menu.notesAfter && JSON.stringify(menu.notesOwn) === JSON.stringify(["Who is who", "Words to know"]) && menu.notesLast && menu.noHistoryEntry && JSON.stringify(menu.foot) === JSON.stringify(["Key dates", "PKI puns", "About and settings"]), JSON.stringify(menu));
+await page.evaluate(() => document.querySelectorAll("[data-note-toggle]").forEach(b => b.click())); await sleep(300);
+const noteMenu = await page.evaluate(() => [...document.querySelectorAll("#side-notes .side-level")].map(g => [...g.querySelectorAll(".side-item.lesson")].map(a => ({ no: +a.querySelector(".side-num").textContent, href: a.getAttribute("href"), dot: !!a.querySelector(".lv-dot") }))));
+ok("the Notes stages in the side menu hold Notes 1 to 20 in order, each with its own number, its address and its level", noteMenu.length === 8 && JSON.stringify(noteMenu.flat().map(x => [x.no, x.href])) === JSON.stringify(Array.from({ length: 20 }, (_, i) => [i + 1, `#/lesson/${i + 22}`])) && noteMenu.flat().every(x => x.dot), JSON.stringify(noteMenu.map(g => g.map(x => x.no))));
+await page.evaluate(() => document.querySelectorAll("[data-note-toggle]").forEach(b => b.click())); await sleep(200);
+await nav("#/notes", 900);
+const noteMap = await page.evaluate(() => [...document.querySelectorAll("#notes-map [data-branch]")].map(g => g.querySelectorAll("[data-node]").length));
+ok("the Notes map shows the 20 Notes lessons on eight branches", noteMap.length === 8 && noteMap.reduce((a, b) => a + b, 0) === 20, JSON.stringify(noteMap));
+await shot("35-notes-map");
+const noteSource = () => page.evaluate(() => [...document.querySelectorAll('.main a[href="https://github.com/anthropics/crypto-notes"]')].filter(a => a.getClientRects().length).map(a => a.target));
+const mapSource = await noteSource();
+await nav("#/lesson/22", 1200);
+const firstSource = await noteSource();
+ok("the Notes map and the start of Notes 1 show a link to the collection the lessons are written from", JSON.stringify([mapSource, firstSource]) === JSON.stringify([["_blank"], ["_blank"]]), JSON.stringify([mapSource, firstSource]));
+await nav("#/lesson/24", 1200);
+const noteFrame = await page.evaluate(() => ({ count: document.querySelector(".lesson-count")?.textContent, buttons: [...document.querySelectorAll(".lesson-bar button, .lesson-nav button")].map(b => b.textContent.trim()) }));
+ok("a Notes lesson counts within its own section, and previous and next stay in it", noteFrame.count === "Notes 3 of 20" && noteFrame.buttons.includes("Quiz on Notes 3") && noteFrame.buttons.some(b => b.startsWith("← 2. ")) && noteFrame.buttons.some(b => b.startsWith("4. ")), JSON.stringify(noteFrame));
+await nav("#/quiz", 700);
+const quizMixes = await page.evaluate(() => [...document.querySelectorAll(".main .kit-seg-btn")].map(b => b.textContent.trim()));
+ok("a mixed quiz draws on the study lessons or on the Notes lessons, not on both at once", ["Study lessons", "Notes lessons"].every(x => quizMixes.includes(x)), JSON.stringify(quizMixes));
+await nav("#/home", 600);
 await page.evaluate(() => document.querySelectorAll("[data-practice-toggle]").forEach(b => b.click())); await sleep(300);
 const menuCases = await page.evaluate(ids => ids.map(a => [...document.querySelectorAll(`.side-pgroup[data-practice-group="${a}"] .side-item`)].map(x => ({ href: x.getAttribute("href"), dot: !!x.querySelector(".lv-dot") }))), caseAreaIds);
 ok("each case group in the side menu opens to the cases of its area, easiest level first, each with its level", JSON.stringify(menuCases.map(g => g.map(x => x.href))) === JSON.stringify(caseAreaIds.map(a => casesOfArea(a).map(c => "#/cases/" + c.id))) && menuCases.flat().every(x => x.dot), JSON.stringify(menuCases));
@@ -265,6 +285,15 @@ await page.evaluate(() => [...document.querySelectorAll(".main .kit-seg-btn")].f
 const quizBack = await page.evaluate(() => ({ hash: location.hash, cur: [...document.querySelectorAll('.side [aria-current="page"]')].map(a => a.textContent.trim()) }));
 ok("switching the mode on the quiz page changes the address and the entry the side menu marks", quizMissed.hash === "#/quiz?mode=missed" && JSON.stringify(quizMissed.cur) === JSON.stringify(["Quiz missed only"]) && quizBack.hash === "#/quiz?topic=1" && JSON.stringify(quizBack.cur) === JSON.stringify(["Quiz one lesson"]), JSON.stringify({ quizMissed, quizBack }));
 await page.evaluate(() => document.querySelector('[data-practice-toggle="quiz"]').click()); await sleep(150);
+const mapNameChecks = async () => {
+  for (const [g, hash, label] of [["lessons", "#/map", "Mind map"], ["toolbox", "#/toolbox", "Tool map"], ["practice", "#/practice", "Practice map"], ["notes", "#/notes", "Notes map"]]) {
+    await nav("#/home", 400);
+    const seen = [];
+    for (let k = 0; k < 3; k++) { await page.click(`[data-map="${g}"] > a`); await sleep(500); seen.push(await page.evaluate(x => [location.hash, document.querySelector(`#side-${x}-toggle`).getAttribute("aria-expanded"), !!document.querySelector(`#side-${x}`)], g)); }
+    ok(`side menu: a click on ${label} opens its page with its list, the second click folds the list, the third opens it again`, JSON.stringify(seen) === JSON.stringify([[hash, "true", true], [hash, "false", false], [hash, "true", true]]), JSON.stringify(seen));
+  }
+};
+await mapNameChecks();
 await nav("#/practice", 900);
 // the Practice map is drawn like the Tool map: Quiz and Missed questions, then one branch per area of incident cases with one pill per case; the side menu holds the same groups
 const OWN_PILLS = ["quiz-mixed", "quiz-lesson", "quiz-missed", "missed-deck", "cases-page"];
@@ -354,18 +383,94 @@ await nav("#/home", 1500);
 const path = await page.evaluate(() => { const h = [...document.querySelectorAll(".main h2, .main h3")].find(x => /Study path/.test(x.textContent)); h?.scrollIntoView(); return [...document.querySelectorAll(".main .path-link .path-num")].map(x => x.textContent.trim()).filter(Boolean).map(Number); });
 ok("home study path lists the 20 study lessons in study order", JSON.stringify(path) === JSON.stringify([3, 1, 4, 5, 2, 6, 7, 15, 11, 12, 13, 9, 10, 16, 17, 8, 14, 18, 19, 21]), path.join(" | "));
 const homeTiles = await page.evaluate(() => ({ beyond: [...document.querySelectorAll("#beyond .tile-label")].map(x => x.textContent), buttons: [...document.querySelectorAll(".main button")].map(b => b.textContent.trim()) }));
-ok("home: Beyond the lessons lists its tiles in the order of the side menu, and the buttons name the pages they open", JSON.stringify(homeTiles.beyond) === JSON.stringify(["Toolbox", "Decode a certificate", "Incident cases solved", "Next key date"]) && ["Open the Tool map", "Quiz history"].every(b => homeTiles.buttons.includes(b)) && !homeTiles.buttons.includes("History"), JSON.stringify(homeTiles.beyond));
+ok("home: Beyond the lessons lists its tiles in the order of the side menu, and the buttons name the pages they open", JSON.stringify(homeTiles.beyond) === JSON.stringify(["Toolbox", "Decode a certificate", "Incident cases", "Next key date"]) && ["Open the Tool map", "Quiz history"].every(b => homeTiles.buttons.includes(b)) && !homeTiles.buttons.includes("History"), JSON.stringify(homeTiles.beyond));
+// Home's sections in order, each lesson named once, and the cards in full rows at three window widths
+async function homeAt(width) {
+  await page.setViewport({ width, height: 960 }); await sleep(400);
+  return page.evaluate(() => {
+    const main = document.querySelector(".main"), rect = e => e.getBoundingClientRect(), near = (a, b) => Math.abs(a - b) <= 1;
+    const rows = grid => { const m = new Map(); for (const c of grid.children) { const k = Math.round(rect(c).top); m.set(k, [...(m.get(k) || []), rect(c)]); } return [...m.values()]; };
+    const grids = [...main.querySelectorAll(".home-cards")].map(g => ({ inRow: rows(g).map(r => r.length), full: rows(g).every(r => near(r[0].left, rect(g).left) && near(r[r.length - 1].right, rect(g).right)), even: rows(g).every(r => r.every(c => near(c.height, r[0].height))) }));
+    const past = [...main.querySelectorAll(".home-card")].flatMap(c => { const edge = rect(c).right - parseFloat(getComputedStyle(c).paddingRight); return [...c.querySelectorAll("*")].filter(e => rect(e).right > edge + 1).map(e => e.textContent.trim()); });
+    return { heads: [...main.querySelectorAll("h2")].map(h => h.textContent.trim()), lessons: [...main.querySelectorAll('a[href^="#/lesson/"]')].map(a => Number(a.getAttribute("href").slice(9))), folds: main.querySelectorAll(".kit-sec-toggle").length, grids, past };
+  });
+}
+async function homeChecks() {
+  const wide = await homeAt(1440), mid = await homeAt(1000), narrow = await homeAt(700);
+  await page.setViewport({ width: 1440, height: 960 }); await sleep(300);
+  ok("home: your practice, the study path, the pages beyond the lessons, then the Notes", JSON.stringify(wide.heads) === JSON.stringify(["Your practice", "Study path: eight stages", "Beyond the lessons", "Research notes"]), JSON.stringify(wide.heads));
+  ok("home names each lesson once: the glossary above the cards, the study lessons in them, and no second list", wide.lessons.length === 21 && new Set(wide.lessons).size === 21 && wide.lessons[0] === 20 && wide.folds === 0, JSON.stringify([wide.lessons, wide.folds]));
+  ok("home: the stages and Review stand three in a row in a wide window", JSON.stringify(wide.grids.map(g => g.inRow)) === JSON.stringify([[3], [3, 3, 3], [4]]), JSON.stringify(wide.grids));
+  ok("home: at three widths every row of cards is full, its cards are equally high and nothing sticks out of a card", [wide, mid, narrow].every(h => h.grids.length === 3 && h.grids.every(g => g.full && g.even) && h.past.length === 0), JSON.stringify([wide, mid, narrow].map(h => [h.grids, h.past])));
+}
+await homeChecks();
 // search knows the pages that have no entry of their own in the side menu
 await page.focus("#side-search"); await page.keyboard.type("history"); await sleep(300);
-ok("search finds Quiz history as a page", await page.evaluate(() => [...document.querySelectorAll(".side-search-opt .side-search-title")].some(x => x.textContent === "Quiz history")));
+ok("search finds Quiz history as a page", await page.evaluate(() => [...document.querySelectorAll(".search-opt .search-title")].some(x => x.textContent === "Quiz history")));
 await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await sleep(150);
-const homeLv = await page.evaluate(() => [...document.querySelectorAll(".main .kit-sec-toggle")].map(b => ({ h: b.textContent.trim(), open: b.getAttribute("aria-expanded") })));
-const lvRows = homeLv.filter(x => /^Stage \d · /.test(x.h.replace(/^▸/, "").trim()));
-ok("home lists lessons by stage, every group collapsed at start", lvRows.length === 8 && lvRows.every(x => x.open === "false") && homeLv.some(x => /All lessons by stage/.test(x.h) && x.open === "true"), JSON.stringify(homeLv));
-await page.evaluate(() => { const b = [...document.querySelectorAll(".main .kit-sec-toggle")].find(x => /Stage 4 · Running certificates/.test(x.textContent)); b?.scrollIntoView(); b?.click(); }); await sleep(400);
-ok("opening the stage 4 group shows lessons 11, 12 and 13", await page.evaluate(() => { const want = ["11. Lifecycle", "12. Revocation", "13. Automation & ACME"]; const have = [...document.querySelectorAll(".main #stage-running button")].map(b => b.textContent.trim()).filter(x => /^\d+\. /.test(x)); return JSON.stringify(have) === JSON.stringify(want) || JSON.stringify(have); }) === true);
-await shot("16-home-stages");
 await sleep(600); await shot("10-home-path");
+
+// ---------------- the search in the top bar, and the marked words that show their meaning
+const topSearchChecks = async () => {
+  await nav("#/lesson/3", 700);
+  const at = await page.evaluate(() => { const box = i => document.getElementById(i).getBoundingClientRect(); return [Math.round(box("top-search").right), Math.round(box("btn-theme").left)]; });
+  await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press("/"); await page.keyboard.type("ocsp"); await sleep(300);
+  const st = await page.evaluate(() => ({ on: document.activeElement.id, typed: document.activeElement.value, top: document.querySelectorAll("#top-search-list [role=option]").length, side: document.querySelectorAll("#side-search-list [role=option]").length }));
+  await page.keyboard.press("Enter"); await sleep(700);
+  const hash = await page.evaluate(() => location.hash);
+  ok("the search in the top bar stands left of the theme button, the / key goes to it, and Enter opens the first answer", at[0] <= at[1] && st.on === "top-search" && st.typed === "ocsp" && st.top > 2 && st.side === 0 && hash !== "#/lesson/3", JSON.stringify([at, st, hash]));
+  // Safari gives a button no focus. If the press took it from the box, the button would be gone before the click.
+  const kept = await page.evaluate(() => { const e = new MouseEvent("mousedown", { bubbles: true, cancelable: true }); document.querySelector(".search-close").dispatchEvent(e); return e.defaultPrevented; });
+  ok("a press on the Close button of the phone's search box leaves the focus in the box", kept);
+};
+const wordCard = () => page.evaluate(() => {
+  const c = document.querySelectorAll(".word-card"), w = document.querySelector('.word[aria-expanded="true"]'), lines = w ? [...w.getClientRects()] : [];
+  if (!c.length || !lines.length) return { cards: c.length };
+  return { cards: c.length, name: c[0].querySelector("b").textContent, mean: c[0].children[1].textContent, gap: Math.round(c[0].getBoundingClientRect().top - lines[lines.length - 1].bottom), link: c[0].querySelector("a")?.getAttribute("href") || "" };
+});
+const wordChecks = async () => {
+  const marks = async hash => { await nav(hash, 900); return page.evaluate(() => [...document.querySelectorAll(".main .word")].map(w => w.getAttribute("data-word"))); };
+  const on = [await marks("#/lesson/12"), await marks("#/lesson/31"), await marks("#/dates")], off = [await marks("#/lesson/20"), await marks("#/notes/words"), await marks("#/quiz")];
+  ok("the words of the glossary are marked in the lessons and on Key dates, and not in the glossary, the list of words or the quiz", on[0].includes("OCSP") && on[1].includes("Cipher") && on[2].includes("CNSA 2.0") && off.every(x => x.length === 0), JSON.stringify([...on, ...off].map(x => x.length)));
+  const word = '.main .word[data-word="OCSP"]';
+  await nav("#/lesson/12", 900);
+  await page.click(word); await sleep(250); const open = await wordCard();
+  await page.click(word); await sleep(250); const shut = await wordCard();
+  ok("a click on a marked word opens its meaning under the word, and a second click closes it", open.cards === 1 && open.name === "OCSP" && open.gap > 0 && open.gap < 20 && shut.cards === 0, JSON.stringify([open, shut]));
+  await page.click(word); await page.keyboard.press("Escape"); await sleep(150); const escaped = await wordCard();
+  await page.click(word); await page.click(".main h1"); await sleep(150); const away = await wordCard();
+  ok("Escape closes the meaning, and so does a click elsewhere", escaped.cards === 0 && away.cards === 0, JSON.stringify([escaped, away]));
+  await page.click(word); await page.click(".word-card a"); await sleep(900);
+  const there = await page.evaluate(m => ({ hash: location.hash, box: document.querySelector(".main input").value, same: document.querySelector(".main").innerText.includes(m), cards: document.querySelectorAll(".word-card").length }), open.mean);
+  await page.goBack(); await sleep(900);
+  ok("the link on the card opens the glossary at that entry, which says the same, and Back returns to the lesson", there.hash === open.link && there.box === "OCSP" && there.same && there.cards === 0 && (await page.evaluate(() => location.hash)).startsWith("#/lesson/12"), JSON.stringify(there));
+  await nav("#/lesson/31", 900); await page.click('.main .word[data-word="Cipher"]'); await sleep(250); const own = await wordCard();
+  await nav("#/notes/words", 900); const listed = await page.evaluate(m => document.querySelector(".main").innerText.includes(m), own.mean);
+  ok("in a Notes lesson the meaning is the one on Words to know, and the card has no link", own.name === "Cipher" && own.link === "" && listed, JSON.stringify([own, listed]));
+};
+/** Drawings that go on by themselves: those of lessons 1 to 21 have no marked words in their captions, and those of the
+    Notes lessons wait while a card is open. */
+const wordWaitChecks = async () => {
+  await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
+  await nav("#/lesson/19", 900);
+  await page.evaluate(() => [...document.querySelectorAll(".main button")].find(b => b.textContent.trim() === "Expand all").click()); await sleep(600);
+  const hidden = await page.evaluate(() => [document.querySelectorAll(".main .word").length, document.querySelectorAll('.main [aria-hidden="true"] .word, .main [aria-hidden="false"] .word').length]);
+  ok("a caption that changes by itself in lessons 1 to 21 has no marked words", hidden[0] > 20 && hidden[1] === 0, JSON.stringify(hidden));
+  await nav("#/lesson/24", 900);
+  const caption = await page.evaluateHandle(() => [...document.querySelectorAll(".main .kit-section")].find(s => s.querySelector("h2")?.textContent.startsWith("Could anyone do better")).querySelector('[aria-hidden="false"]').parentElement);
+  const text = () => caption.evaluate(c => c.querySelector('[aria-hidden="false"]').textContent);
+  await caption.evaluate(c => c.scrollIntoView({ block: "end" })); await sleep(400);
+  const before = await text();
+  await caption.evaluate(c => c.querySelector('[aria-hidden="false"] .word').click()); await sleep(7000);
+  const during = await text(), card = await wordCard();
+  await caption.evaluate(c => { const w = c.querySelector('[aria-hidden="false"] .word'); w.click(); w.blur(); }); await sleep(7000);
+  const after = await text();
+  await page.emulateMediaFeatures([]);
+  ok("a drawing of a Notes lesson waits while a card is open in its caption, and goes on after it", during === before && card.cards === 1 && after !== before, JSON.stringify([before, during, after].map(x => x.slice(0, 30))));
+};
+await topSearchChecks();
+await wordChecks();
+await wordWaitChecks();
 
 // deep link to a nested fold (same fold title exists in several sections of lesson 12)
 await nav("#/lesson/1?s=macs-and-hmac&f=how-it-works,technical-detail", 2000);
@@ -696,12 +801,12 @@ ok("practising before the due date does not move a question up", dk.items.length
       out.openBefore = [...document.querySelectorAll('.main .kit-fold[data-open="true"]')].map(f => f.getAttribute("data-fold")).join("|");
       out.wantY = Math.max(0, Math.min(1400, main().scrollHeight - main().clientHeight - 40));
       main().scrollTop = out.wantY; await sleep(500);
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(900);
       out.focusAfterMenu = document.activeElement === main();
       history.back(); await sleep(1100);
       out.backY = main().scrollTop;
       out.openAfter = [...document.querySelectorAll('.main .kit-fold[data-open="true"]')].map(f => f.getAttribute("data-fold")).join("|");
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(700);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(700);
       location.hash = "#/lesson/12"; await sleep(900);
       out.freshY = main().scrollTop;
       out.freshOpen = document.querySelectorAll('.main .kit-fold[data-open="true"]').length;
@@ -729,7 +834,7 @@ ok("practising before the due date does not move a question up", dk.items.length
       btn("Check answer").click(); await sleep(500);
       out.progress = document.querySelector(".quiz-top span").textContent;
       // away by the menu and Back: the same question, still checked
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(900);
       history.back(); await sleep(1100);
       out.resumedAt = location.hash;
       out.resumedProgress = (document.querySelector(".quiz-top span") || { textContent: "" }).textContent;
@@ -779,7 +884,7 @@ ok("practising before the due date does not move a question up", dk.items.length
       out.openBefore = openFolds();
       out.wantY = Math.max(0, Math.min(1000, main().scrollHeight - main().clientHeight - 40));
       main().scrollTop = out.wantY; await sleep(500);
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(900);
       location.hash = "#/lesson/3"; await sleep(900);
       // Keep the page busy for a moment, so that both steps reach it before the first hashchange is sent: the
       // order the fault showed in.
@@ -803,7 +908,7 @@ ok("practising before the due date does not move a question up", dk.items.length
       location.hash = "#/lesson/5"; await sleep(900);
       document.getElementById("lesson-map-toggle").click(); await sleep(500);
       main().scrollTop = 1200; await sleep(500);
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(900);
       history.back(); await sleep(1100);
       out.panelBack = !!document.getElementById("lesson-map");
       out.panelY = main().scrollTop;
@@ -812,13 +917,13 @@ ok("practising before the due date does not move a question up", dk.items.length
       const count = () => [...document.querySelectorAll(".main p, .main div")].map(e => e.textContent).find(t => /^\d+ of \d+ entries$/.test(t)) || "";
       typeIn([...document.querySelectorAll(".main input")].find(i => /OCSP/.test(i.placeholder || "")), "ocsp"); await sleep(600);
       out.glossFiltered = count();
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(900);
       history.back(); await sleep(1100);
       out.glossBack = count();
       // the search lists a lesson first when it is asked for by its number
       const box = document.getElementById("side-search");
       typeIn(box, "lesson 3"); await sleep(300);
-      out.searchFirst = (document.querySelector("#side-search-opt-0 .side-search-detail") || { textContent: "" }).textContent;
+      out.searchFirst = (document.querySelector("#side-search-opt-0 .search-detail") || { textContent: "" }).textContent;
       typeIn(box, ""); await sleep(200);
       // an old address that leads nowhere is named Not found, and a broken escape does not break the page
       location.hash = "#/page/nope"; await sleep(700);
@@ -855,19 +960,20 @@ ok("practising before the due date does not move a question up", dk.items.length
       document.querySelector('.side-nav a[href="#/home"]').click(); await sleep(500);
       out.homeSameEntry = !!homeEntry && (history.state && history.state.cslh) === homeEntry;
       // a section that starts open stays shut after Back when the reader had shut it
-      const allLessons = () => document.querySelector("#all-lessons .kit-sec-toggle");
-      out.sectionStarts = allLessons().getAttribute("aria-expanded");
-      allLessons().click(); await sleep(500);
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      location.hash = "#/history"; await sleep(1200);
+      const theHistory = () => document.querySelector("#quiz-history .kit-sec-toggle");
+      out.sectionStarts = theHistory().getAttribute("aria-expanded");
+      theHistory().click(); await sleep(500);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(900);
       history.back(); await sleep(1100);
-      out.sectionBack = allLessons().getAttribute("aria-expanded");
+      out.sectionBack = theHistory().getAttribute("aria-expanded");
       // ... and so does the glossary entry that the address opened
       location.hash = "#/lesson/20?s=search-the-glossary&g=OCSP"; await sleep(1200);
       const entry = () => [...document.querySelectorAll('.main [role="button"][aria-expanded]')].find(b => b.children[1] && b.children[1].textContent === "OCSP");
       out.entryStarts = entry() ? entry().getAttribute("aria-expanded") : "none";
       if (entry()) entry().click();
       await sleep(500);
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(900);
       history.back(); await sleep(1100);
       out.entryBack = entry() ? entry().getAttribute("aria-expanded") : "none";
       // another visit to the page on screen (the menu entry, from an address with a date in it) starts at the top
@@ -876,7 +982,7 @@ ok("practising before the due date does not move a question up", dk.items.length
       location.hash = "#/dates?d=" + some; await sleep(900);
       out.sameFrom = Math.max(0, Math.min(300, main().scrollHeight - main().clientHeight));
       main().scrollTop = out.sameFrom; await sleep(500);
-      document.querySelector('.side-nav a[href="#/dates"]').click(); await sleep(900);
+      document.querySelector('.side-foot a[href="#/dates"]').click(); await sleep(900);
       out.sameAt = location.hash;
       out.sameY = main().scrollTop;
       // an address the app does not have is named Not found (before: drawn as Home)

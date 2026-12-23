@@ -12,6 +12,8 @@ import io
 import os
 import re
 import sys
+sys.dont_write_bytecode = True   # the import below must not leave a __pycache__ folder in tooling/
+from build_search_index import LESSONS as LAST  # noqa: E402  (the count of lessons, shared with the build)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LESSONS = os.path.join(ROOT, "app-src", "lessons")
@@ -86,7 +88,7 @@ def main():
         if not p:
             bad.append("%s: no lesson listed" % a)
         for n in p:
-            if n == 20 or not 1 <= n <= 21:   # 20 is the glossary itself
+            if n == 20 or not 1 <= n <= LAST:   # 20 is the glossary itself
                 bad.append("%s: lesson %d does not exist" % (a, n))
                 continue
             if n not in cache:

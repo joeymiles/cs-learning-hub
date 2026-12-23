@@ -5,7 +5,7 @@
    The lesson links are app-src/content/certlinks.json (checked by tooling/validate_data.py). */
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
-import { Page, Section, Text, Callout, Button, Fold, NumberedList } from "../kit";
+import { Page, Section, Text, Callout, Button, Fold, NumberedList, Marked } from "../kit";
 import { go } from "./nav";
 import { parseText, parseBytes, linkChain, fingerprint, hex } from "./x509";
 import type { Cert, Parsed, Link, Ext } from "./x509";
@@ -279,7 +279,7 @@ function FindingList({ items }: { items: Finding[] }) {
       {items.map((f, i) => (
         <li key={i} className={"cert-finding " + f.tone}>
           <span className="cert-tone">{TONE_WORD[f.tone]}</span>
-          <div><b>{f.head}. </b>{f.text} <Lesson id={f.link} /></div>
+          <div><b>{f.head}. </b><Marked>{f.text}</Marked> <Lesson id={f.link} /></div>
         </li>
       ))}
     </ul>
@@ -439,7 +439,7 @@ export function CertPage({ start }: { start?: string }) {
                 <div key={i} className="cert-row" role="row" data-field={r.name}>
                   <span role="cell" className="cert-fname">{r.name}{r.tag && <span className="cert-tag">{r.tag}</span>}</span>
                   <span role="cell" className="cert-fval">{r.value.map((v, k) => <span key={k}>{v}</span>)}</span>
-                  <span role="cell" className="cert-fmean">{r.mean} <Lesson id={r.link} /></span>
+                  <span role="cell" className="cert-fmean"><Marked>{r.mean}</Marked> <Lesson id={r.link} /></span>
                 </div>
               ))}
             </div>

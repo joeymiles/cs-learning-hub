@@ -1,7 +1,8 @@
 // List section ids and fold slugs (nested) per lesson for writing quiz anchors.
 const ts = require("typescript"); const fs = require("fs");
 const slug = s => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
-for (let n = 1; n <= 21; n++) {
+const lessons = fs.readdirSync("app-src/lessons").map(f => /^lesson(\d+)\.tsx$/.exec(f)).filter(Boolean).map(m => Number(m[1])).sort((a, b) => a - b);
+for (const n of lessons) {
   const f = `app-src/lessons/lesson${String(n).padStart(2, "0")}.tsx`; const src = fs.readFileSync(f, "utf8");
   const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const lines = [`L${n}`]; let sec = ""; const paths = (global.P = global.P || {}); paths[n] = paths[n] || { sections: [], folds: [] };

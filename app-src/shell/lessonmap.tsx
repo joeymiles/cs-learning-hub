@@ -4,7 +4,7 @@ import { LESSON_MAP, LESSON_TAIL } from "./lessonmapdata";
 import type { MapFold, MapSection } from "./lessonmapdata";
 import { BRANCHES, leafHref } from "../lessons/mindmap";
 import type { Leaf } from "../lessons/mindmap";
-import { LESSONS, LEVEL_INFO, stageOf } from "./registry";
+import { LESSONS, LEVEL_INFO, stageOf, noteStageOf, lessonTag } from "./registry";
 
 // The lesson map: one lesson drawn as a small mind map. The lesson sits in the middle and each teaching section is a card
 // that holds the section's opening text, the main mind map's keywords for that section, and its top-level folds. Every
@@ -72,7 +72,7 @@ export function LessonMap({ n, go }: { n: number; go: (href: string) => void }) 
   }, [n]);
 
   if (!lesson || sections.length < 2) return null;
-  const st = stageOf(n);
+  const st = stageOf(n) || noteStageOf(n);
   const half = Math.ceil(sections.length / 2);
   // a plain click moves inside the app; Ctrl, Shift, Alt or middle click is left to the browser (open in a new tab)
   const follow = (href: string) => (e: MouseEvent) => { if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(href); };
@@ -107,7 +107,7 @@ export function LessonMap({ n, go }: { n: number; go: (href: string) => void }) 
         </svg>
         <ol className="lmap-col">{sections.slice(0, half).map((s, i) => card(s, i, "left"))}</ol>
         <div className="lmap-hub" ref={hub}>
-          <div className="lmap-hub-n">{`CS ${n}`}</div>
+          <div className="lmap-hub-n">{lessonTag(n)}</div>
           <div className="lmap-hub-t">{lesson.short}</div>
           <div className="lmap-hub-s">{lesson.level ? `${LEVEL_INFO[lesson.level].name} level` : ""}{st ? ` · stage ${st.n}` : ""}</div>
           <div className="lmap-hub-s">{`${sections.length} sections · ${kw} keywords`}</div>

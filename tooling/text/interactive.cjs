@@ -14,11 +14,12 @@ const slug = s => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u0
 const norm = s => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const wordCount = s => { const n = norm(s); return n ? n.split(" ").length : 0; };
 
-/** Values that are not text for a reader: ids, colours, addresses, the path of a drawing, a short prompt of a control. */
+/** Values that are not text for a reader: ids, colours, addresses (of the web or of the app), layout and drawing
+    values, a short prompt of a control. */
 function notProse(s) {
-  if (/^[a-z0-9_.#-]*$/.test(s) || /^https?:\/\//.test(s)) return true;
+  if (/^[a-z0-9_.#-]*$/.test(s) || /^(https?:\/\/|#\/)/.test(s) || /^\S*(%[0-9A-F]{2}|_)\S*$/.test(s)) return true;
   // the path of a drawing is a few letters with numbers; a word made of those letters alone ("HSM") is text
-  if ((/\d/.test(s) && /^[MmLlHhVvCcSsQqTtAaZz0-9 ,.\-]+$/.test(s)) || /^(translate|rotate|scale|matrix)\(/.test(s)) return true;
+  if ((/\d/.test(s) && /^[MmLlHhVvCcSsQqTtAaZz0-9 ,.\-]+$/.test(s)) || /^(translate|rotate|scale|matrix|repeat|minmax)\(/.test(s) || /^[a-z-]+ \d*\.?\d+m?s\b|^\(prefers-/.test(s)) return true;
   return PROMPT.test(s) && wordCount(s) <= 12;
 }
 // JSX attributes whose value is never lesson text.

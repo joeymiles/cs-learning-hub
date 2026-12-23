@@ -38,6 +38,14 @@
   .topbar .lv-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .topbar .lv-short { display: inline; }
   .topbar .lv-chip { padding: 1px 6px; }
+  /* The search box: a small field, and as wide as the bar while it is in use. Letters of 16px keep a phone from
+     zooming in on the field. */
+  .search-input { font-size: 16px; }
+  .search-key { display: none; }
+  .search-top { position: static; }
+  .search-top:focus-within .search-in { position: absolute; z-index: 1; inset: 0; display: flex; align-items: center; gap: 4px; padding: 0 8px; background: var(--bg); }
+  .search-top:focus-within .search-close { display: block; }
+  .search-top .search-panel { left: 8px; right: 8px; top: 100%; width: auto; max-height: min(60vh, 560px); }
   /* A page name too long for the bar takes a second line and is not cut short. The narrowest phones need that for
      many names; a wider phone for few or none, depending on its font. With very large text it may take a third
      line; only beyond that is it cut. */
@@ -61,4 +69,9 @@
   .set-row { align-items: stretch; }
   .set-act { width: 100%; }
   .set-act .kit-btn { width: 100%; }
+}
+/* The narrowest phones: less air in the top bar, so that the name of the page keeps its room beside the search box. */
+@media (max-width: 400px) {
+  .topbar { gap: 4px; }
+  .topbar .topbar-text { padding: 6px; }
 }

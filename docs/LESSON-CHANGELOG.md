@@ -3,6 +3,47 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 23 Dec 2026 · version 1.10.0: the Notes section, twenty lessons that explain new cryptography research in plain words
+
+On 22 December 2026 Anthropic published crypto-notes, a collection of research notes on cryptography that are signed by Claude, its AI model. They are written for specialists. The owner asked for a section that explains them in everyday language: what the notes mean, the ideas behind them, and who the people are. This version adds it, as a course of its own beside the study path. The 21 lessons and their questions are as they were, but for the list of links that closed four of them.
+
+New:
+
+- **Twenty Notes lessons in eight stages.** They are written from 40 notes and need none of the background. Each starts with the question in plain words, tells the idea step by step, says what the notes add and what they do not say, names the people, and ends with key terms, sources and a quiz. On screen they are Notes 1 to Notes 20; in the addresses and files they are lessons 22 to 41.
+- **How far to trust it, in every lesson that tells a note.** A label says what was proved, what a computer checked, and what is only measured or estimated. It also says that the notes and these lessons were both written with Claude, so the lessons are not a second opinion. Where others had a result first, the lesson says so. Notes 1 explains how to weigh all that.
+- **Drawings that compute.** Most lessons have at least one part to play with that does the real calculation in the page: puzzles locked with SHA-256, a one-time pad, RSA with small numbers, and so on. Each says what the small version leaves out.
+- **Notes map.** The twenty lessons on eight branches, drawn like the Tool map and the Practice map. It is the fourth head of the side menu. Above the map stands a link to the collection on GitHub, and Notes 1 starts with the same link.
+- **Two lists.** Who is who, 100 people and what each is known for; and Words to know, 130 key terms. Both are gathered from the lessons, and each has a filter.
+- **196 questions**, nine to ten for each Notes lesson. The bank now holds 398.
+- **Search** finds the Notes lessons, their sections, the people and the words, in groups of their own. "Notes 3" goes straight to that lesson, and the number or title of a note finds the lesson that tells it.
+- **The text version** has the Notes lessons with their questions, the people and the words.
+- **Words you can click, on all pages that explain something.** A word that is in the glossary is tinted and has a dotted line under it. A click opens a small card right under the word: what the letters stand for, what it means, and a link to its entry. A second click, a click elsewhere or Esc closes it, and the keyboard can do all of it. The Notes lessons show their own key terms in the same way, in their own plainer words. All lessons have marked words, and so do the Toolbox, the incident cases, Key dates, Decode a certificate and Who is who. A word is marked once in each section and once in each fold, and in the Notes lessons once in each caption of a drawing. A drawing there that goes on by itself waits while you read a card. The quiz has none, because a meaning could give an answer away; the lesson that a question opens has them.
+- **A search box in the top bar**, left of the theme button and in view on every page, also on a phone. The / key goes to it. The box at the head of the side menu stays, and both give the same answers.
+
+Changed:
+
+- **A mixed quiz asks which lessons it should draw on**: the study lessons, as before, or the Notes lessons. It never mixes the two.
+- **Find the broken link** shows the links of a Notes question as a numbered list, because there it is a line of argument and not a certificate chain. In the study lessons it looks as before.
+- **Match questions are called "Match the pairs"** and the empty choice says "Choose a match", because not every pair is an acronym and its meaning.
+- **A row of switch buttons that wraps onto a second line** keeps its first and last button inside its rounded frame. On one line it looks as before.
+- **Home** has a short section that leads to the Notes map, and its first line names the new section.
+- **Home, tidied up.** The study path now comes right after your practice; it used to come after the pages beyond the lessons and the research notes. Its cards stand three in a row, two or one, by the room there is. The cards of a row are equally high, their lessons start at the same height, and Review no longer stands alone. Before, up to five stood in a row, so names broke over two or three lines and a level could run up to the edge of its card. The list "All lessons by stage" is gone, because it repeated the stages and lessons of the study path above it; its link to the glossary is now in the line above the cards. The note on when the facts were checked was inside that list and now ends the page. The Toolbox no longer promises a broken run for every question, on Home or on its own page: 4 of the 23 have none.
+- **The name of a map in the side menu folds its list on a second click**, and the next click opens it again. Before, the name only ever opened the list, and only the small chevron beside it could fold it.
+- **In the glossary the entry you search for by its name comes first.** Before, RA stood in place 41 of its list, because the letters also stand in "infrastructure".
+- **Six glossary entries are more exact**, now that their lines also show on the cards: CMVP, CN, DER, ECDSA, PKCS#12 and SHA. A .cer file, for one, can hold PEM text as well as the binary form.
+- **Key dates stands at the foot of the side menu**, above PKI puns and About and settings, and so is always in view. It used to stand alone below the last map.
+- **CS 1, 2, 18 and 21 end with "Related pages and sources".** The list "More in this series" that came after it is gone, from the search as well. Six of its eleven links repeated the buttons under the lesson or the Glossary entry in the side menu. The other five, to CS 17 and CS 19, now stand under "Related pages and sources".
+
+For whoever changes the app:
+
+- `AGENTS.md` has a part on the Notes section: what is its own, and how a person or a word that stands in several lessons keeps one text. The build stops when two lessons differ.
+- `AGENTS.md` has a part on the marked words. The lessons hold no marks: the pages find the words when they are drawn, by the rules in `app-src/shell/words.ts`. The new check `tooling/validate_words.cjs` stops the build when a rule names an entry that is gone, or when a written form is not found as its own word or is marked inside a longer one.
+- **How the marked words were checked.** Every marked word was clicked, in a wide window and at two phone widths. The marked places were listed word by word, and Claude read each one against its card. Words that mean something else there are left out: "KU Leuven" is a university, not Key Usage, and "CNSA 1.0" is the older suite, not CNSA 2.0. The search box and the cards were also tried at phone size in Firefox and in WebKit, the engine of Safari.
+- The count of lessons now stands in one place for the build tools, `LESSONS` in `tooling/build_search_index.py`.
+- The text version knows three more things: the legend of a drawing, a drawing made of boxes that has a label, and layout strings in a lesson's code, which it leaves out. The text pages of the 21 study lessons come out as before, but for the five links that moved in CS 1, 2 and 18.
+- **How the facts were checked.** Every statement of fact on every page and in every question was traced to a source that was opened, or to a sum that was worked out, by another session of Claude that had not written the page. Then the pages were read again for wording that is confusing or misleading. After the corrections, the lessons were read once more from the top, and every changed sentence was traced in the same way. A third round did both for each sentence that had changed since. That is not an outside review. The Lean proofs of the notes were not run for this.
+- **Not tested:** `tooling/e2e.mjs` was changed for the new menu and has new checks for the Notes pages, but it only runs on Linux. Its parts on the side menu, the Notes pages, Home, the search in the top bar, the marked words and Back were played on the web copy in Edge, and they pass. All 196 new questions were answered in the desktop version in Edge: each answer was judged as it should be, and each opened its place in the lesson.
+
 ## 11 Dec 2026 · version 1.9.1: today stays right past midnight, plainer words when a certificate is about to expire, and a text quiz that cannot be answered by letter
 
 Five points left from 1.9.0. Two were named there as waiting for the owner. Two came up when the published text version was first read the way an AI assistant reads it, by a program that fetches a page and runs no script, and one in a narrow app window. A look at the code before the change found more places of the same kind as the first point, and they are fixed with it.

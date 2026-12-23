@@ -481,6 +481,8 @@ export default function CryptoBasics() {
         <LinkCards links={[
           { title: "CS 3 · Foundations (animated signing vs encrypting)", href: P + "3d5093db-9667-4a35-a4ae-a71329939582" },
           { title: "CS 5 · TLS and mTLS handshakes", href: P + "c734f450-83ed-40a7-9343-3e8029d72752" },
+          { title: "CS 17 · SSH key lifecycle deep dive", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
+          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
         ]} />
         <Fold title="Sources" hint="authoritative references">
           <LinkCards links={[
@@ -495,13 +497,6 @@ export default function CryptoBasics() {
             { title: "RSA-896 factoring announcement (Sept 2026)", site: "saweis.net", href: "https://saweis.net/posts/rsa-896" },
           ]} />
         </Fold>
-      </Section>
-      <Section heading="More in this series">
-        <LinkCards links={[
-          { title: "CS 20 · Acronym glossary A–Z", href: P + "997ccecb-b03d-4556-ba00-075a8c7fa96f" },
-          { title: "CS 17 · SSH key lifecycle deep dive", href: P + "5fce62ca-c66d-42e4-99b7-25fe29e9e662" },
-          { title: "CS 19 · Crypto agility: inventory, automation and a post-quantum plan", href: P + "30b7e7bb-f096-492c-ac28-4513b40b67f9" },
-        ]} />
       </Section>
     </Page>
   );

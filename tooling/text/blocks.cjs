@@ -60,8 +60,8 @@ const SKIP = new Set(["button", "input", "select", "textarea", "label", "style",
 const INLINE = new Set([
   "a", "b", "strong", "i", "em", "code", "span", "br", "sub", "sup", "small", "u", "mark", "abbr", "kbd", "q", "cite",
 ]);
-// Sections that only repeat the menu; the text pages have their own links.
-const DROP_SECTIONS = new Set(["More in this series", "All pages"]);
+// A section that only repeats the menu; the text pages have their own links.
+const DROP_SECTIONS = new Set(["All pages"]);
 // An instruction to the reader of the app ("click a field"), not part of what the lesson teaches.
 const PROMPT = /\b(click|tap|press|drag|hover)\b/i;
 
@@ -76,6 +76,9 @@ const isInline = n => n.text !== undefined || (INLINE.has(n.tag) && !isLinkCard(
 // A caption box of an animation: the app stacks every caption in one grid cell and shows one of them.
 const isCaptionStack = n => n.tag === "div" && /display:grid/.test(styleOf(n)) && n.kids.length > 1
   && n.kids.every(k => k.tag === "div" && /grid-area:1 \/ 1/.test(styleOf(k)));
+// A drawing made of boxes instead of an svg: it has the role of an image and a label that says what it shows. A screen
+// reader reads the label in the app, and this page prints it in place of the letters and digits in the boxes.
+const boxDrawing = n => (n.tag && n.tag !== "svg" && n.attrs.role === "img" && n.attrs["aria-label"]) || "";
 // A block of text inside a line, such as the title or the detail of a step, each in a box of its own.
 const isBlockPiece = n => !!n.tag && !INLINE.has(n.tag) && !SKIP.has(n.tag) && n.tag !== "svg";
 // Text that ends in a punctuation mark, also when a quotation mark or a bracket closes after it.
@@ -90,6 +93,7 @@ function runsOf(nodes, mark = {}, titles = true) {
     const n = nodes[i];
     if (n.text !== undefined) { out.push({ ...mark, text: n.text }); continue; }
     if (SKIP.has(n.tag) || n.tag === "svg") continue;
+    if (boxDrawing(n)) { out.push({ ...mark, text: " " + boxDrawing(n) + " " }); continue; }
     if (n.tag === "br") { out.push({ ...mark, text: " " }); continue; }
     const next = { ...mark };
     if (n.tag === "code" || n.tag === "kbd") next.code = true;
@@ -136,7 +140,7 @@ function allText(node, out = []) {
     on the text page (a drawing is reduced to its short labels), so it has to count as not shown. */
 function textOutsideDrawings(node, out = []) {
   if (node.text !== undefined) out.push(node.text);
-  else if (node.tag !== "svg") for (const k of node.kids) textOutsideDrawings(k, out);
+  else if (node.tag !== "svg" && !boxDrawing(node)) for (const k of node.kids) textOutsideDrawings(k, out);
   return out;
 }
 /** The words inside a drawing, in order and once each. */
@@ -249,6 +253,11 @@ function blocksOf(root) {
     const shown = on && label(on) ? " The app starts on: " + label(on) + "." : "";
     if (names.length) blocks.push({ t: "p", runs: [{ text: "Choices in the app: " + names.join("; ") + "." + shown }] });
   }
+  /** What the colors of a drawing mean: one line with its entries, which stand side by side in the app. */
+  function legend(node) {
+    const items = node.kids.map(textOf).filter(Boolean);
+    if (items.length) para([{ text: "Legend: " + items.join("; ") + "." }]);
+  }
   /** A box the reader types in or picks from: one line with the text of its label, without the control inside it.
       A box for text or a number also gives the value it starts with: the page prints what the app works out from it. */
   function input(node) {
@@ -267,9 +276,11 @@ function blocksOf(root) {
       // the button that opens a collapsible section holds the section's heading
       else if (n.tag === "button" && hasClass(n, "kit-sec-toggle")) walk(n.kids, foldDepth);
       else if (hasClass(n, "kit-seg")) choices(n);
+      else if (hasClass(n, "kit-legend")) legend(n);
       else if (n.tag === "label") input(n);
       else if (SKIP.has(n.tag) || n.tag === "hr") continue;
       else if (n.tag === "svg") drawing(n);
+      else if (boxDrawing(n)) para([{ text: "In the drawing: " + boxDrawing(n) }]);
       else if (isHeading(n)) {
         sectionLevel = Number(n.tag[1]);
         blocks.push({ t: "h", level: sectionLevel, text: textOf(n), id: n.sectionId || "" });

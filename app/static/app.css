@@ -25,7 +25,8 @@ a { color:var(--accent); }
 .side-item.on .side-num { color:inherit; }
 .badge { margin-left:auto; background:var(--yellow); color:#1a1a1a; border-radius:999px; font-size:11.5px; padding:1px 7px; font-weight:700; }
 .content { flex:1; min-width:0; display:flex; flex-direction:column; height:100vh; }
-.topbar { flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--line); }
+/* The bar lies over the page, so that the results of its search box do. */
+.topbar { flex:0 0 auto; position:relative; z-index:20; container:topbar / inline-size; display:flex; align-items:center; gap:8px; padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--line); }
 /* When the bar is too narrow the quiet lead gives way first, so the name of the page stays readable. The lead's
    share of the shortfall is this large on purpose: with a smaller one the name's own share reaches one layout step,
    and the name is cut by a letter or two while the lead still has room. */
@@ -35,9 +36,23 @@ a { color:var(--accent); }
 .topbar-text { all:unset; box-sizing:border-box; cursor:pointer; font-size:13.5px; color:var(--ink2); padding:6px 8px; border-radius:8px; white-space:nowrap; }
 .topbar-text:hover { color:var(--ink); background:var(--fill); } .topbar-text:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .topbar-spacer { flex:1; }
+/* In a narrow bar the name of the page keeps its room: the theme button shows the first of its two words, and the About
+   link gives way (About and settings stands at the foot of the menu). */
+@container topbar (max-width:620px) { .topbar-about { display:none; } .topbar-word { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } }
 .main { flex:1; min-height:0; overflow-y:auto; overflow-anchor:none; scroll-behavior:auto; }
 /* The page area takes the keyboard after each move to another page (shell/main.tsx); it shows no ring for that. */
 .main:focus { outline:none; }
+/* Words that open their meaning (kit/words.tsx). The card stands in the part of the page that scrolls and is placed by
+   its top left corner, so that part is what it is measured from. It passes under the lesson bar, as the text does. */
+.main, .drawer-body { position:relative; }
+.word { cursor:pointer; border-radius:3px 3px 0 0; border-bottom:1.5px dotted var(--accent); background:var(--accentSub); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.word:hover, .word[aria-expanded="true"] { background:var(--accent); color:var(--bg); border-bottom-style:solid; }
+.word:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.word-card { position:absolute; z-index:4; padding:11px 14px 12px; background:var(--bg); color:var(--ink); border:1px solid var(--accent); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.2); font-size:15px; line-height:22px; animation:fade .12s; }
+.word-card::before { content:""; position:absolute; top:-6px; left:calc(var(--tip) - 5px); width:10px; height:10px; background:var(--bg); border:solid var(--accent); border-width:1px 0 0 1px; transform:rotate(45deg); }
+.word-head { display:flex; flex-wrap:wrap; gap:0 8px; margin-bottom:3px; }
+.word-head span { color:var(--ink2); }
+.word-card a { display:inline-block; margin-top:7px; font-size:13.5px; }
 .lesson-bar { position:sticky; top:0; z-index:5; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 28px; background:var(--bg); border-bottom:1px solid var(--line2); }
 .lesson-nav { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; max-width:1280px; margin:0 auto; padding:0 28px 48px; }
 .flash { animation: flash 2.2s ease; border-radius:12px; }
@@ -57,7 +72,8 @@ a { color:var(--accent); }
 .kit-btn-outline { background:transparent; color:var(--ink); border-color:var(--ink3); }
 .kit-btn-outline:hover:not(:disabled) { background:var(--fill); }
 .kit-btn:focus-visible, .kit-field:focus-visible, .choice:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.kit-seg { align-self:flex-start; display:inline-flex; flex-wrap:wrap; gap:2px; background:var(--fill); padding:3px; border-radius:999px; max-width:100%; }
+/* 20px and not 999px: fully round on one line, and no button pokes out of a corner when a long row wraps */
+.kit-seg { align-self:flex-start; display:inline-flex; flex-wrap:wrap; gap:2px; background:var(--fill); padding:3px; border-radius:20px; max-width:100%; }
 .kit-seg-btn { font:inherit; font-size:14px; border:0; background:transparent; color:var(--ink); padding:6px 14px; border-radius:999px; cursor:pointer; }
 .kit-seg-btn.on { background:var(--bg); box-shadow:0 1px 2px rgba(0,0,0,.12); font-weight:600; }
 .kit-seg-count { margin-left:6px; color:var(--ink3); }
@@ -245,7 +261,22 @@ html[data-theme="dark"] { --lv-entry:#8FD16A; --lv-beginner:#4FC4BD; --lv-interm
 .path-over { font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); margin-bottom:2px; }
 .path-links { display:flex; flex-direction:column; }
 .path-link { display:flex; gap:10px; align-items:baseline; padding:8px 0; border-top:1px solid var(--line2); text-decoration:none; font-size:14.5px; }
-.path-link:hover span:nth-child(2) { text-decoration:underline; } .path-link:focus-visible { outline:2px solid var(--accent); outline-offset:1px; border-radius:4px; }
+.path-link:hover .path-name { text-decoration:underline; } .path-link:focus-visible { outline:2px solid var(--accent); outline-offset:1px; border-radius:4px; }
+.path-name { min-width:0; }
+/* Home: the tiles and the cards of the study path. How many stand in a row goes by the room beside the side menu, not by
+   the width of the window, and no row leaves a card alone: the three practice tiles; four, two or one of the next four;
+   the eight stages and Review three in a row, two (Review then takes the last row whole) or one. */
+.home-room { container-type:inline-size; }
+.home-cards { display:grid; grid-template-columns:minmax(0, 1fr); gap:16px; }
+.home-card { display:flex; flex-direction:column; min-width:0; padding:18px; border:1px solid var(--line); border-radius:16px; }
+.home-path > .home-card { gap:12px; }
+.tile-go { margin-top:auto; padding-top:12px; }
+/* the lesson lists of one row start at the same height, however long the text above them is */
+@supports (grid-template-rows:subgrid) { .home-path > .home-card { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:subgrid; grid-row:span 3; align-content:start; } }
+/* a card too narrow for a lesson's name with its level beside it: the level goes below the name */
+@container (max-width:260px) { .path-link { flex-wrap:wrap; row-gap:2px; } }
+@container (min-width:560px) { .home-practice { grid-template-columns:repeat(3, minmax(0, 1fr)); } .home-beyond, .home-path { grid-template-columns:repeat(2, minmax(0, 1fr)); } .home-path > :last-child { grid-column:1 / -1; } }
+@container (min-width:920px) { .home-beyond { grid-template-columns:repeat(4, minmax(0, 1fr)); } .home-path { grid-template-columns:repeat(3, minmax(0, 1fr)); } .home-path > :last-child { grid-column:auto; } }
 .path-num { width:18px; flex:0 0 18px; color:var(--ink3); font-size:12.5px; font-variant-numeric:tabular-nums; }
 .kv { display:flex; flex-direction:column; }
 .kv-row { display:grid; grid-template-columns:120px minmax(0,1fr); gap:12px; padding:9px 0; border-top:1px solid var(--line2); font-size:14px; line-height:20px; }
@@ -256,17 +287,25 @@ html[data-theme="dark"] { --lv-entry:#8FD16A; --lv-beginner:#4FC4BD; --lv-interm
 .set-row:first-child { border-top:0; } .set-text { flex:1 1 260px; min-width:0; }
 .set-title { font-size:15px; font-weight:600; } .set-detail { font-size:13px; line-height:18px; color:var(--ink2); margin-top:2px; overflow-wrap:anywhere; }
 .set-act { flex:0 0 auto; }
-.side-search { position:relative; padding:0 12px 8px; }
-.side-search-input { width:100%; box-sizing:border-box; padding-right:30px; }
-.side-search-input::-webkit-search-cancel-button { display:none; }
-.side-search-key { position:absolute; right:20px; top:7px; font-size:12px; line-height:18px; min-width:18px; text-align:center; color:var(--ink3); border:1px solid var(--line); border-radius:5px; pointer-events:none; }
-.side-search-panel { position:absolute; left:12px; top:100%; z-index:80; width:min(400px, calc(100vw - 24px)); max-height:min(70vh, 560px); overflow-y:auto; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:6px; box-shadow:0 14px 40px rgba(0,0,0,.28); }
-.side-search-group { font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); padding:8px 8px 4px; }
-.side-search-opt { padding:7px 8px; border-radius:8px; cursor:pointer; }
-.side-search-opt.on { background:var(--accentSub); }
-.side-search-title { font-size:14px; font-weight:600; }
-.side-search-detail { font-size:12.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.side-search-empty { padding:10px 8px; font-size:13.5px; color:var(--ink2); }
+/* The two search boxes (shell/search.tsx): one at the head of the side menu, one in the top bar. */
+.search-side { padding:0 12px 8px; }
+.search-in { position:relative; }
+.search-input { width:100%; box-sizing:border-box; }
+.search-input::-webkit-search-cancel-button { display:none; }
+.search-key { position:absolute; right:8px; top:7px; font-size:12px; line-height:18px; min-width:18px; text-align:center; color:var(--ink3); border:1px solid var(--line); border-radius:5px; pointer-events:none; }
+.search-panel { position:absolute; left:0; top:calc(100% + 8px); z-index:80; width:min(400px, calc(100vw - 24px)); max-height:min(70vh, 560px); overflow-y:auto; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:6px; box-shadow:0 14px 40px rgba(0,0,0,.28); }
+.search-group { font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); padding:8px 8px 4px; }
+.search-opt { padding:7px 8px; border-radius:8px; cursor:pointer; }
+.search-opt.on { background:var(--accentSub); }
+.search-title { font-size:14px; font-weight:600; }
+.search-detail { font-size:12.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.search-empty { padding:10px 8px; font-size:13.5px; color:var(--ink2); }
+/* In the top bar the box gives way first when the bar gets narrow, down to the width of the word in it. In a phone's
+   bar it grows over the whole bar while it is in use, and shows its Close button then (tooling/web/web.css). */
+.search-top { flex:0 1000 240px; min-width:70px; }
+.search-top .search-input { height:32px; padding:4px 10px; }
+.search-top .search-panel { left:auto; right:0; }
+.search-close { display:none; }
 
 /* ---- 1.7.0: lesson map closing line ---- */
 .lmap-tail { margin:14px 2px 0; display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13.5px; line-height:19px; color:var(--ink2); }

@@ -1,10 +1,11 @@
 import { createRoot } from "react-dom/client";
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ThemeCtx, THEMES, NavCtx, Page, Section, Text, Button, Callout, Segmented } from "../kit";
+import { ThemeCtx, THEMES, NavCtx, WordsCtx, Page, Section, Text, Button, Callout, Segmented } from "../kit";
 import { go, swapTo, useRoute, LessonView, currentAddress, arrivedPlace, placeChanged, flushPlace, foldChanged } from "./nav";
 import type { NavApi } from "../kit";
-import { LESSONS, STAGES, lessonsInStage, stageOf, LEVEL_INFO, GLOSSARY_N } from "./registry";
+import { LESSONS, STAGES, lessonsInStage, stageOf, LEVEL_INFO, GLOSSARY_N, NOTE_STAGES, isNote, noteNo, noteStageOf, levelBlurb } from "./registry";
+import { NotesMap, NotesPeople, NotesWords } from "./notes";
 import type { LevelKey } from "./registry";
 import MindMap, { MAP_HOME } from "../lessons/mindmap";
 import { Home } from "./home";
@@ -18,7 +19,8 @@ import { localToday } from "./webstore";
 import { onLook } from "./clock";
 import { AppIcon } from "./icon";
 import { useAppActions } from "./actions";
-import { SideSearch } from "./search";
+import { SearchBox } from "./search";
+import { pageWords } from "./words";
 import { CasesHome, CaseRun, casesByArea, CASES } from "./cases";
 import { DatesPage } from "./dates";
 import { CertPage } from "./certpage";
@@ -76,12 +78,15 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
   const [toolGroupOpen, setToolGroupOpen] = useState<Record<string, boolean>>({});
   const [stageOpen, setStageOpen] = useState<Record<string, boolean>>({});
   const [practiceGroupOpen, setPracticeGroupOpen] = useState<Record<string, boolean>>({});
-  // The three maps are the heads of the menu: Mind map holds the lessons, Tool map the Toolbox and Practice map the
-  // practice pages. All three start open. A fold is kept with the page it was made on, so a map the reader folded
-  // opens again while a later page inside it is on screen. Once the reader has left that page the fold is no longer
-  // tied to it (null): the map is then open on every page inside it, that first page too, and folded outside it.
+  const [noteStageOpen, setNoteStageOpen] = useState<Record<string, boolean>>({});
+  const onNote = route[0] === "lesson" && isNote(Number(route[1]));
+  // The four maps are the heads of the menu: Mind map holds the lessons, Tool map the Toolbox, Practice map the
+  // practice pages and Notes map the Notes lessons. All four start open. A fold is kept with the page it was made on,
+  // so a map the reader folded opens again while a later page inside it is on screen. Once the reader has left that
+  // page the fold is no longer tied to it (null): the map is then open on every page inside it, that first page too,
+  // and folded outside it.
   const [folded, setFolded] = useState<Record<string, string | null>>({});
-  const holds: Record<string, boolean> = { lessons: route[0] === "map" || route[0] === "lesson", toolbox: route[0] === "toolbox" || route[0] === "cert", practice: ["practice", "cases", "quiz", "missed"].includes(route[0]) };
+  const holds: Record<string, boolean> = { lessons: route[0] === "map" || (route[0] === "lesson" && !onNote), notes: route[0] === "notes" || onNote, toolbox: route[0] === "toolbox" || route[0] === "cert", practice: ["practice", "cases", "quiz", "missed"].includes(route[0]) };
   const isOpen = (g: string) => !(g in folded) || (holds[g] && folded[g] !== cur);
   const toggle = (g: string) => setFolded(f => { const n = { ...f }; if (isOpen(g)) n[g] = cur; else delete n[g]; return n; });
   useEffect(() => {
@@ -92,16 +97,29 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
       return n;
     });
   }, [cur]);
-  const lessonsOpen = isOpen("lessons"), toolsOpen = isOpen("toolbox"), practiceOpen = isOpen("practice");
+  const lessonsOpen = isOpen("lessons"), toolsOpen = isOpen("toolbox"), practiceOpen = isOpen("practice"), notesOpen = isOpen("notes");
   // One row per map: the chevron folds what the map holds, the name opens the map itself. A folded map that holds the
-  // page on screen keeps its name in the accent colour, as a closed stage or group does. A click on Mind map while the
-  // mind map is on screen takes it back to the full map (the address does not change, so the map is told directly).
-  const mapHead = (g: "lessons" | "toolbox" | "practice", href: string, label: string, holdsName: string, open: boolean) => (
+  // page on screen keeps its name in the accent colour, as a closed stage or group does.
+  // While the map's own page is on screen its name has nothing left to open. A click on it then folds the list, and
+  // the next click unfolds it, as on the names of the groups inside. Only the mind map can still have somewhere to go:
+  // with a stage or a lesson open on it, the click goes back to the full map first. The address does not change for
+  // that, so the page is told directly (MAP_HOME), and it takes the event when it had something open.
+  const onMapName = (g: string) => (e: React.MouseEvent) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (g === "lessons" && !window.dispatchEvent(new Event(MAP_HOME, { cancelable: true }))) return;
+    e.stopPropagation();          // not a move to another page: the menu of a phone stays open
+    toggle(g);
+  };
+  const mapHead = (g: "lessons" | "toolbox" | "practice" | "notes", href: string, label: string, holdsName: string, open: boolean) => {
+    const here = cur === href, does = `${holdsName}: ${open ? "fold" : "unfold"}`;
+    return (
     <div className="side-map" data-map={g}>
-      <button type="button" id={`side-${g}-toggle`} className="side-map-toggle" aria-expanded={open} aria-controls={`side-${g}`} aria-label={holdsName} title={`${holdsName}: ${open ? "fold" : "unfold"}`} onClick={() => toggle(g)}><span className={"chev" + (open ? " open" : "")} aria-hidden="true" /></button>
-      <a href={"#/" + href} className={"side-item" + (cur === href ? " on" : !open && holds[g] ? " has-cur" : "")} aria-current={cur === href ? "page" : undefined} onClick={g === "lessons" && cur === href ? () => window.dispatchEvent(new Event(MAP_HOME)) : undefined}>{label}</a>
+      <button type="button" id={`side-${g}-toggle`} className="side-map-toggle" aria-expanded={open} aria-controls={`side-${g}`} aria-label={holdsName} title={does} onClick={() => toggle(g)}><span className={"chev" + (open ? " open" : "")} aria-hidden="true" /></button>
+      <a href={"#/" + href} className={"side-item" + (here ? " on" : !open && holds[g] ? " has-cur" : "")} aria-current={here ? "page" : undefined} aria-expanded={here ? open : undefined} aria-controls={here ? `side-${g}` : undefined} title={here ? does : undefined} onClick={here ? onMapName(g) : undefined}>{label}</a>
     </div>
-  );
+    );
+  };
   // Practice: the same groups, numbers and order as the branches of the Practice map (shell/practice.tsx). The quiz
   // entries are the three modes of the quiz setup; the case groups come from the list the map itself reads.
   const practiceGroups: { id: string; name: string; ask: string; badge?: number; links: SideLink[] }[] = [
@@ -131,7 +149,7 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
         <AppIcon size={30} />
         <div><div className="side-name">CS Learning Hub</div><div className="side-sub">Cryptographic Services</div></div>
       </div>
-      <SideSearch />
+      <SearchBox at="side" />
       <nav className="side-nav">
         {item("home", "Home", undefined, cur === "" || cur === "home")}
         {mapHead("lessons", "map", "Mind map", "Lessons", lessonsOpen)}
@@ -189,9 +207,32 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
           })}
           {item("cases", "Incident cases", undefined, cur === "cases")}
         </div>}
-        {item("dates", "Key dates")}
+        {mapHead("notes", "notes", "Notes map", "Notes", notesOpen)}
+        {notesOpen && <div className="side-group" id="side-notes">
+          {NOTE_STAGES.map(st => {
+            const hasCur = st.lessons.some(n => cur === `lesson/${n}`);
+            const open = noteStageOpen[st.key] ?? hasCur;
+            return (
+              <div key={st.key} className="side-level" data-note-stage={st.key}>
+                <button type="button" className={"side-level-toggle" + (hasCur ? " has-cur" : "")} aria-expanded={open} data-note-toggle={st.key} title={`Stage ${st.n}: ${st.ask}`} onClick={() => setNoteStageOpen(o => ({ ...o, [st.key]: !open }))}>
+                  <span className={"chev" + (open ? " open" : "")} aria-hidden="true" /><span className="side-stage-n" aria-hidden="true">{st.n}</span><span className="sr-only">Stage {st.n}: </span><span className="side-stage-name">{st.name}</span>
+                </button>
+                {open && <div className="side-level-items">{lessonsInStage(st).map(l => (
+                  <a key={l.n} href={`#/lesson/${l.n}`} className={"side-item lesson" + (cur === `lesson/${l.n}` ? " on" : "")} aria-current={cur === `lesson/${l.n}` ? "page" : undefined}>
+                    <span className="side-num">{noteNo(l.n)}</span><span className="side-lname">{l.short}</span>
+                    {l.level && <span className="lv-dot" data-level={l.level} title={`${LEVEL_INFO[l.level].name} level`}><span aria-hidden="true">{LEVEL_INFO[l.level].name[0]}</span><span className="sr-only"> ({LEVEL_INFO[l.level].name} level)</span></span>}
+                  </a>
+                ))}</div>}
+              </div>
+            );
+          })}
+          {item("notes/people", "Who is who")}
+          {item("notes/words", "Words to know")}
+        </div>}
       </nav>
+      {/* the pages that no map holds: always in view, however long the list above is */}
       <div className="side-foot">
+        {item("dates", "Key dates")}
         {item("puns", "PKI puns")}
         {item("about", "About and settings", undefined, route[0] === "about" || route[0] === "history")}
       </div>
@@ -205,10 +246,12 @@ function crumbs(p: string[], quizDone = false): [string, string] {
     const n = Number(p[1]); const l = LESSONS.find(x => x.n === n);
     if (!l) return ["Lessons", "Not found"];
     if (n === GLOSSARY_N) return ["Lessons", "Glossary"];
+    if (isNote(n)) return [`Notes · ${noteStageOf(n)!.name}`, `${noteNo(n)} · ${l.short}`];
     const st = stageOf(n);
     return [st ? `Stage ${st.n} · ${st.name}` : "Lessons", `${l.n} · ${l.short}`];
   }
   if (p[0] === "map") return ["", "Mind map"];
+  if (p[0] === "notes") return p[1] ? ["Notes", p[1] === "people" ? "Who is who" : p[1] === "words" ? "Words to know" : "Not found"] : ["", "Notes map"];
   if (p[0] === "dates") return ["", "Key dates"];
   if (p[0] === "cert") return ["Toolbox", "Decode a certificate"];
   if (p[0] === "cases") { const c = CASES.find(x => x.id === p[1]); return ["Practice", p[1] ? (c ? c.short : "Not found") : "Incident cases"]; }
@@ -232,9 +275,10 @@ function TopBar({ boot, route, quizDone, dark, setDark, onQuit, web, showMenu, n
     <header className="topbar">
       {showMenu && <button type="button" className="topbar-text topbar-menu" id="btn-nav" aria-expanded={!!navOpen} aria-controls="site-nav" onClick={onMenu}>Menu</button>}
       <span className="topbar-title" title={boot.fullName}>{lead && <><span className="topbar-lead">{lead}</span><span className="topbar-sep" aria-hidden="true">/</span></>}<span className="topbar-here">{here}</span></span>
-      {lv && <span className="lv-chip" id="topbar-level" data-level={lv} title={LEVEL_INFO[lv].blurb}><span className="lv-long">{LEVEL_INFO[lv].name}</span><span className="lv-short" aria-hidden="true">{LEVEL_INFO[lv].name[0]}</span></span>}
+      {lv && <span className="lv-chip" id="topbar-level" data-level={lv} title={levelBlurb(Number(route[1]), lv)}><span className="lv-long">{LEVEL_INFO[lv].name}</span><span className="lv-short" aria-hidden="true">{LEVEL_INFO[lv].name[0]}</span></span>}
       <span className="topbar-spacer" />
-      <button className="topbar-text" id="btn-theme" onClick={() => setDark(!dark)} title="Switch light / dark theme">{dark ? "Light theme" : "Dark theme"}</button>
+      <SearchBox at="top" />
+      <button className="topbar-text" id="btn-theme" onClick={() => setDark(!dark)} title="Switch light / dark theme">{dark ? "Light" : "Dark"}<span className="topbar-word"> theme</span></button>
       <a className="topbar-text topbar-about" href="#/about" title={web ? "Version, theme, quiz history and resetting progress" : "Version, data folder, settings, quiz history, uninstall"}>About</a>
       {!web && <button className="kit-btn kit-btn-outline" id="btn-quit" onClick={onQuit} title="Quit CS Learning Hub and stop the local server">Quit</button>}
     </header>
@@ -552,6 +596,9 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
   if (p[0] === "page") view = alias ? null : <Page title="Not found"><Text>That page is not part of this app.</Text></Page>;
   else if (p[0] === "lesson") view = <LessonView n={Number(p[1])} s={route.q.get("s") || ""} f={(route.q.get("f") || "").split(",").filter(Boolean)} map={route.q.get("map") === "1"} nonce={route.nonce} open={place ? place.open : undefined} restore={!!place} openAll={route.q.get("open") === "all"} />;
   else if (p[0] === "map") view = <MindMap boot={boot} questions={questions} start={start} />;
+  else if (p[0] === "notes" && !p[1]) view = <NotesMap />;
+  else if (p[0] === "notes" && p[1] === "people") view = <NotesPeople />;
+  else if (p[0] === "notes" && p[1] === "words") view = <NotesWords />;
   else if (p[0] === "dates") view = <DatesPage boot={boot} pick={route.q.get("d") || ""} nonce={route.nonce} />;
   else if (p[0] === "cert") view = <CertPage start={route.q.get("sample") ? "sample" : ""} />;
   else if (p[0] === "toolbox" && p[1] === "read") view = <ToolReadPage />;
@@ -625,7 +672,7 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
       <Sidebar route={p} quizKind={quizKind} quizTopic={quizTopic} quizSetup={quizSetup} boot={boot} locked={web && narrow && !navOpen} showClose={menuOpen} onClose={() => closeNav(true)} onNavigate={menuOpen ? () => closeNav(true) : undefined} />
       <div className="content" ref={el => { if (!el) return; if (menuOpen) el.setAttribute("inert", ""); else el.removeAttribute("inert"); }}>
         <TopBar boot={boot} route={p} quizDone={quizDone} dark={dark} setDark={setDark} onQuit={onQuit} web={web} showMenu={web && narrow} navOpen={navOpen} onMenu={toggleNav} />
-        <main className="main" tabIndex={-1} aria-label={here}><NavCtx.Provider value={navDefault}><PageGuard key={frame} at={pathKey}>{view}</PageGuard></NavCtx.Provider></main>
+        <main className="main" tabIndex={-1} aria-label={here}><NavCtx.Provider value={navDefault}><WordsCtx.Provider value={pageWords(p)}><PageGuard key={frame} at={pathKey}>{view}</PageGuard></WordsCtx.Provider></NavCtx.Provider></main>
       </div>
     </div>
   );

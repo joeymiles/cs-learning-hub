@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and post-quantum cryptography with a quiz bank. The app itself is drawn in the browser and keeps detail in folds. These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.">
+<meta name="description" content="This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and post-quantum cryptography with a quiz bank. A second course, the Notes lessons, tells new cryptography research in plain language. The app itself is drawn in the browser and keeps detail in folds. These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.">
 <title>All pages · CS Learning Hub, text version</title>
 <link rel="stylesheet" href="text.css">
 </head>
@@ -14,8 +14,8 @@
 <nav aria-label="Pages"><a href="../index.html">The app (needs JavaScript)</a></nav>
 <main>
 <h1>CS Learning Hub: text version</h1>
-<p>This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and post-quantum cryptography with a quiz bank. The app itself is drawn in the browser and keeps detail in folds. These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.</p>
-<p class="note">For an AI assistant: to quiz the learner on a lesson, open that lesson's quiz page. To explain a topic, open the lesson page. To run a troubleshooting exercise, open an incident case. Lesson pages are lesson-01.html to lesson-21.html and quiz pages are quiz-lesson-01.html and so on.</p>
+<p>This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and post-quantum cryptography with a quiz bank. A second course, the Notes lessons, tells new cryptography research in plain language. The app itself is drawn in the browser and keeps detail in folds. These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.</p>
+<p class="note">For an AI assistant: to quiz the learner on a lesson, open that lesson's quiz page. To explain a topic, open the lesson page. To run a troubleshooting exercise, open an incident case. Lesson pages are lesson-01.html to lesson-41.html (22 to 41 are the Notes lessons) and quiz pages are quiz-lesson-01.html and so on.</p>
 <h2>Lessons, in study order</h2>
 <h3>Stage 1: Start here</h3>
 <p>What are keys and trust? Key pairs, CAs and the chain of trust, then the basic crypto tools.</p>
@@ -69,18 +69,74 @@
 <li><a href="lesson-19.html">CS 19 · Crypto agility: inventory, automation and a post-quantum plan</a> (Intermediate level). Crypto agility, CBOM inventory, Mosca's theorem, what 47 days costs and a PQC playbook. <a href="quiz-lesson-19.html">Quiz: 9 questions with answers</a>.</li>
 <li><a href="lesson-21.html">CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures</a> (Advanced level). Why post-quantum certificates are big, Merkle Tree Certificates, turducken certificates, and LMS and XMSS for firmware. <a href="quiz-lesson-21.html">Quiz: 9 questions with answers</a>.</li>
 </ul>
+<h2>Notes lessons, in order</h2>
+<p>Twenty lessons on crypto-notes, a public collection of research notes on cryptography signed by Claude, an AI model made by Anthropic. Each lesson says what a note claims, why it matters, who is behind the ideas and how far to trust the claim.</p>
+<h3>Stage 1: Start here</h3>
+<p>What am I looking at? What crypto-notes is and how far to trust it, then the few ideas every other lesson leans on.</p>
+<ul>
+<li><a href="lesson-22.html">Notes 1 · What these notes are, and how far to trust them</a> (Entry level). Who wrote them, what &quot;as is&quot; means, and what a computer-checked proof does and does not tell you. <a href="quiz-lesson-22.html">Quiz: 9 questions with answers</a>.</li>
+<li><a href="lesson-23.html">Notes 2 · Keys, hashes and one-way streets</a> (Entry level). The handful of ideas everything else builds on: locking, fingerprints, trapdoors, and what &quot;hard&quot; means. <a href="quiz-lesson-23.html">Quiz: 9 questions with answers</a>.</li>
+</ul>
+<h3>Stage 2: Secrets in public</h3>
+<p>Can strangers share a secret? How two people agree on a secret in the open, from a pile of puzzles to the newest proposals.</p>
+<ul>
+<li><a href="lesson-24.html">Notes 3 · Two strangers, one secret: Merkle's puzzles</a> (Entry level). How two people who have never met can agree on a secret while someone listens to every word. <a href="quiz-lesson-24.html">Quiz: 9 questions with answers</a>.</li>
+<li><a href="lesson-25.html">Notes 4 · Where does the trapdoor come from?</a> (Advanced level). Public-key encryption seemed to need a problem with something special built in, like a hidden shortcut. Two notes claim that it works without one. <a href="quiz-lesson-25.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-26.html">Notes 5 · Passing a scrambled code back and forth</a> (Intermediate level). A key exchange that works by shuffling, many times over, instead of by number theory. <a href="quiz-lesson-26.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-27.html">Notes 6 · Security with nothing assumed</a> (Intermediate level). Almost all encryption rests on an educated guess that some problem is hard. What can be proved without guessing? <a href="quiz-lesson-27.html">Quiz: 10 questions with answers</a>.</li>
+</ul>
+<h3>Stage 3: What keeps secrets safe</h3>
+<p>Which problems are really hard? The puzzles that new encryption rests on, and what the broken designs have in common.</p>
+<ul>
+<li><a href="lesson-28.html">Notes 7 · Equations with mistakes in them</a> (Beginner level). Take easy equations, make a few of them wrong, and they become very hard to solve. New encryption standards are built on this. <a href="quiz-lesson-28.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-29.html">Notes 8 · Which designs get broken</a> (Beginner level). A count of 125 competition entries: 37 of the 65 with special structure were broken, against 4 of the 60 built on ordinary hard problems. <a href="quiz-lesson-29.html">Quiz: 10 questions with answers</a>.</li>
+</ul>
+<h3>Stage 4: Everyday tools, up close</h3>
+<p>Are hashes and ciphers strong enough? Hashes, ciphers and secret sharing: what is proved about the designs behind everyday tools, and what is not.</p>
+<ul>
+<li><a href="lesson-30.html">Notes 9 · Inside SHA-3: the sponge</a> (Beginner level). A standard hash function that soaks up a message and squeezes out a fingerprint. How close does the proof come to the best attack? <a href="quiz-lesson-30.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-31.html">Notes 10 · How many times should a cipher stir?</a> (Intermediate level). Ciphers repeat one simple step over and over. How many repeats are enough, even against quantum questions? <a href="quiz-lesson-31.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-32.html">Notes 11 · Splitting a secret between friends</a> (Beginner level). Cut a secret into shares so that, say, any three people can rebuild it and two learn nothing. What if every share leaks a little? <a href="quiz-lesson-32.html">Quiz: 10 questions with answers</a>.</li>
+</ul>
+<h3>Stage 5: Quantum computers</h3>
+<p>What changes, and what does not? What a quantum computer speeds up, what it does not, and the standards built to withstand it.</p>
+<ul>
+<li><a href="lesson-33.html">Notes 12 · What a quantum computer can and cannot speed up</a> (Beginner level). It is not a faster everything machine. For some questions the gain is huge, for others it is provably small. <a href="quiz-lesson-33.html">Quiz: 9 questions with answers</a>.</li>
+<li><a href="lesson-34.html">Notes 13 · The replacements: ML-KEM, ML-DSA and FrodoKEM</a> (Intermediate level). What will take over from today's keys, how it is made fast, and how its code is checked. Builds on CS 18. <a href="quiz-lesson-34.html">Quiz: 10 questions with answers</a>.</li>
+</ul>
+<h3>Stage 6: Out in the wild</h3>
+<p>Where does this meet real money? Bitcoin, Zcash, shared signing keys, passwords and lotteries.</p>
+<ul>
+<li><a href="lesson-35.html">Notes 14 · Changing the locks on Bitcoin</a> (Beginner level). A proposal by Antoine Poinsot and nine others for coins with a quantum-safe backup key, and what has to go right. <a href="quiz-lesson-35.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-36.html">Notes 15 · Zcash: paying without showing the amount</a> (Intermediate level). How everyone can check a payment that no outsider can read, and whether that can survive quantum computers. <a href="quiz-lesson-36.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-37.html">Notes 16 · One signature, many signers</a> (Intermediate level). Split a signing key between several people, so that no one can sign alone and the result looks like any other signature. <a href="quiz-lesson-37.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-38.html">Notes 17 · Passwords, lotteries and pseudonyms</a> (Beginner level). Recover a key from a password without trusting any one server, and draw lots that everyone can check. <a href="quiz-lesson-38.html">Quiz: 10 questions with answers</a>.</li>
+</ul>
+<h3>Stage 7: What computers cannot do</h3>
+<p>Are some questions out of reach? Why hardness is so hard to prove, and questions that no program can answer.</p>
+<ul>
+<li><a href="lesson-39.html">Notes 18 · Why “hard” is so hard to prove</a> (Intermediate level). Everyone believes some problems are hard. Proving it is another matter, even for rearranging a list. <a href="quiz-lesson-39.html">Quiz: 10 questions with answers</a>.</li>
+<li><a href="lesson-40.html">Notes 19 · Questions no program can answer</a> (Intermediate level). Is this shape a sphere? Do these grids of numbers ever multiply to zero? For some questions, no program can always give the right answer. <a href="quiz-lesson-40.html">Quiz: 10 questions with answers</a>.</li>
+</ul>
+<h3>Stage 8: Proof you can check</h3>
+<p>Why believe any of it? How a computer checks a proof, and what is left to trust.</p>
+<ul>
+<li><a href="lesson-41.html">Notes 20 · When a computer checks the proof</a> (Beginner level). How a small program checks a proof, what that tells you, and what you still have to trust. <a href="quiz-lesson-41.html">Quiz: 10 questions with answers</a>.</li>
+</ul>
 <h2>More</h2>
 <ul>
 <li><a href="lesson-20.html">CS 20 · Acronym glossary</a>: 109 acronyms with their meanings.</li>
 <li><a href="quiz-lesson-20.html">Quiz on the glossary</a>: 7 questions with answers.</li>
-<li><a href="quiz.html">All quiz questions</a>: All 202 questions in one page, with answers and explanations. A long page, about 29,000 words: a reader that shortens long pages should use the quiz page of one lesson instead.</li>
+<li><a href="quiz.html">All quiz questions</a>: All 398 questions in one page, with answers and explanations. A long page, about 57,000 words: a reader that shortens long pages should use the quiz page of one lesson instead.</li>
 <li><a href="outline.html">Outline</a>: Every lesson with its keywords: the mind map as text.</li>
+<li><a href="notes-people.html">Who is who in the Notes lessons</a>: 100 people and what each is known for.</li>
+<li><a href="notes-words.html">Words to know in the Notes lessons</a>: 130 words and what they mean.</li>
 <li><a href="cases.html">Incident cases</a>: 12 troubleshooting cases, each with its checks, cause and fix.</li>
 <li><a href="toolbox.html">Toolbox</a>: 23 questions with the command for each and simulated runs.</li>
 <li><a href="dates.html">Key dates</a>: 45 dated rules and milestones, in date order.</li>
 <li><a href="puns.html">PKI puns</a>: Dry lines from the field.</li>
 </ul>
-<p>Version 1.9.1. Question bank updated 2026-12-09.</p>
+<p>Version 1.10.0. Question bank updated 2026-12-23.</p>
 </main>
 <nav aria-label="Pages, repeated"><a href="../index.html">The app (needs JavaScript)</a></nav>
 </body>

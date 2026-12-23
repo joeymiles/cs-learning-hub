@@ -1,8 +1,10 @@
-"""Validate the mind map keywords: every keyword of the study lessons (1-19 and 21) names the lesson section (and fold chain) that explains it,
+"""Validate the mind map keywords: every keyword of a lesson (all but the glossary, 20) names the lesson section (and fold chain) that explains it,
 and that section and fold chain really exist in the lesson source. Without this check a renamed heading would quietly send the
-reader to the top of the lesson again. It also fails when it cannot account for all 21 branches, so a line it does not
+reader to the top of the lesson again. It also fails when a lesson has no branch, so a line it does not
 understand can never be skipped in silence."""
 import json, re, subprocess, sys, pathlib
+sys.dont_write_bytecode = True   # the import below must not leave a __pycache__ folder in tooling/
+from build_search_index import LESSONS  # noqa: E402  (the count of lessons, shared with the build)
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 root = pathlib.Path(__file__).resolve().parent.parent
 anchors = {int(k): (set(v["sections"]), set(v["folds"])) for k, v in json.loads(subprocess.check_output(["node", str(root / "tooling/anchors.cjs"), "--json"], cwd=root)).items()}
@@ -36,7 +38,7 @@ for i, h in enumerate(heads):
             if path not in folds: errs.append(f"CS {n} '{k}': fold path '{path}' is not in lesson {n}")
     if n in seen: errs.append(f"CS {n}: branch appears twice")
     seen[n] = count
-missing = [n for n in range(1, 22) if not seen.get(n)]
+missing = [n for n in range(1, LESSONS + 1) if not seen.get(n)]
 if missing: errs.append(f"branches not found or without keywords: CS {missing} (the BRANCHES layout in mindmap.tsx changed)")
 print(f"{total} mind map keywords in {len(seen)} branches, {folded} open a fold")
 if errs:

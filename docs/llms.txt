@@ -1,8 +1,8 @@
 # CS Learning Hub
 
-> This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and post-quantum cryptography with a quiz bank. The app itself is drawn in the browser and keeps detail in folds. These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.
+> This is the text version of the CS Learning Hub, a set of lessons on certificates, PKI, SSH keys and post-quantum cryptography with a quiz bank. A second course, the Notes lessons, tells new cryptography research in plain language. The app itself is drawn in the browser and keeps detail in folds. These pages hold the same text in full and need no JavaScript, so a screen reader or an AI assistant can read them.
 
-For an AI assistant: to quiz the learner on a lesson, open that lesson's quiz page. To explain a topic, open the lesson page. To run a troubleshooting exercise, open an incident case. Lesson pages are text/lesson-01.html to text/lesson-21.html and quiz pages are text/quiz-lesson-01.html and so on.
+For an AI assistant: to quiz the learner on a lesson, open that lesson's quiz page. To explain a topic, open the lesson page. To run a troubleshooting exercise, open an incident case. Lesson pages are text/lesson-01.html to text/lesson-41.html (22 to 41 are the Notes lessons) and quiz pages are text/quiz-lesson-01.html and so on.
 
 ## Lessons, in study order
 
@@ -27,17 +27,44 @@ For an AI assistant: to quiz the learner on a lesson, open that lesson's quiz pa
 - [CS 19 · Crypto agility: inventory, automation and a post-quantum plan](text/lesson-19.html): Crypto agility, CBOM inventory, Mosca's theorem, what 47 days costs and a PQC playbook. Intermediate level. Quiz: [9 questions](text/quiz-lesson-19.html).
 - [CS 21 · Post-quantum certificates: the size problem, Merkle Tree Certificates, turducken and hash-based signatures](text/lesson-21.html): Why post-quantum certificates are big, Merkle Tree Certificates, turducken certificates, and LMS and XMSS for firmware. Advanced level. Quiz: [9 questions](text/quiz-lesson-21.html).
 
+## Notes lessons, in order
+
+Twenty lessons on crypto-notes, a public collection of research notes on cryptography signed by Claude, an AI model made by Anthropic. Each lesson says what a note claims, why it matters, who is behind the ideas and how far to trust the claim.
+
+- [Notes 1 · What these notes are, and how far to trust them](text/lesson-22.html): Who wrote them, what "as is" means, and what a computer-checked proof does and does not tell you. Entry level. Quiz: [9 questions](text/quiz-lesson-22.html).
+- [Notes 2 · Keys, hashes and one-way streets](text/lesson-23.html): The handful of ideas everything else builds on: locking, fingerprints, trapdoors, and what "hard" means. Entry level. Quiz: [9 questions](text/quiz-lesson-23.html).
+- [Notes 3 · Two strangers, one secret: Merkle's puzzles](text/lesson-24.html): How two people who have never met can agree on a secret while someone listens to every word. Entry level. Quiz: [9 questions](text/quiz-lesson-24.html).
+- [Notes 4 · Where does the trapdoor come from?](text/lesson-25.html): Public-key encryption seemed to need a problem with something special built in, like a hidden shortcut. Two notes claim that it works without one. Advanced level. Quiz: [10 questions](text/quiz-lesson-25.html).
+- [Notes 5 · Passing a scrambled code back and forth](text/lesson-26.html): A key exchange that works by shuffling, many times over, instead of by number theory. Intermediate level. Quiz: [10 questions](text/quiz-lesson-26.html).
+- [Notes 6 · Security with nothing assumed](text/lesson-27.html): Almost all encryption rests on an educated guess that some problem is hard. What can be proved without guessing? Intermediate level. Quiz: [10 questions](text/quiz-lesson-27.html).
+- [Notes 7 · Equations with mistakes in them](text/lesson-28.html): Take easy equations, make a few of them wrong, and they become very hard to solve. New encryption standards are built on this. Beginner level. Quiz: [10 questions](text/quiz-lesson-28.html).
+- [Notes 8 · Which designs get broken](text/lesson-29.html): A count of 125 competition entries: 37 of the 65 with special structure were broken, against 4 of the 60 built on ordinary hard problems. Beginner level. Quiz: [10 questions](text/quiz-lesson-29.html).
+- [Notes 9 · Inside SHA-3: the sponge](text/lesson-30.html): A standard hash function that soaks up a message and squeezes out a fingerprint. How close does the proof come to the best attack? Beginner level. Quiz: [10 questions](text/quiz-lesson-30.html).
+- [Notes 10 · How many times should a cipher stir?](text/lesson-31.html): Ciphers repeat one simple step over and over. How many repeats are enough, even against quantum questions? Intermediate level. Quiz: [10 questions](text/quiz-lesson-31.html).
+- [Notes 11 · Splitting a secret between friends](text/lesson-32.html): Cut a secret into shares so that, say, any three people can rebuild it and two learn nothing. What if every share leaks a little? Beginner level. Quiz: [10 questions](text/quiz-lesson-32.html).
+- [Notes 12 · What a quantum computer can and cannot speed up](text/lesson-33.html): It is not a faster everything machine. For some questions the gain is huge, for others it is provably small. Beginner level. Quiz: [9 questions](text/quiz-lesson-33.html).
+- [Notes 13 · The replacements: ML-KEM, ML-DSA and FrodoKEM](text/lesson-34.html): What will take over from today's keys, how it is made fast, and how its code is checked. Builds on CS 18. Intermediate level. Quiz: [10 questions](text/quiz-lesson-34.html).
+- [Notes 14 · Changing the locks on Bitcoin](text/lesson-35.html): A proposal by Antoine Poinsot and nine others for coins with a quantum-safe backup key, and what has to go right. Beginner level. Quiz: [10 questions](text/quiz-lesson-35.html).
+- [Notes 15 · Zcash: paying without showing the amount](text/lesson-36.html): How everyone can check a payment that no outsider can read, and whether that can survive quantum computers. Intermediate level. Quiz: [10 questions](text/quiz-lesson-36.html).
+- [Notes 16 · One signature, many signers](text/lesson-37.html): Split a signing key between several people, so that no one can sign alone and the result looks like any other signature. Intermediate level. Quiz: [10 questions](text/quiz-lesson-37.html).
+- [Notes 17 · Passwords, lotteries and pseudonyms](text/lesson-38.html): Recover a key from a password without trusting any one server, and draw lots that everyone can check. Beginner level. Quiz: [10 questions](text/quiz-lesson-38.html).
+- [Notes 18 · Why “hard” is so hard to prove](text/lesson-39.html): Everyone believes some problems are hard. Proving it is another matter, even for rearranging a list. Intermediate level. Quiz: [10 questions](text/quiz-lesson-39.html).
+- [Notes 19 · Questions no program can answer](text/lesson-40.html): Is this shape a sphere? Do these grids of numbers ever multiply to zero? For some questions, no program can always give the right answer. Intermediate level. Quiz: [10 questions](text/quiz-lesson-40.html).
+- [Notes 20 · When a computer checks the proof](text/lesson-41.html): How a small program checks a proof, what that tells you, and what you still have to trust. Beginner level. Quiz: [10 questions](text/quiz-lesson-41.html).
+
 ## More
 
 - [CS 20 · Acronym glossary](text/lesson-20.html): 109 acronyms with their meanings.
 - [Quiz on the glossary](text/quiz-lesson-20.html): 7 questions with answers.
-- [All quiz questions](text/quiz.html): All 202 questions in one page, with answers and explanations. A long page, about 29,000 words: a reader that shortens long pages should use the quiz page of one lesson instead.
+- [All quiz questions](text/quiz.html): All 398 questions in one page, with answers and explanations. A long page, about 57,000 words: a reader that shortens long pages should use the quiz page of one lesson instead.
 - [Outline](text/outline.html): Every lesson with its keywords: the mind map as text.
+- [Who is who in the Notes lessons](text/notes-people.html): 100 people and what each is known for.
+- [Words to know in the Notes lessons](text/notes-words.html): 130 words and what they mean.
 - [Incident cases](text/cases.html): 12 troubleshooting cases, each with its checks, cause and fix.
 - [Toolbox](text/toolbox.html): 23 questions with the command for each and simulated runs.
 - [Key dates](text/dates.html): 45 dated rules and milestones, in date order.
 - [PKI puns](text/puns.html): Dry lines from the field.
 
-Version 1.9.1.
+Version 1.10.0.
 
 Generated by tooling/build_text.cjs. Do not edit.

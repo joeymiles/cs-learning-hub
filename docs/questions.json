@@ -1,6 +1,6 @@
 {
  "version": 4,
- "updated": "2026-12-09",
+ "updated": "2026-12-23",
  "note": "CS Learning Hub question bank. The source is app/content/questions.json; the build copies it to docs/questions.json. Add questions to the source and run tooling/validate_questions.py. Choices are shuffled at quiz time.",
  "flows": {
   "tls13": {
@@ -676,6 +676,655 @@
      "to": "w",
      "label": "Seal everything in numbered bags and sign the log",
      "detail": "Cards, HSM and backups go into tamper-evident bags with new serial numbers, back into the safe. Witnesses sign the log; the recording is kept."
+    }
+   ]
+  },
+  "n25-program": {
+   "title": "A public program with a secret key inside",
+   "actors": [
+    {
+     "id": "r",
+     "label": "Receiver",
+     "sub": "keeps a secret key"
+    },
+    {
+     "id": "p",
+     "label": "Public program",
+     "sub": "anyone may run it"
+    },
+    {
+     "id": "s",
+     "label": "Sender",
+     "sub": "a stranger"
+    }
+   ],
+   "steps": [
+    {
+     "from": "r",
+     "to": "p",
+     "label": "Put the key in a program and scramble it",
+     "detail": "The program stretches a number x into y, and mixes y with the key. Nobody can read the key in it."
+    },
+    {
+     "from": "s",
+     "to": "p",
+     "label": "Run the program with a random x",
+     "detail": "Anyone may do this. No permission is needed."
+    },
+    {
+     "from": "p",
+     "to": "s",
+     "label": "Out come y and a session key",
+     "detail": "The sender locks the message with the session key."
+    },
+    {
+     "from": "s",
+     "to": "r",
+     "label": "Send y and the locked message",
+     "detail": "Eve sees both. The session key stays with the sender."
+    },
+    {
+     "from": "r",
+     "to": "r",
+     "label": "Mix y with the secret key",
+     "detail": "It is the program's own last step, so out comes the same session key."
+    }
+   ]
+  },
+  "n26-walk": {
+   "title": "One round of the walk in note 19",
+   "actors": [
+    {
+     "id": "b",
+     "label": "Bob",
+     "sub": "knows his own shuffles"
+    },
+    {
+     "id": "a",
+     "label": "Alice",
+     "sub": "secret bit, here 1"
+    }
+   ],
+   "steps": [
+    {
+     "from": "b",
+     "to": "a",
+     "label": "Publish a staircase of codes",
+     "detail": "A random code at the top, one small change per step, a column of zeros at the bottom."
+    },
+    {
+     "from": "b",
+     "to": "a",
+     "label": "Send a shuffled stair",
+     "detail": "Bob shuffles the next stair with a fresh secret shuffle of his own."
+    },
+    {
+     "from": "a",
+     "to": "b",
+     "label": "Send back every small change, shuffled",
+     "detail": "Alice cannot see where the columns went, so she makes every small change and shuffles each result."
+    },
+    {
+     "from": "b",
+     "to": "b",
+     "label": "Pick the entry the shuffle points to",
+     "detail": "Bob knows his shuffle, so he knows which entry of the list is the next stair."
+    },
+    {
+     "from": "b",
+     "to": "a",
+     "label": "Relay it, shuffled again",
+     "detail": "If his plan is a relay, Bob sends Alice's own answer back and guesses 0. Otherwise he goes on with a code of his own."
+    }
+   ]
+  },
+  "n28-exchange": {
+   "title": "Alekhnovich's exchange at the sizes of ShannonKEM-1",
+   "actors": [
+    {
+     "id": "a",
+     "label": "Alice",
+     "sub": "makes the key pair"
+    },
+    {
+     "id": "b",
+     "label": "Bob",
+     "sub": "locks a message"
+    },
+    {
+     "id": "e",
+     "label": "Eve",
+     "sub": "hears everything"
+    }
+   ],
+   "steps": [
+    {
+     "from": "a",
+     "to": "b",
+     "label": "Alice publishes 84 scrambled sums",
+     "detail": "Each is like the odd-or-even column of the first puzzle: a few secret columns of a public random table, added up, with a few entries flipped. The 84 sums of 8 kB are her public key, 669 kB."
+    },
+    {
+     "from": "b",
+     "to": "b",
+     "label": "Bob makes 6,552 pad bits",
+     "detail": "He makes 78 secret sets of rows of the same table. Each set reads a few bits of each of her 84 sums, and odd or even gives one pad bit."
+    },
+    {
+     "from": "b",
+     "to": "b",
+     "label": "Bob locks a short message",
+     "detail": "He spreads a random 144-bit message out with plenty of redundancy and adds the pad bits, as with a one-time pad. The key is the message's hash."
+    },
+    {
+     "from": "b",
+     "to": "a",
+     "label": "Bob sends his sums and the locked message",
+     "detail": "Each of his 78 sums adds up one set of rows, with a few flips. Together with the locked message they are the ciphertext, 623 kB."
+    },
+    {
+     "from": "a",
+     "to": "a",
+     "label": "Alice makes her own pad and unlocks",
+     "detail": "Her secret columns read his sums the same way. Both count the ones where his rows cross her columns, so without the flips the pads would agree. The flips spoil almost a third of the bits, and the redundancy repairs those. She hashes the message, and now both have the key."
+    },
+    {
+     "from": "e",
+     "to": "e",
+     "label": "Eve has everything that was sent",
+     "detail": "To get the key she must find the secrets behind the sums, or guess the message. If its assumptions hold, the note proves that this is about as hard as a search for an AES-128 key, or harder."
+    }
+   ]
+  },
+  "n30-sponge": {
+   "title": "SHA3-256 and a message of two blocks",
+   "actors": [
+    {
+     "id": "m",
+     "label": "Message",
+     "sub": "cut into two blocks"
+    },
+    {
+     "id": "s",
+     "label": "State",
+     "sub": "1,600 bits"
+    },
+    {
+     "id": "h",
+     "label": "Hash",
+     "sub": "256 bits"
+    }
+   ],
+   "steps": [
+    {
+     "from": "m",
+     "to": "s",
+     "label": "Block 1 goes into the outer part",
+     "detail": "It is added to the first 1,088 bits. The inner part stays as it is."
+    },
+    {
+     "from": "s",
+     "to": "s",
+     "label": "The whole state is stirred",
+     "detail": "After 24 rounds the inner part depends on block 1 too."
+    },
+    {
+     "from": "m",
+     "to": "s",
+     "label": "Block 2 goes into the outer part",
+     "detail": "It is the last block, so the end mark goes in with it."
+    },
+    {
+     "from": "s",
+     "to": "s",
+     "label": "The whole state is stirred again",
+     "detail": "There is one stir after every block, the last one included."
+    },
+    {
+     "from": "s",
+     "to": "h",
+     "label": "The first 256 bits are read off",
+     "detail": "They come from the outer part. The inner part is never shown."
+    }
+   ]
+  },
+  "n31-round": {
+   "title": "One round of a Feistel cipher",
+   "actors": [
+    {
+     "id": "r",
+     "label": "Right half",
+     "sub": "kept this round"
+    },
+    {
+     "id": "f",
+     "label": "Round function",
+     "sub": "with the round's key"
+    },
+    {
+     "id": "l",
+     "label": "Left half",
+     "sub": "changed this round"
+    }
+   ],
+   "steps": [
+    {
+     "from": "r",
+     "to": "f",
+     "label": "The right half goes into the round function",
+     "detail": "It goes in together with the round's key. The right half itself is kept."
+    },
+    {
+     "from": "f",
+     "to": "l",
+     "label": "The result is XORed into the left half",
+     "detail": "Each 1 in the result flips a bit of the left half."
+    },
+    {
+     "from": "l",
+     "to": "r",
+     "label": "The halves swap",
+     "detail": "The changed half moves to the right, and the kept half moves to the left."
+    },
+    {
+     "from": "r",
+     "to": "f",
+     "label": "The next round starts with the new right half",
+     "detail": "Now the half that was just changed goes into the round function."
+    }
+   ]
+  },
+  "n32-backup": {
+   "title": "A backup key, split and rebuilt",
+   "actors": [
+    {
+     "id": "dealer",
+     "label": "Dealer",
+     "sub": "splits the key"
+    },
+    {
+     "id": "friends",
+     "label": "Six friends",
+     "sub": "one share each"
+    },
+    {
+     "id": "computer",
+     "label": "Clean computer",
+     "sub": "offline"
+    }
+   ],
+   "steps": [
+    {
+     "from": "dealer",
+     "to": "friends",
+     "label": "One share for each friend",
+     "detail": "Six points on one random curve. Any three of them fix the curve."
+    },
+    {
+     "from": "dealer",
+     "to": "dealer",
+     "label": "The dealer wipes the key",
+     "detail": "From now on no whole copy of the key exists."
+    },
+    {
+     "from": "friends",
+     "to": "computer",
+     "label": "Three friends bring their shares",
+     "detail": "It does not matter which three come."
+    },
+    {
+     "from": "computer",
+     "to": "computer",
+     "label": "The computer rebuilds the whole key",
+     "detail": "Every share times its public weight, all added up."
+    },
+    {
+     "from": "computer",
+     "to": "friends",
+     "label": "The backup is open again",
+     "detail": "Then the computer wipes the key, and new shares can be dealt."
+    }
+   ]
+  },
+  "n34-lock": {
+   "title": "Agreeing on a key with ML-KEM",
+   "actors": [
+    {
+     "id": "b",
+     "label": "Browser",
+     "sub": "makes the key pair"
+    },
+    {
+     "id": "s",
+     "label": "Server",
+     "sub": "locks the secret"
+    }
+   ],
+   "steps": [
+    {
+     "from": "b",
+     "to": "b",
+     "label": "Make a pair of keys",
+     "detail": "The browser makes a fresh pair of ML-KEM keys. The private one stays where it is."
+    },
+    {
+     "from": "b",
+     "to": "s",
+     "label": "Send the public key",
+     "detail": "With ML-KEM-768 it has 1,184 bytes. Anyone may see it."
+    },
+    {
+     "from": "s",
+     "to": "s",
+     "label": "Lock a secret",
+     "detail": "The server draws a random secret and locks it with the browser's public key."
+    },
+    {
+     "from": "s",
+     "to": "b",
+     "label": "Send the locked secret to the browser",
+     "detail": "It has 1,088 bytes. Without the private key, nobody should be able to open it."
+    },
+    {
+     "from": "b",
+     "to": "b",
+     "label": "Unlock it",
+     "detail": "The browser opens it with its private key. Now both sides hold the same secret."
+    }
+   ]
+  },
+  "n35-exit": {
+   "title": "Alice, Bob and an exit for both doors",
+   "actors": [
+    {
+     "id": "a",
+     "label": "Alice",
+     "sub": "wants a way out"
+    },
+    {
+     "id": "s",
+     "label": "Shared coin",
+     "sub": "two doors, two signatures"
+    },
+    {
+     "id": "b",
+     "label": "Bob",
+     "sub": "her partner"
+    }
+   ],
+   "steps": [
+    {
+     "from": "b",
+     "to": "a",
+     "label": "Bob signs her exit for both doors",
+     "detail": "Before Alice pays in, Bob signs a payment that gives her share back, once for each door."
+    },
+    {
+     "from": "a",
+     "to": "s",
+     "label": "Alice pays in",
+     "detail": "Her money is now behind two doors, and each of them asks for both signatures."
+    },
+    {
+     "from": "s",
+     "to": "s",
+     "label": "The everyday door closes",
+     "detail": "Curves have failed, and a new rule shuts every everyday door."
+    },
+    {
+     "from": "b",
+     "to": "b",
+     "label": "Bob is gone",
+     "detail": "He does not answer any more, so he signs nothing new."
+    },
+    {
+     "from": "a",
+     "to": "s",
+     "label": "Alice adds her signature and leaves by the backup door",
+     "detail": "Bob's signature for that door exists already. With her own beside it, the door opens."
+    }
+   ]
+  },
+  "n36-payment": {
+   "title": "One hidden payment",
+   "actors": [
+    {
+     "id": "bob",
+     "label": "Bob",
+     "sub": "his wallet"
+    },
+    {
+     "id": "alice",
+     "label": "Alice",
+     "sub": "her wallet"
+    },
+    {
+     "id": "all",
+     "label": "Validators",
+     "sub": "check every payment"
+    }
+   ],
+   "steps": [
+    {
+     "from": "bob",
+     "to": "alice",
+     "label": "Bob gives Alice an address",
+     "detail": "That happens outside the ledger, in a chat for example."
+    },
+    {
+     "from": "alice",
+     "to": "alice",
+     "label": "Alice's wallet seals the envelopes",
+     "detail": "It also works out the mark of the coin that she spends."
+    },
+    {
+     "from": "alice",
+     "to": "alice",
+     "label": "Alice's wallet makes the proof",
+     "detail": "The proof shows that the coin, the mark, the envelopes and the range are right. It names neither the coin nor an amount."
+    },
+    {
+     "from": "alice",
+     "to": "all",
+     "label": "Alice's wallet sends the payment",
+     "detail": "Mark, envelopes and proof go out, signed, with a locked message for Bob."
+    },
+    {
+     "from": "all",
+     "to": "all",
+     "label": "The validators check the proof, the mark and the sum",
+     "detail": "They add the envelopes without opening one. Only then does the payment go on the ledger."
+    },
+    {
+     "from": "all",
+     "to": "bob",
+     "label": "Bob's wallet opens the locked message",
+     "detail": "It tries its key on the message of every new payment, and this one opens."
+    }
+   ]
+  },
+  "n37-frost": {
+   "title": "A group signs with FROST",
+   "actors": [
+    {
+     "id": "signers",
+     "label": "17 signers",
+     "sub": "one share each"
+    },
+    {
+     "id": "helper",
+     "label": "Coordinator",
+     "sub": "passes things on"
+    },
+    {
+     "id": "checker",
+     "label": "Checker",
+     "sub": "has the public key"
+    }
+   ],
+   "steps": [
+    {
+     "from": "signers",
+     "to": "helper",
+     "label": "The public halves of the masks",
+     "detail": "64 bytes from each signer. This can happen before the message is known."
+    },
+    {
+     "from": "helper",
+     "to": "signers",
+     "label": "The message, and all public halves",
+     "detail": "Now every signer can work out the same public number."
+    },
+    {
+     "from": "signers",
+     "to": "helper",
+     "label": "A part from every signer",
+     "detail": "A mask, plus the share times public numbers: 32 bytes each."
+    },
+    {
+     "from": "helper",
+     "to": "helper",
+     "label": "The parts are added up into one signature",
+     "detail": "The coordinator never sees a share, and never sees the key."
+    },
+    {
+     "from": "helper",
+     "to": "checker",
+     "label": "One ordinary signature",
+     "detail": "The checker uses the one public key of the group and the usual check."
+    }
+   ]
+  },
+  "n38-recovery": {
+   "title": "Getting a key back in two round trips",
+   "actors": [
+    {
+     "id": "u",
+     "label": "You",
+     "sub": "only a password"
+    },
+    {
+     "id": "s",
+     "label": "Two servers",
+     "sub": "one may be bad"
+    }
+   ],
+   "steps": [
+    {
+     "from": "u",
+     "to": "s",
+     "label": "Your user name",
+     "detail": "You ask both servers for help and tell them who you are. The password stays with you."
+    },
+    {
+     "from": "s",
+     "to": "u",
+     "label": "Two pieces of a random number",
+     "detail": "Each server sends its own piece, taken from the next unused ticket. Neither knows the piece of the other."
+    },
+    {
+     "from": "u",
+     "to": "s",
+     "label": "A hash of the pieces and your password",
+     "detail": "Both servers get the same hash. A bad server does not know the honest one's piece, so it cannot test passwords against it."
+    },
+    {
+     "from": "s",
+     "to": "u",
+     "label": "Answers that open the key",
+     "detail": "Each server answers once and counts it. The answers open your key only if the password was right."
+    }
+   ]
+  },
+  "n40-contrary": {
+   "title": "A checker meets the contrary program",
+   "actors": [
+    {
+     "id": "you",
+     "label": "You",
+     "sub": "the builder"
+    },
+    {
+     "id": "new",
+     "label": "Contrary program",
+     "sub": "does the opposite"
+    },
+    {
+     "id": "chk",
+     "label": "Checker",
+     "sub": "a copy, built in"
+    }
+   ],
+   "steps": [
+    {
+     "from": "you",
+     "to": "new",
+     "label": "Build in the checker",
+     "detail": "A checker is a program, so a copy of it fits inside another program."
+    },
+    {
+     "from": "new",
+     "to": "chk",
+     "label": "Will I stop?",
+     "detail": "The contrary program asks the copy about itself."
+    },
+    {
+     "from": "chk",
+     "to": "new",
+     "label": "You will stop",
+     "detail": "The copy gives its verdict."
+    },
+    {
+     "from": "new",
+     "to": "new",
+     "label": "It runs on forever",
+     "detail": "It does the opposite, so the verdict was wrong."
+    }
+   ]
+  },
+  "n41-check": {
+   "title": "From an idea to a proof that you can rely on",
+   "actors": [
+    {
+     "id": "a",
+     "label": "Author",
+     "sub": "a person or a program"
+    },
+    {
+     "id": "c",
+     "label": "The core",
+     "sub": "a small checker"
+    },
+    {
+     "id": "y",
+     "label": "You",
+     "sub": "want to rely on it"
+    }
+   ],
+   "steps": [
+    {
+     "from": "a",
+     "to": "c",
+     "label": "A claim, and a proof with every step",
+     "detail": "Clever programs may have helped to write it. The core does not ask."
+    },
+    {
+     "from": "c",
+     "to": "a",
+     "label": "Refused: one step does not follow",
+     "detail": "The author repairs the step and sends the proof again. Nothing is lost but time."
+    },
+    {
+     "from": "c",
+     "to": "y",
+     "label": "Accepted",
+     "detail": "Every step follows from the rules and from the steps before it."
+    },
+    {
+     "from": "y",
+     "to": "a",
+     "label": "What exactly did you claim?",
+     "detail": "You read the claim and the definitions of its words. Only you can tell whether it is the one you wanted."
     }
    ]
   }
@@ -4925,6 +5574,4001 @@
    "explanation": "Swapping ECDSA for ML-DSA everywhere grows the cryptographic bytes in a handshake from hundreds to about 15 KB, because a chain carries several signatures and keys. Verifying them is not the problem, and ML-DSA does fit in X.509: the lesson says such chains are workable for private PKI. One-time keys belong to LMS and XMSS, which are used for firmware, not for web certificates.",
    "anchor": {
     "section": "the-certificate-size-problem"
+   }
+  },
+  {
+   "id": "p22-01",
+   "topic": 22,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "A note says that Lean accepts the proof of its main result. What does that tell you?",
+   "choices": [
+    "Experts in the field have read the note and agree with it",
+    "The summary at the top describes the result correctly",
+    "Every step of the proof follows from the rules",
+    "The problem behind the result really is hard"
+   ],
+   "answer": 2,
+   "explanation": "Lean goes through the steps of a proof and accepts it only if each one follows. It does not read the summary, it does not know what experts think, and it takes assumptions as given. Those three things are still up to people.",
+   "anchor": {
+    "section": "what-a-checked-proof-tells-you",
+    "folds": []
+   }
+  },
+  {
+   "id": "p22-02",
+   "topic": 22,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "What stands behind each claim? Match the kind to the example.",
+   "pairs": [
+    [
+     "Proved",
+     "A one-time pad cannot be broken"
+    ],
+    [
+     "Proved, if",
+     "A key exchange is safe as long as a hidden shuffle is hard to find"
+    ],
+    [
+     "Measured",
+     "FrodoKEM locks up a key in 108 millionths of a second"
+    ],
+    [
+     "Best so far",
+     "Finding an AES-128 key takes about 2¹²⁶ tries"
+    ]
+   ],
+   "explanation": "Shannon proved that the pad needs no belief that something is hard. The key exchange is proved from such a belief. The speed was timed on one machine. The number for AES comes from the fastest attack that anyone has published for today's computers, and a faster one may still turn up.",
+   "anchor": {
+    "section": "four-kinds-of-claim",
+    "folds": []
+   }
+  },
+  {
+   "id": "p22-03",
+   "topic": 22,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Lean can accept a proof even though the text around it promises more than the theorem says.",
+   "answer": true,
+   "explanation": "Lean sees only the theorem and its proof, never the summary or the headline. If the text claims too much, the proof is still fine and Lean still says yes. That is why somebody has to read the exact statement.",
+   "anchor": {
+    "section": "what-a-checked-proof-tells-you",
+    "folds": []
+   }
+  },
+  {
+   "id": "p22-04",
+   "topic": 22,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "A valid certificate and a proof accepted by Lean share one blind spot. Which?",
+   "choices": [
+    "Neither says whether the claim it confirms is the one you care about",
+    "Both count only if the person who made them has a very good name",
+    "Both stop being valid once a certain date has passed",
+    "Neither can be checked a second time by anybody else"
+   ],
+   "answer": 0,
+   "explanation": "The certificate confirms who holds a key, not that the shop is honest. The proof confirms a theorem, not that the theorem means what the text says. Only certificates expire, and both checks can be repeated by anyone.",
+   "anchor": {
+    "section": "what-a-checked-proof-tells-you",
+    "folds": []
+   }
+  },
+  {
+   "id": "p22-05",
+   "topic": 22,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "A theorem says that a key exchange is safe if a hidden shuffle is hard to find. Lean accepted the proof. Next year somebody finds such shuffles in a minute. Which link gives way?",
+   "chain": [
+    {
+     "label": "The theorem: safe, if the shuffle is hard to find",
+     "detail": "Accepted by Lean, word for word"
+    },
+    {
+     "label": "The steps of the proof",
+     "detail": "Each one checked against the rules"
+    },
+    {
+     "label": "The assumption: the shuffle is hard to find",
+     "detail": "Believed by many, proved by nobody"
+    }
+   ],
+   "answer": 2,
+   "explanation": "Only the assumption fails. The theorem was an if-then sentence, and it stays true, and so do its steps. But the \"if\" no longer holds, so the theorem no longer protects anything. This is what \"proved, if\" means.",
+   "anchor": {
+    "section": "what-a-checked-proof-tells-you",
+    "folds": []
+   }
+  },
+  {
+   "id": "p22-06",
+   "topic": 22,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What does the front page of the collection promise its readers?",
+   "choices": [
+    "That at least two experts reviewed every result",
+    "That mistakes will be fixed when readers report them",
+    "That the designs are ready for use in real systems",
+    "Very little: these are rough notes, handed over as is"
+   ],
+   "answer": 3,
+   "explanation": "The front page speaks of rough notes and working ideas, gives no warranty, and takes no corrections from outside. It does not say who read the notes before they came out. What it offers is tools with which anyone can repeat its checks.",
+   "anchor": {
+    "section": "who-wrote-them-and-what-they-promise",
+    "folds": []
+   }
+  },
+  {
+   "id": "p22-07",
+   "topic": 22,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Other people had published some of the results a few weeks before the notes. What follows from that?",
+   "choices": [
+    "The notes must have been copied, so they are worth nothing now",
+    "The results are more believable, and not Claude's alone",
+    "The earlier papers must have had a serious mistake in them",
+    "The proofs that Lean accepted do not count any longer"
+   ],
+   "answer": 1,
+   "explanation": "Two proofs of the same result support each other. The notes name the earlier papers, and most of them say that their own proof was found independently. A proof that Lean accepts stays accepted, whoever was first.",
+   "anchor": {
+    "section": "who-got-there-first",
+    "folds": []
+   }
+  },
+  {
+   "id": "p22-08",
+   "topic": 22,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "An outsider ran the collection's checker again, and all 204 theory notes passed. What does that add?",
+   "choices": [
+    "It shows that the theorems really say what the papers say",
+    "It shows that the hard problems in the notes really are hard",
+    "It confirms, on other machines, that Lean accepts the proofs",
+    "It confirms the speeds that the engineering projects measured"
+   ],
+   "answer": 2,
+   "explanation": "The run repeated the computer check on other machines, by someone else who used Claude Code for it. The outsider says plainly that whether a statement matches the paper is for a person to judge. The sixteen engineering projects were not part of the run.",
+   "anchor": {
+    "section": "who-got-there-first",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p22-09",
+   "topic": 22,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "These Notes lessons are an independent second opinion on the notes.",
+   "answer": false,
+   "explanation": "The notes are signed by Claude, and the lessons were written with Claude too. The same blind spot could sit in both. For a second opinion, follow the links under Sources. Claude also helped with the outside run and with some of the earlier papers.",
+   "anchor": {
+    "section": "who-wrote-them-and-what-they-promise",
+    "folds": []
+   }
+  },
+  {
+   "id": "p23-01",
+   "topic": 23,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "You lock a message with a one-time pad. Eve has every computer in the world. What can she find out?",
+   "choices": [
+    "The first few letters of it",
+    "Only how long the message is",
+    "Everything, after some years",
+    "Which key you have picked"
+   ],
+   "answer": 1,
+   "explanation": "For every message of that length there is a key that fits, and all keys are equally likely. So the locked bits tell Eve nothing about the content, however long she computes. The length is the only thing a pad does not hide.",
+   "anchor": {
+    "section": "one-key-for-both-sides",
+    "folds": []
+   }
+  },
+  {
+   "id": "p23-02",
+   "topic": 23,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "A key of 57 bits takes about twice as long to find by trying as a key of 56 bits.",
+   "answer": true,
+   "explanation": "Every bit has two possible values, so one more bit doubles the number of keys. That is why small additions to a key matter so much. Ten more bits already make the search about a thousand times longer.",
+   "anchor": {
+    "section": "counting-the-tries",
+    "folds": []
+   }
+  },
+  {
+   "id": "p23-03",
+   "topic": 23,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each tool to what it does.",
+   "pairs": [
+    [
+     "Cipher",
+     "Scrambles and unscrambles with the same key"
+    ],
+    [
+     "Hash function",
+     "Turns any input into a short fingerprint"
+    ],
+    [
+     "Public key",
+     "Locks a message, and anyone may have it"
+    ],
+    [
+     "Private key",
+     "Opens the message, and only its owner has it"
+    ]
+   ],
+   "explanation": "A cipher needs the same key on both sides. A hash function has no key at all. With a key pair the two jobs are split, so that a stranger can lock a message for you without being able to open it.",
+   "anchor": {
+    "section": "anyone-can-lock-one-can-open",
+    "folds": []
+   }
+  },
+  {
+   "id": "p23-04",
+   "topic": 23,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "Two friends use a one-time pad, and Eve still learns something. Which part of the plan is to blame?",
+   "chain": [
+    {
+     "label": "They draw the key with dice",
+     "detail": "Every key is equally likely"
+    },
+    {
+     "label": "They hand it over in person",
+     "detail": "Nobody else has seen it"
+    },
+    {
+     "label": "They use it for Monday's message and for Tuesday's",
+     "detail": "The two messages are equally long"
+    },
+    {
+     "label": "They burn it after that",
+     "detail": "No copy is left"
+    }
+   ],
+   "answer": 2,
+   "explanation": "A pad may be used only once. With two messages under the same key, Eve mixes the two locked rows together. The key drops out, and what is left shows how the two messages differ.",
+   "anchor": {
+    "section": "one-key-for-both-sides",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p23-05",
+   "topic": 23,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Finding a fingerprint that starts with three zeros takes about 4,096 tries. How many does it take for four zeros?",
+   "choices": [
+    "About 4,097",
+    "About 8,192",
+    "About 65,536",
+    "About 16 million"
+   ],
+   "answer": 2,
+   "explanation": "Each digit of the fingerprint has 16 possible values, and a good hash function hits each of them equally often. So every further zero makes the search 16 times as long. The answer is still checked in a single step.",
+   "anchor": {
+    "section": "fingerprints",
+    "folds": []
+   }
+  },
+  {
+   "id": "p23-06",
+   "topic": 23,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the life of a small RSA lock in order.",
+   "items": [
+    "You pick two primes, 53 and 61, and keep them secret",
+    "You publish their product, 3233, together with the number 17",
+    "A stranger locks a number with 17 and 3233",
+    "You open it with 413, which you worked out from the two primes"
+   ],
+   "explanation": "The product can be public, because going back from a large product to its two primes is hard. The primes are the trapdoor. Whoever has them can work out the private key, and then opening is as easy as locking.",
+   "anchor": {
+    "section": "anyone-can-lock-one-can-open",
+    "folds": []
+   }
+  },
+  {
+   "id": "p23-07",
+   "topic": 23,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "A paper proves: whoever breaks our lock could also solve problem P. What do you still have to believe?",
+   "choices": [
+    "That problem P is hard",
+    "That problem P has been solved",
+    "That such a breaker exists",
+    "Nothing, the proof settles it"
+   ],
+   "answer": 0,
+   "explanation": "The proof only ties the two together. If P is hard, the lock holds. If somebody finds a quick way to solve P, the proof is still correct, but it no longer protects anything. P is the assumption.",
+   "anchor": {
+    "section": "what-hard-means",
+    "folds": []
+   }
+  },
+  {
+   "id": "p23-08",
+   "topic": 23,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Why do people call SHA-256 one-way?",
+   "choices": [
+    "It has been proved that no way back exists",
+    "The way back needs a private key",
+    "Nobody has published a way back other than trying",
+    "Its fingerprints are deleted after they are used"
+   ],
+   "answer": 2,
+   "explanation": "Nobody has proved that SHA-256, or any other function, is one-way. What we have is experience: since 2001 nobody has published a better way back than trying. Much of cryptography rests on this kind of experience.",
+   "anchor": {
+    "section": "fingerprints",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p23-09",
+   "topic": 23,
+   "difficulty": "hard",
+   "type": "tf",
+   "prompt": "It has been proved that breaking RSA is exactly as hard as splitting its public number into two primes.",
+   "answer": false,
+   "explanation": "One direction is certain: whoever splits the number can break RSA. Whether breaking RSA always means splitting the number is an open question. There might be a way in that never finds the primes.",
+   "anchor": {
+    "section": "what-hard-means",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p24-01",
+   "topic": 24,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Bob says the label of his puzzle out loud. Why does that not give the secret away?",
+   "choices": [
+    "Eve can hear Alice but not Bob, so she never learns the label",
+    "Labels are inside the puzzles, so Eve cannot tell which one it came from",
+    "The label is locked with a key that only Alice and Bob already share",
+    "Every label changes once it is spoken, so it is useless to a listener"
+   ],
+   "answer": 1,
+   "explanation": "Eve hears the label perfectly well. But nothing on the outside of a puzzle shows its label, so she has to solve puzzle after puzzle until that label turns up. Alice only has to look it up in her list.",
+   "anchor": {
+    "section": "the-puzzle-trick"
+   }
+  },
+  {
+   "id": "p24-02",
+   "topic": 24,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Alice and Bob double the number of puzzles. What happens to everyone's work?",
+   "choices": [
+    "Theirs doubles and Eve's doubles too",
+    "Theirs stays the same and Eve's doubles",
+    "Theirs doubles and Eve's goes up four times",
+    "Theirs goes up four times and Eve's doubles"
+   ],
+   "answer": 2,
+   "explanation": "Eve's work is the square of theirs: up to n puzzles, with up to n tries for each. Twice the puzzles means twice the puzzles to search and twice the tries for each, so four times the work.",
+   "anchor": {
+    "section": "how-big-is-the-head-start"
+   }
+  },
+  {
+   "id": "p24-03",
+   "topic": 24,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "The reason websites do not use Merkle's puzzles is that somebody broke them.",
+   "answer": false,
+   "explanation": "Nobody broke them. The square is too small a head start: at the strength expected today, each side would have to compute about 18 billion billion hashes. Going by the attacks published so far, Diffie-Hellman and its successors give a far bigger one on today's computers.",
+   "anchor": {
+    "section": "how-big-is-the-head-start"
+   }
+  },
+  {
+   "id": "p24-04",
+   "topic": 24,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the puzzle exchange in order.",
+   "items": [
+    "Alice makes many puzzles and keeps a list of labels and secrets",
+    "Alice sends every puzzle in the open",
+    "Bob picks one puzzle at random and solves it",
+    "Bob says out loud which label he found",
+    "Alice looks the label up and finds the same secret"
+   ],
+   "explanation": "Alice needs her list before anything is sent, and Bob can only name a label after he has solved a puzzle. The last step is quick because Alice wrote the list herself. Eve hears steps two and four.",
+   "anchor": {
+    "section": "the-puzzle-trick"
+   }
+  },
+  {
+   "id": "p24-05",
+   "topic": 24,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match the people to what they did.",
+   "pairs": [
+    [
+     "Ralph Merkle",
+     "Invented the puzzles as a student in 1974"
+    ],
+    [
+     "Impagliazzo and Rudich",
+     "Proved in 1989 that there is a ceiling"
+    ],
+    [
+     "Barak and Mahmoody",
+     "Found that the ceiling is the square"
+    ],
+    [
+     "Diffie and Hellman",
+     "Published the method the web uses instead"
+    ],
+    [
+     "Lov Grover",
+     "Found the quantum search method"
+    ]
+   ],
+   "explanation": "Merkle's idea came first, and the later proofs show it was already the best of its kind. Diffie and Hellman took another road, through number theory, and that is the one the web took.",
+   "anchor": {
+    "section": "who-is-who"
+   }
+  },
+  {
+   "id": "p24-06",
+   "topic": 24,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "In the picture of the hash function as a big public table, how does Eve catch up?",
+   "choices": [
+    "She looks up every entry that Alice or Bob may well have looked up",
+    "She looks up the whole table once and keeps a copy of it for later",
+    "She waits until Alice and Bob have finished and then asks them again",
+    "She guesses one entry at random and hopes that it is the shared one"
+   ],
+   "answer": 0,
+   "explanation": "Alice and Bob can only share a secret through an entry both of them looked at. Their messages make some entries likelier than others, and only so many can be likely, so Eve can afford to look up all of those.",
+   "anchor": {
+    "section": "could-anyone-do-better"
+   }
+  },
+  {
+   "id": "p24-07",
+   "topic": 24,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "A quantum computer wipes out the head start of Merkle's original puzzles.",
+   "answer": true,
+   "explanation": "Quantum search finds one item among n in about the square root of n steps, which brings Eve's work down to about n, the same as Alice and Bob. Note 81 designs a different puzzle that wins the square back.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "eve-with-a-quantum-computer"
+    ]
+   }
+  },
+  {
+   "id": "p24-08",
+   "topic": 24,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What does note 84 say about Alice's pile of puzzles?",
+   "choices": [
+    "A hash tree can shrink it to a single short fingerprint",
+    "It can be kept secret, so its size does not matter much",
+    "It gets smaller by itself as computers become faster",
+    "Making it smaller also makes less work for Eve"
+   ],
+   "answer": 3,
+   "explanation": "A hash tree did that for signature keys, but with a hash function alone no trick can do it here. The smaller the pile, the less work Eve has left, because she can forge a key that fits what Alice published.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "fewer-puzzles"
+    ]
+   }
+  },
+  {
+   "id": "p24-09",
+   "topic": 24,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Note 88 takes no perfect hash function and no hard problem for granted. What can it still prove?",
+   "choices": [
+    "Eve needs the square of the work of Alice and Bob",
+    "No stranger will ever be able to work out the secret",
+    "Eve needs a little more work than Alice and Bob together",
+    "Merkle's puzzles are safe enough for everyday use today"
+   ],
+   "answer": 2,
+   "explanation": "Counted in logic gates, Eve provably needs 7% more steps than Alice and Bob together, and 25% more at far larger sizes. That is worthless as protection, and the note says so. What makes it special is that it rests on no guess at all.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "nothing-assumed-at-all"
+    ]
+   }
+  },
+  {
+   "id": "p25-01",
+   "topic": 25,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What is the trapdoor in an RSA key?",
+   "choices": [
+    "The public number, which everybody may use to lock a message",
+    "The two secret primes, which make opening a message easy",
+    "The padding, which is added to a message before it is locked",
+    "A weak spot that the inventors left in and never talked about"
+   ],
+   "answer": 1,
+   "explanation": "Whoever knows the two primes can work out the private key at once. Everybody else would have to find them from the public number, and nobody has published a quick way to do that on an ordinary computer. A weak spot that somebody keeps quiet about would be a backdoor, which is something else.",
+   "anchor": {
+    "section": "rsa-is-built-around-its-shortcut"
+   }
+  },
+  {
+   "id": "p25-02",
+   "topic": 25,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "In the problem with the random places, whoever picked the places can work out the secret quickly.",
+   "answer": false,
+   "explanation": "The places are picked at random and published. Nothing is hidden in them, so the person who picked them is no better off than anybody else. That is the difference from RSA, where the owner of the key has kept the two primes.",
+   "anchor": {
+    "section": "a-problem-with-no-shortcut-inside"
+   }
+  },
+  {
+   "id": "p25-03",
+   "topic": 25,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "In the notes' way to public keys, what lets the owner open a message?",
+   "choices": [
+    "An ordinary secret key, which is also hidden in the public program",
+    "A secret pattern among the random places, which the owner planted",
+    "Two secret primes, which the program multiplies whenever it is run",
+    "A second version of the program, which runs all steps in reverse"
+   ],
+   "answer": 0,
+   "explanation": "The owner keeps a random key. The public program contains the same key, scrambled so that nobody can read it. Planting a pattern among the places is how some earlier schemes worked. Nothing is ever run in reverse.",
+   "anchor": {
+    "section": "put-the-shortcut-into-a-program"
+   }
+  },
+  {
+   "id": "p25-04",
+   "topic": 25,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "A stranger has sent y and a locked message. What does the receiver do next?",
+   "flow": "n25-program",
+   "pauseAfter": 4,
+   "choices": [
+    "Run the program backwards to get x",
+    "Ask the sender which x they picked",
+    "Mix y with the secret key",
+    "Try every x until one gives this y"
+   ],
+   "answer": 2,
+   "explanation": "The receiver has the key that is inside the program, so they can do its last step themselves. Out comes the same session key, and the message opens. They never need x, and nothing has to be undone.",
+   "anchor": {
+    "section": "put-the-shortcut-into-a-program"
+   }
+  },
+  {
+   "id": "p25-05",
+   "topic": 25,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Eve has the scrambled public program and has seen y. Why can she not get the session key?",
+   "choices": [
+    "The program answers only to people whose names the owner has put in",
+    "The program gives a new session key every time, even for the same x",
+    "The program checks a password before it hands out any session key",
+    "The program asks for an x, and y does not show which one was used"
+   ],
+   "answer": 3,
+   "explanation": "Eve may run the program as often as she likes. But it gives out session keys only for an x that is typed in, and nobody can work out x from y. She cannot read the key in the program either, because it is scrambled.",
+   "anchor": {
+    "section": "put-the-shortcut-into-a-program",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p25-06",
+   "topic": 25,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "According to note 33, how good does the scrambler have to be?",
+   "choices": [
+    "Its result must be no longer than the program that was put in",
+    "It must finish within seconds, even for a program with long inputs",
+    "It must need a little less work than writing out all the answers",
+    "It must work without a mistake for at least half of all programs"
+   ],
+   "answer": 2,
+   "explanation": "The table of all answers hides a program perfectly but takes far too long to write. The note claims that a scrambler has to beat it only by a little: for T answers, T to the power 0.99 steps are enough, together with a one-way function.",
+   "anchor": {
+    "section": "the-scrambler-may-be-very-weak"
+   }
+  },
+  {
+   "id": "p25-07",
+   "topic": 25,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the argument of the two notes in order, from what is assumed to what follows.",
+   "items": [
+    "The problem with the random places is hard",
+    "Nobody can see through a certain weak scrambler",
+    "A secret key inside a public program stays hidden",
+    "Strangers can lock messages that only the owner can open"
+   ],
+   "explanation": "Everything rests on the first line, which nobody has proved. Note 18 claims the step from the problem to the weak scrambler. Note 33 claims the steps from such a scrambler to public keys.",
+   "anchor": {
+    "section": "what-the-notes-add"
+   }
+  },
+  {
+   "id": "p25-08",
+   "topic": 25,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match the words to what they mean.",
+   "pairs": [
+    [
+     "One-way function",
+     "Easy to compute, hard to undo"
+    ],
+    [
+     "Trapdoor",
+     "A secret that makes the undoing easy"
+    ],
+    [
+     "Obfuscation",
+     "Same answers, but nobody sees how they are made"
+    ],
+    [
+     "Answer table",
+     "Every possible input, each with its answer"
+    ],
+    [
+     "Goldreich's function",
+     "Mixes a few secret bits from random places"
+    ]
+   ],
+   "explanation": "RSA is a one-way function with a trapdoor. Goldreich's function comes without one, so the notes hide a key in a scrambled program instead. The answer table is what the scrambler has to beat.",
+   "anchor": {
+    "section": "key-terms"
+   }
+  },
+  {
+   "id": "p25-09",
+   "topic": 25,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Even if every proof in the two notes is right, the problem with the random places could still turn out to be easy.",
+   "answer": true,
+   "explanation": "The notes claim an \"if\": public keys follow if the problem is hard. Nobody has proved that it is, just as nobody has proved it for RSA. If somebody found a quick method tomorrow, the proofs would still be right, but they would promise nothing.",
+   "anchor": {
+    "section": "what-the-notes-add"
+   }
+  },
+  {
+   "id": "p25-10",
+   "topic": 25,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "In 1989 it was proved that a one-way function used as a sealed box cannot give strangers a strong secret. Why does that not rule out note 18?",
+   "choices": [
+    "Its proof looks inside: each published bit depends on only five bits",
+    "Its authors found a mistake in the old proof, which is now withdrawn",
+    "Its secret is much longer than any secret that the old proof allowed",
+    "Its proof is about quantum computers, which nobody knew of at the time"
+   ],
+   "answer": 0,
+   "explanation": "The old rule covers proofs that only put questions to a sealed box. The proof of note 18 uses how the function is built, namely that each result comes from five bits. A box full of pure chance has no such inside.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "was-this-not-proved-impossible"
+    ]
+   }
+  },
+  {
+   "id": "p26-01",
+   "topic": 26,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Why does Diffie-Hellman need its two secret steps to give the same result in either order?",
+   "choices": [
+    "Each step must be fast, and only steps like that are quick to compute",
+    "Eve must not learn which side sent its message first over the network",
+    "Each side applies its own step last, and both must land on the same value",
+    "The server signs the result, and a signature needs a fixed order of steps"
+   ],
+   "answer": 2,
+   "explanation": "Alice applies her secret step to what Bob sent, and Bob applies his to what Alice sent. They reach the same value only if the order of the two steps makes no difference. Speed and signing are separate matters.",
+   "anchor": {
+    "section": "diffie-hellman-needs-steps-that-can-swap-places",
+    "folds": []
+   }
+  },
+  {
+   "id": "p26-02",
+   "topic": 26,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "Both codes are published in the same tidy form, so the way the tables are written does not give the shuffle away.",
+   "answer": true,
+   "explanation": "Adding and multiplying rows changes how a table looks, not which code it is. The tidy form comes out the same however the code was made, so only the code itself is left to work with, and finding the shuffle from it is believed hard.",
+   "anchor": {
+    "section": "shuffle-a-code-then-try-to-find-the-shuffle",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p26-03",
+   "topic": 26,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "In note 19's staircase, why does the bottom stair give Alice's bit away?",
+   "choices": [
+    "It has a column of zeros, and no shuffle can hide a column of zeros",
+    "Bob writes Alice's bit into its last column before he shuffles it",
+    "Alice sends her bit in the open once the bottom has been reached",
+    "It is never shuffled at all, so anyone can compare it with the top"
+   ],
+   "answer": 0,
+   "explanation": "A column of zeros stays zeros wherever it is moved and whatever it is multiplied by. When Alice's bit is 1, her answers at the bottom show such a column; when it is 0, they are copies of the top. Bob and Eve both see which.",
+   "anchor": {
+    "section": "pass-the-code-back-and-forth",
+    "folds": []
+   }
+  },
+  {
+   "id": "p26-04",
+   "topic": 26,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "Bob has sent a shuffled stair, and Alice's secret bit is 1. What does Alice do next?",
+   "flow": "n26-walk",
+   "pauseAfter": 2,
+   "choices": [
+    "Undo Bob's shuffle, then step down",
+    "Send back every small change, shuffled",
+    "Send the same code back unchanged",
+    "Ask Bob where the columns went"
+   ],
+   "answer": 1,
+   "explanation": "Alice cannot see where Bob's shuffle moved the columns, and asking would give his secret away. So she makes every possible small change, shuffles each result and returns the whole list. Bob knows his shuffle and picks out the entry that is the next stair.",
+   "anchor": {
+    "section": "pass-the-code-back-and-forth",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p26-05",
+   "topic": 26,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "In note 19, from which secret do Alice and Bob make their key?",
+   "choices": [
+    "Alice's bit, which Bob reads off at the bottom of the staircase",
+    "Bob's guess at Alice's bit, which matches it a little more often than not",
+    "Bob's secret shuffle, which Alice works out from the list she sends",
+    "The bottom stair, which only the two of them have ever seen in full"
+   ],
+   "answer": 1,
+   "explanation": "Alice's bit is often exposed at the bottom, to Eve as well. The secret is Bob's guess: it matches Alice's bit slightly more often than chance, so she can predict it a little, yet it looks like a coin toss to Eve. Many runs and a majority vote turn it into a key.",
+   "anchor": {
+    "section": "pass-the-code-back-and-forth",
+    "folds": []
+   }
+  },
+  {
+   "id": "p26-06",
+   "topic": 26,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "In eKEX, the proof assumes that Eve cannot see the numbers inside the boxes.",
+   "answer": false,
+   "explanation": "The proof even grants Eve every number. What she cannot see is where a box came from, new or sent back, so the same numbers fit both stories, and who chose the last one stays secret.",
+   "anchor": {
+    "section": "who-chose-the-number",
+    "folds": []
+   }
+  },
+  {
+   "id": "p26-07",
+   "topic": 26,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why does one eKEX session send about 321 GB?",
+   "choices": [
+    "It sends every possible shuffle of the code, so that Eve cannot pick one out",
+    "It repeats each message thousands of times, in case some of them get lost",
+    "It sends the key through ML-KEM as well, and keeps both copies of every message",
+    "Its proof must guess part of the shuffle, so each round may change only a little"
+   ],
+   "answer": 3,
+   "explanation": "The proof has to guess part of the secret shuffle: one guess for each column that a party leaves in place, and each guess multiplies the proof's work. The columns that a round removes have to stay in place, so that Alice can find them. That is why a round can remove only a few dozen, and a conversation stretches to 121 rounds of large messages.",
+   "anchor": {
+    "section": "321-gigabytes-for-one-key",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p26-08",
+   "topic": 26,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match the words to what they mean.",
+   "pairs": [
+    [
+     "Key exchange",
+     "Two strangers agree on a key in public"
+    ],
+    [
+     "Code equivalence",
+     "Find the shuffle between two codes"
+    ],
+    [
+     "Relay",
+     "Send the answer back, shuffled again"
+    ],
+    [
+     "Staircase",
+     "Random at the top, zeros at the bottom"
+    ],
+    [
+     "ML-KEM",
+     "Today's standard key exchange, about 2 kB"
+    ]
+   ],
+   "explanation": "Key exchange is the goal, and code equivalence the hard problem underneath. The staircase and the relays carry the secret of note 19 through the conversation. ML-KEM is the yardstick for size: about 2 kB, against 321 GB for eKEX.",
+   "anchor": {
+    "section": "pass-the-code-back-and-forth",
+    "folds": []
+   }
+  },
+  {
+   "id": "p26-09",
+   "topic": 26,
+   "difficulty": "hard",
+   "type": "order",
+   "prompt": "Put the chain of note 19 in order, from what is assumed to what follows.",
+   "items": [
+    "Finding the shuffle of a random code is hard",
+    "A shuffled copy looks like an unrelated code",
+    "At the top, Alice's answers hide her bit",
+    "Bob's guess stays secret, and many runs give a key"
+   ],
+   "explanation": "Everything rests on the first line, which nobody has proved. Note 46 turns it into the second, the form that note 19 needs. The last two lines are the argument of note 19 itself.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": []
+   }
+  },
+  {
+   "id": "p26-10",
+   "topic": 26,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What does note 46 claim?",
+   "choices": [
+    "Telling a shuffled copy from an unrelated code is as hard as finding the shuffle",
+    "Finding the shuffle is hard, now proved for codes of every length and size",
+    "A shuffled copy can always be told apart, so LESS is no longer safe to use",
+    "Its proof already secures LESS at the sizes that were proposed for signing"
+   ],
+   "answer": 0,
+   "explanation": "The note claims that any test that tells shuffled copies from unrelated codes, even slightly, can be turned into a way to find the shuffle. It does not prove that either task is hard, and at practical sizes its reductions say nothing.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "telling-is-as-hard-as-finding"
+    ]
+   }
+  },
+  {
+   "id": "p27-01",
+   "topic": 27,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each lock to what holds it up.",
+   "pairs": [
+    [
+     "AES",
+     "The guess that nobody finds a shortcut through the cipher"
+    ],
+    [
+     "Key exchange on the web",
+     "The guess that certain math problems are hard"
+    ],
+    [
+     "One-time pad",
+     "A proof from 1949"
+    ],
+    [
+     "The lock of note 20",
+     "A proof that fetching data costs gates"
+    ]
+   ],
+   "explanation": "AES and the key exchange are the locks you use every day, and they rest on guesses that have held up well. The other two rest on proofs. But the pad needs a key delivered first, and the lock of note 20 is far too weak to use.",
+   "anchor": {
+    "section": "almost-every-lock-rests-on-a-guess",
+    "folds": []
+   }
+  },
+  {
+   "id": "p27-02",
+   "topic": 27,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What does \"nothing assumed\" mean in this lesson?",
+   "choices": [
+    "Nobody can ever break the lock, however long they compute",
+    "The lock is safer in practice than the ones you use today",
+    "The proof needs no guess about which problems are hard",
+    "The software has been tested and no mistake was found"
+   ],
+   "answer": 2,
+   "explanation": "It is a statement about the proof, not about strength. A lock can rest on a proof and still be far too weak to use, like the one of note 20. The locks you use are much stronger, as far as published attacks show, but that is a guess.",
+   "anchor": {
+    "section": "how-big-is-the-head-start",
+    "folds": []
+   }
+  },
+  {
+   "id": "p27-03",
+   "topic": 27,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the steps of Merkle's table in order.",
+   "items": [
+    "Alice computes one secret cell in each row",
+    "Alice publishes the first piece of each of her cells",
+    "Bob computes one whole row and recognizes a cell",
+    "Bob publishes the second piece of that cell",
+    "Alice finds that piece among her own cells"
+   ],
+   "explanation": "Bob can only recognize a cell after Alice has said how her cells begin. And Alice can only find the shared cell after Bob has published its second piece. What is left of the cell was never said, so it is their key.",
+   "anchor": {
+    "section": "merkle-s-table-you-need-a-little-eve-a-lot",
+    "folds": []
+   }
+  },
+  {
+   "id": "p27-04",
+   "topic": 27,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why does note 20 not fill its table with SHA-256 hashes?",
+   "choices": [
+    "That a hash function has no shortcut is a guess, not a proof",
+    "SHA-256 has been broken, so Eve could read the key from it",
+    "A hash function works only if both sides already share a key",
+    "A table of hashes would take far too long for Alice to publish"
+   ],
+   "answer": 0,
+   "explanation": "Nobody has published a shortcut in SHA-256, and it is not broken. But nobody has proved that there is none. The note wants cells that cost something for a reason it can prove, so it uses the cost of fetching words instead.",
+   "anchor": {
+    "section": "merkle-s-table-you-need-a-little-eve-a-lot",
+    "folds": []
+   }
+  },
+  {
+   "id": "p27-05",
+   "topic": 27,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "In the scheme of note 20, why does Eve need more gates than Alice and Bob?",
+   "choices": [
+    "The lists are secret, so she has to decrypt them before she can start",
+    "Her circuit is only allowed to use an older and slower kind of gate",
+    "She has to try every possible message until one of them looks right",
+    "They fetch a few words of a long list, and she needs a large share of it"
+   ],
+   "answer": 3,
+   "explanation": "The lists are public, and Eve may use any circuit she likes. But a circuit has to steer each word through switches. A few words cost little for each bit of the list. A large share of them, in a random order, costs more.",
+   "anchor": {
+    "section": "a-chip-has-to-steer-every-word",
+    "folds": []
+   }
+  },
+  {
+   "id": "p27-06",
+   "topic": 27,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "An ordinary computer also needs more and more extra work to break the scheme of note 20 as the scheme grows.",
+   "answer": false,
+   "explanation": "The head start exists only when you count gates. A computer that jumps to any word in one step breaks the scheme in about as many steps as it takes to use it. The note says so itself.",
+   "anchor": {
+    "section": "what-the-note-adds",
+    "folds": [
+     "encryption-with-nothing-assumed",
+     "how-the-proof-works",
+     "what-it-does-not-say"
+    ]
+   }
+  },
+  {
+   "id": "p27-07",
+   "topic": 27,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "You see two of three secret bits. Why can no rule for guessing the majority be right in 7 of the 8 cases?",
+   "choices": [
+    "Two of the three bits are always equal, so they tell you nothing at all",
+    "The same rule with its answers flipped would beat a coin toss at odd or even",
+    "The bit that you cannot see decides the majority in every one of the cases",
+    "Nobody has found such a rule so far, although many people have looked for it"
+   ],
+   "answer": 1,
+   "explanation": "The majority and the question \"odd or even?\" have opposite answers in 6 of the 8 cases. So 7 hits on the majority would give at least 5 on odd or even once you flip the answers. Without the last bit, that question is a coin toss.",
+   "anchor": {
+    "section": "why-eve-finds-no-shortcut",
+    "folds": []
+   }
+  },
+  {
+   "id": "p27-08",
+   "topic": 27,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "The scheme of note 20 rests on a proof, so a website would be better off with it than with today's key exchange.",
+   "answer": false,
+   "explanation": "The note itself says that the scheme would keep no data safe. The head start is tiny, and its proof starts at sizes nobody can build. Today's key exchange rests on a guess, but on one that has survived many years of attacks.",
+   "anchor": {
+    "section": "how-big-is-the-head-start",
+    "folds": []
+   }
+  },
+  {
+   "id": "p27-09",
+   "topic": 27,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Suppose somebody proves, with nothing assumed, that a public-key scheme withstands every fast attacker. What else would that settle?",
+   "choices": [
+    "Whether quantum computers can be built at a useful size",
+    "Whether a one-time pad can be used for many messages",
+    "Whether P and NP, quick to find and quick to check, differ",
+    "Whether SHA-256 behaves like a perfect source of chance"
+   ],
+   "answer": 2,
+   "explanation": "A guess at a private key is quick to check against the public key. If everything that is quick to check were also quick to find, no private key would be safe. So such a proof would show that the two differ, which is an open question.",
+   "anchor": {
+    "section": "almost-every-lock-rests-on-a-guess",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p27-10",
+   "topic": 27,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "If many messages are sent to one key of note 20, Eve's extra work for each message melts away.",
+   "answer": true,
+   "explanation": "Eve has to fetch the words from the public lists only once, and she can use them for every message to that key. So the promise of the note covers one message for each key.",
+   "anchor": {
+    "section": "what-the-note-adds",
+    "folds": [
+     "encryption-with-nothing-assumed",
+     "how-the-proof-works",
+     "what-it-does-not-say"
+    ]
+   }
+  },
+  {
+   "id": "p28-01",
+   "topic": 28,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Without wrong clues, elimination finds the secret bits at once. Why does it fail once a few clues are wrong?",
+   "choices": [
+    "The wrong clues change the secret bits, so there is no fixed answer left to find",
+    "Combining clues also combines their mistakes, so an answer built on a wrong clue is wrong",
+    "Computers cannot keep track of clues about bits once there are more than a few thousand",
+    "The wrong clues are marked as wrong, so the method has to find and skip them one by one"
+   ],
+   "answer": 1,
+   "explanation": "Elimination works by combining clues, and it combines their mistakes too. An answer built on a wrong clue is wrong, and it misses several other clues. Nobody says which clues are wrong, so you have to guess sets of clues and check each answer against all of them.",
+   "anchor": {
+    "section": "a-few-wrong-clues-make-an-easy-puzzle-hard",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p28-02",
+   "topic": 28,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "In the clue puzzle, each extra wrong clue roughly doubles the number of guesses needed on average.",
+   "answer": true,
+   "explanation": "Each wrong clue roughly halves the chance that a guess uses only good clues, so the average number of guesses about doubles: about 1, 2, 4 and 8 for 0 to 3 wrong clues in the toy. With 248 wrong clues, note 21 counts about 2²⁴⁶ guesses.",
+   "anchor": {
+    "section": "a-few-wrong-clues-make-an-easy-puzzle-hard",
+    "folds": []
+   }
+  },
+  {
+   "id": "p28-03",
+   "topic": 28,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each name to what it is.",
+   "pairs": [
+    [
+     "LPN",
+     "The bit puzzle itself: a few answers are wrong"
+    ],
+    [
+     "LWE",
+     "The clock puzzle itself: most answers are a little off"
+    ],
+    [
+     "ML-KEM",
+     "A key exchange on the clock puzzle, with a pattern"
+    ],
+    [
+     "HQC",
+     "A key exchange on the bit puzzle, with a pattern"
+    ],
+    [
+     "ShannonKEM",
+     "A key exchange on the bit puzzle, with no pattern"
+    ]
+   ],
+   "explanation": "LPN and LWE are the two kinds of mistakes: a few wrong bits, and small nudges on a clock. ML-KEM and HQC each add a pattern that keeps them small. ShannonKEM, from note 21, drops the pattern and pays for it in size.",
+   "anchor": {
+    "section": "rare-mistakes-and-small-mistakes",
+    "folds": []
+   }
+  },
+  {
+   "id": "p28-04",
+   "topic": 28,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why does ShannonKEM send about 190 times as many bytes as HQC?",
+   "choices": [
+    "It encrypts the whole file being sent, while HQC only ever sends a short key",
+    "It has to protect against quantum computers, which HQC was never designed to do",
+    "It uses a slow hash on purpose, and every step of that hash adds more bytes",
+    "Without a pattern each pair of secrets shares one bit, and it keeps a wide safety margin"
+   ],
+   "answer": 3,
+   "explanation": "Without a pattern, one secret on each side gives a single noisy bit, so each side sends about 80 sums of 8 kB. The wide safety margin doubles the size. HQC's pattern lets one pair of secrets share thousands of bits.",
+   "anchor": {
+    "section": "the-price-of-the-plain-problem",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p28-05",
+   "topic": 28,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "Bob has made his pad bits from Alice's sums and locked a short message with them. What happens next?",
+   "flow": "n28-exchange",
+   "pauseAfter": 3,
+   "choices": [
+    "Alice makes her own pad and unlocks the message",
+    "Bob sends his sums and the locked message",
+    "Bob sends Alice his 78 secrets so she can check",
+    "Eve hashes the locked message and gets the key"
+   ],
+   "answer": 1,
+   "explanation": "Bob can lock the message as soon as he has Alice's sums. Then he sends his own 78 sums together with the locked message: that is the ciphertext. Only after it arrives can Alice make her own pad and unlock.",
+   "anchor": {
+    "section": "how-mistakes-become-a-shared-key",
+    "folds": []
+   }
+  },
+  {
+   "id": "p28-06",
+   "topic": 28,
+   "difficulty": "hard",
+   "type": "tf",
+   "prompt": "Note 55 shows that ML-KEM, at the sizes in use, is as safe as the bit problem LPN.",
+   "answer": false,
+   "explanation": "No. The note says its results have no consequences at the sizes in use. Its proofs need enormous sizes, they are about LWE without a pattern, and even the best result reaches a smaller clock than encryption needs.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "from-bits-to-numbers",
+     "how-the-proof-works",
+     "what-it-does-not-say"
+    ]
+   }
+  },
+  {
+   "id": "p28-07",
+   "topic": 28,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put these in order of bytes sent for one exchange, smallest first.",
+   "items": [
+    "ML-KEM-512",
+    "HQC-1",
+    "FrodoKEM-640",
+    "ShannonKEM-1"
+   ],
+   "explanation": "ML-KEM-512 sends about 1.6 kB, HQC-1 about 6.7 kB, FrodoKEM-640 about 19 kB and ShannonKEM-1 about 1.29 MB. The two with a pattern are the smallest. The plain designs pay in size, and the one on codes pays far more.",
+   "anchor": {
+    "section": "the-price-of-the-plain-problem",
+    "folds": []
+   }
+  },
+  {
+   "id": "p28-08",
+   "topic": 28,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Note 55 uses sums with big numbers in them whose value is always 0 or 1. What do they do?",
+   "choices": [
+    "They let the table hold big numbers while each mistake counts at most once",
+    "They make a key on codes small enough to use, as HQC's pattern does for it",
+    "They hide the secret bits by multiplying them by numbers that nobody knows",
+    "They let an attacker turn every nudge on the clock back into a wrong bit"
+   ],
+   "answer": 0,
+   "explanation": "The big weights make the public table look random on a large clock. Because the sum itself is only 0 or 1, the mistakes it touches stay small, as LWE needs. That is how the note turns a few wrong bits into small nudges.",
+   "anchor": {
+    "section": "a-bridge-from-bits-to-numbers",
+    "folds": []
+   }
+  },
+  {
+   "id": "p28-09",
+   "topic": 28,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What does note 21's security proof take for granted?",
+   "choices": [
+    "That HQC and ML-KEM are both secure at the sizes that are in use today",
+    "Nothing at all: Lean has checked every step, so no assumption is left",
+    "That finding the errors in a random code is hard, and that the hash is ideal",
+    "That no quantum computer big enough to matter will ever be built"
+   ],
+   "answer": 2,
+   "explanation": "The proof assumes that decoding a random code is hard, and it treats the hash as ideal. Lean checks that the proof follows from these assumptions, not the assumptions themselves. Against quantum attackers the note proves a weaker bound, so it does not assume they never come.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "shannonkem-the-plain-problem"
+    ]
+   }
+  },
+  {
+   "id": "p28-10",
+   "topic": 28,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "ShannonKEM is a new NIST standard that replaces HQC.",
+   "answer": false,
+   "explanation": "No. ShannonKEM is a design in a research note, and it is not a standard. NIST chose HQC in March 2025 as its backup for ML-KEM. The note suggests ShannonKEM only for uses that should not depend on any pattern, such as an archive.",
+   "anchor": {
+    "section": "the-price-of-the-plain-problem",
+    "folds": []
+   }
+  },
+  {
+   "id": "p29-01",
+   "topic": 29,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "In note 90, what makes a design \"special\"?",
+   "choices": [
+    "It is faster or smaller than the other entries in the same competition",
+    "It hides something easy, publishes a hint, or rests on a made-up problem",
+    "It was the only entry in its competition that used that kind of problem",
+    "It is built to hold up against quantum computers as well as ordinary ones"
+   ],
+   "answer": 1,
+   "explanation": "A special design does not hand the attacker an ordinary case of a general problem. Something easy is hidden in it, a hint is published beside it, or the problem was invented for the design. That often saves space, but saving space is not the test.",
+   "anchor": {
+    "section": "counting-125-entries"
+   }
+  },
+  {
+   "id": "p29-02",
+   "topic": 29,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "ML-KEM counts as generic in note 90, although its numbers follow a pattern.",
+   "answer": true,
+   "explanation": "The pattern, called a ring, is public and hides nothing. That is why the note files ML-KEM under generic. Whether such a pattern adds any risk is another question, and the note says that it has too little data to answer it.",
+   "anchor": {
+    "section": "counting-125-entries",
+    "folds": [
+     "what-counts-as-broken",
+     "technical-detail",
+     "edge-case-ml-kem-counts-as-generic"
+    ]
+   }
+  },
+  {
+   "id": "p29-03",
+   "topic": 29,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "A team defends a new design that hides an easy set of equations. Which step of its argument does not hold?",
+   "chain": [
+    {
+     "label": "Random equations are hard",
+     "detail": "Nobody has published a fast way to solve large random sets of quadratic equations"
+    },
+    {
+     "label": "We start from an easy set",
+     "detail": "Some unknowns never meet, so the owner can solve it"
+    },
+    {
+     "label": "A secret mixing hides that",
+     "detail": "At first sight the published set looks random"
+    },
+    {
+     "label": "So ours is just as hard",
+     "detail": "An attacker has to solve a random set of equations"
+    }
+   ],
+   "answer": 3,
+   "explanation": "The attacker does not have to solve a random set. Under the disguise the weak spot is still there, and looking for it can be much faster. That is how Rainbow fell, while the random equations of MQDSS held.",
+   "anchor": {
+    "section": "a-disguise-and-what-is-under-it"
+   }
+  },
+  {
+   "id": "p29-04",
+   "topic": 29,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each design with what its attacker faces.",
+   "pairs": [
+    [
+     "Rainbow",
+     "An easy set of equations under a disguise"
+    ],
+    [
+     "SIKE",
+     "A hard problem with a hint published beside it"
+    ],
+    [
+     "MQDSS",
+     "Equations drawn at random"
+    ],
+    [
+     "WalnutDSA",
+     "A problem made for this one design"
+    ]
+   ],
+   "explanation": "Rainbow, SIKE and WalnutDSA are special, and all three were broken. MQDSS is generic. Its equations held, although a mistake in the steps around them had to be repaired. A disguise, a hint and a new problem each give an attacker something else to work on.",
+   "anchor": {
+    "section": "counting-125-entries",
+    "folds": [
+     "what-counts-as-broken",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p29-05",
+   "topic": 29,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why might hindsight make the gap look wider than it really is?",
+   "choices": [
+    "The judges knew the designs, so a famous break may have swayed a label",
+    "Attacks that were described in two papers may have been counted twice",
+    "The newest entries have had too little time for anyone to break them",
+    "The designers chose their own label when they entered the competition"
+   ],
+   "answer": 0,
+   "explanation": "The judges were two language models, and they recognized every entry from its description. If they knew that a design had fallen, they may have been quicker to call it special. It would take 24 wrong labels, all in the same direction, to remove the gap.",
+   "anchor": {
+    "section": "could-the-judges-have-been-swayed"
+   }
+  },
+  {
+   "id": "p29-06",
+   "topic": 29,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the steps of encryption from a random code in order.",
+   "items": [
+    "Each side picks a secret row with a few errors in it",
+    "Each side sends a summary of its row, made with the public table",
+    "Each side combines its own row with the summary it received",
+    "An error-correcting code repairs the bits that came out wrong"
+   ],
+   "explanation": "First come the secrets, then the summaries, which do not give the rows away. Each side combines its own row with the other's summary, and most of the resulting bits agree. The rest differ because the errors met in an odd number of places, and a code repairs those.",
+   "anchor": {
+    "section": "what-plain-costs-two-handfuls-that-must-miss",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p29-07",
+   "topic": 29,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Each side doubles its number of errors. How much room do they need now to miss each other as often as before?",
+   "choices": [
+    "The same room, because only the share of errors counts",
+    "Twice the room, because there are twice as many errors",
+    "Four times the room, because the number of pairs counts",
+    "Sixteen times the room, because both sides have doubled"
+   ],
+   "answer": 2,
+   "explanation": "Every error of one side can meet every error of the other, so the number of pairs counts. Twice the errors on both sides makes four times the pairs, and that takes four times the room. This is the birthday effect.",
+   "anchor": {
+    "section": "what-plain-costs-two-handfuls-that-must-miss"
+   }
+  },
+  {
+   "id": "p29-08",
+   "topic": 29,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What does the proof in note 92 rule out?",
+   "choices": [
+    "Any smaller scheme at 128-bit security, whatever its design looks like",
+    "Every attack on a random code, including those with a quantum computer",
+    "All encryption that sends less than 150 kB, lattice designs included",
+    "A cleverer decryption that keeps this kind of design small as levels grow"
+   ],
+   "answer": 3,
+   "explanation": "The theorem is about growth, and about one kind of design. Once the sizes are large enough, no fast way of decrypting gets below the simple count, if two problems are as hard as believed. It gives no minimum at 128 bits, and other kinds of design are much smaller.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "the-price-of-a-random-code"
+    ]
+   }
+  },
+  {
+   "id": "p29-09",
+   "topic": 29,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "Note 90 proves that a special design will be broken sooner or later.",
+   "answer": false,
+   "explanation": "The note is a count, and a count proves nothing about a single design. In the three competitions, 28 of the 65 special entries have not been broken, and 13 of those have not been weakened either.",
+   "anchor": {
+    "section": "counting-125-entries"
+   }
+  },
+  {
+   "id": "p29-10",
+   "topic": 29,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "A friend says: \"Our design is generic, so we can stop worrying.\" What does the count say?",
+   "choices": [
+    "Generic entries were broken as often as special ones, so that is wrong",
+    "A third had trouble, often with sizes or steps around the problem",
+    "None of them had any trouble, so your friend can indeed stop worrying",
+    "It says nothing about that, because it looked at special entries only"
+   ],
+   "answer": 1,
+   "explanation": "Only 4 of the 60 generic entries were broken. But 20 of them had some trouble: broken, weakened, or a mistake in the steps around the problem. A sound problem still needs sizes with a margin and careful steps around it.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "the-count",
+     "how-the-count-was-done",
+     "what-it-does-not-say"
+    ]
+   }
+  },
+  {
+   "id": "p30-01",
+   "topic": 30,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each part of SHA-3 to what it does.",
+   "pairs": [
+    [
+     "Outer part",
+     "Takes in the message and gives out the hash"
+    ],
+    [
+     "Inner part",
+     "Is never touched by a message block and never shown"
+    ],
+    [
+     "Stirring",
+     "Mixes all 1,600 bits by a public recipe"
+    ],
+    [
+     "End mark",
+     "Shows where the message stops"
+    ]
+   ],
+   "explanation": "Only the outer part has contact with the world. The stirring is what carries your message into the inner part, and it needs no key. The size of the inner part decides how much an attacker has to do.",
+   "anchor": {
+    "section": "soak-stir-squeeze",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-02",
+   "topic": 30,
+   "difficulty": "easy",
+   "type": "next",
+   "prompt": "SHA3-256 has just added the last block of a message to the outer part. What happens next?",
+   "flow": "n30-sponge",
+   "pauseAfter": 3,
+   "choices": [
+    "The first 256 bits are read off right away",
+    "The last block goes into the inner part too",
+    "The whole state is stirred again",
+    "The inner part is set back to zeros"
+   ],
+   "answer": 2,
+   "explanation": "Every block is followed by a stir, the last one too. Without it the end of the message would sit almost unmixed in the outer part, and the hash is read from there. The inner part is never filled directly and never cleared.",
+   "anchor": {
+    "section": "soak-stir-squeeze",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-03",
+   "topic": 30,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Two messages leave a sponge with the same inner part. Why is that enough to ruin it?",
+   "choices": [
+    "One more block evens out the outer parts, and from then on both give the same hash",
+    "The inner part is the secret key of the sponge, and now the two messages share it",
+    "The hash shows the inner part, so anyone can work back from it to the two messages",
+    "The stirring stops as soon as two inner parts agree, so nothing is mixed any more"
+   ],
+   "answer": 0,
+   "explanation": "You choose the blocks, so you can flip any bit of the outer part. The inner part you cannot steer. Once it agrees by luck, one block evens out the rest. The two states are then equal, and stay equal under every common ending.",
+   "anchor": {
+    "section": "the-part-no-one-can-reach",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-04",
+   "topic": 30,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the attack on a sponge with a tiny inner part in order.",
+   "items": [
+    "Stir one message after another and keep every inner part you see",
+    "Stop when an inner part turns up for the second time",
+    "Give the two messages a second block that evens out their outer parts",
+    "Add the same ending to both",
+    "Read off two equal hashes"
+   ],
+   "explanation": "The luck comes first: two messages must happen to share an inner part. Everything after that is under your control. With 8 inner bits about 20 messages are enough. With the 512 bits of SHA3-256 it takes about 2²⁵⁶.",
+   "anchor": {
+    "section": "the-part-no-one-can-reach",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-05",
+   "topic": 30,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "\"Against a quantum computer, a 256-bit hash has only 85 bits of safety.\" What does that saying leave out?",
+   "choices": [
+    "The method works for SHA-2 but not for SHA-3",
+    "The attacker needs the private key of the certificate",
+    "An ordinary computer already needs only 2⁸⁵ hashes",
+    "The attacker has to store about 2⁸⁵ hashes as well"
+   ],
+   "answer": 3,
+   "explanation": "The method of 1997 owes its speed to a table with about 2⁸⁵ entries, around 150,000 one-terabyte drives for every person alive. Note 95 claims a proof that no other method gets the same speed with little memory. For real sizes the proof is weaker.",
+   "anchor": {
+    "section": "quantum-speed-costs-memory",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-06",
+   "topic": 30,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "Four statements about two inputs with the same 256-bit hash. Which one is wrong?",
+   "chain": [
+    {
+     "label": "An ordinary computer",
+     "detail": "Finds such a pair after about 2¹²⁸ hashes"
+    },
+    {
+     "label": "A quantum computer with hardly any memory",
+     "detail": "Finds such a pair after about 2⁸⁵ hashes"
+    },
+    {
+     "label": "A quantum computer with a table",
+     "detail": "Four times the table means half as many hashes"
+    },
+    {
+     "label": "The famous 2⁸⁵",
+     "detail": "Takes a table of about 2⁸⁵ stored hashes"
+    }
+   ],
+   "answer": 1,
+   "explanation": "The speed comes from the table. With hardly any memory, the best quantum method known needs about 2¹²⁸ hashes, no better than an ordinary computer. Each time the table grows four times, the number of hashes is cut in half.",
+   "anchor": {
+    "section": "quantum-speed-costs-memory",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-07",
+   "topic": 30,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "For SHA3-256 the proof in note 94 reaches about 2¹⁶⁷ stirs. What does that number tell you?",
+   "choices": [
+    "How many stirs an attacker needs to find a collision in SHA3-256",
+    "For how many steps nobody can tell the sponge from a perfect hash",
+    "How many rounds of stirring SHA-3 would need to be safe",
+    "How many stirs it takes to get from a hash back to its message"
+   ],
+   "answer": 1,
+   "explanation": "The proof compares two rooms, one with a sponge and one with a perfect hash. A collision in a 256-bit hash costs less, but a perfect hash of that length has the same problem, so it does not give the sponge away.",
+   "anchor": {
+    "section": "two-rooms-you-cannot-tell-apart",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-08",
+   "topic": 30,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Note 94 proves that SHA-3's own stirring recipe has no weakness.",
+   "answer": false,
+   "explanation": "The note proves something about a sponge whose stirring recipe was drawn by chance. SHA-3's recipe was designed by people, and the note makes no claim about it. The proof shows that the design is sound, not that this recipe is as good as one drawn by chance.",
+   "anchor": {
+    "section": "two-rooms-you-cannot-tell-apart",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-09",
+   "topic": 30,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "In the proof, why does the helper file each state under the message that leads to it?",
+   "choices": [
+    "So that the visitor may read the notes and see that nobody is cheating",
+    "So that the notes take less space than the sponge itself would need",
+    "So that each state is written in one place and can vanish without a trace",
+    "So that the answers are no longer random and fit the hash by themselves"
+   ],
+   "answer": 2,
+   "explanation": "A quantum visitor can take a question back and then test whether anyone still remembers it. Filed by question, a state also stands in the next line of the notes, so it cannot disappear. Filed by message it stands in one place only.",
+   "anchor": {
+    "section": "the-helper-has-to-forget",
+    "folds": []
+   }
+  },
+  {
+   "id": "p30-10",
+   "topic": 30,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "These two notes give no reason to move certificates away from SHA-2.",
+   "answer": true,
+   "explanation": "Neither note breaks anything or repairs anything. One says how good the sponge design is, the other says that fast quantum searches for collisions need a gigantic memory. SHA-2 and SHA-3 both stay in use, with SHA-3 as the backup.",
+   "anchor": {
+    "section": "in-plain-english",
+    "folds": []
+   }
+  },
+  {
+   "id": "p31-01",
+   "topic": 31,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each part of a Feistel cipher to what it does.",
+   "pairs": [
+    [
+     "Round function",
+     "Scrambles one half with the round's key"
+    ],
+    [
+     "XOR",
+     "Mixes the scrambled half into the other half"
+    ],
+    [
+     "Swap",
+     "Lets the other half have its turn next round"
+    ],
+    [
+     "Decryption",
+     "Runs the same rounds in reverse order"
+    ]
+   ],
+   "explanation": "A round never needs to undo the round function. The half that went in is kept, so the same scramble can be worked out again and XORed away. That is why decryption is just the rounds in reverse order.",
+   "anchor": {
+    "section": "split-stir-swap",
+    "folds": []
+   }
+  },
+  {
+   "id": "p31-02",
+   "topic": 31,
+   "difficulty": "easy",
+   "type": "next",
+   "prompt": "A Feistel round has just XORed the scrambled right half into the left half. What happens next?",
+   "flow": "n31-round",
+   "pauseAfter": 2,
+   "choices": [
+    "The round function is run backwards",
+    "The halves swap",
+    "The left half goes into the round function too",
+    "The key is XORed into both halves"
+   ],
+   "answer": 1,
+   "explanation": "After the XOR the halves swap, so that the half that was just changed goes into the round function next time. Without the swap, every round would scramble the same half, and the other half would never be stirred.",
+   "anchor": {
+    "section": "split-stir-swap",
+    "folds": []
+   }
+  },
+  {
+   "id": "p31-03",
+   "topic": 31,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why can a Feistel cipher always be decrypted, even when its round function cannot be run backwards?",
+   "choices": [
+    "A secret inverse of the round function is stored with the key and used to decrypt",
+    "Each round keeps the half it scrambled, so the scramble can be redone and XORed away",
+    "Decryption tries every input of the round function until the output fits again",
+    "Every round applies the round function twice, and applying it twice always cancels it out"
+   ],
+   "answer": 1,
+   "explanation": "Decryption never runs the round function backwards. The half that went into it is still there after the round, so you work out the same scramble again and XOR it away. XOR twice with the same value changes nothing.",
+   "anchor": {
+    "section": "split-stir-swap",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p31-04",
+   "topic": 31,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "The five-round trick works only because the attacker can compute the round functions.",
+   "answer": true,
+   "explanation": "The attacker picks inputs for rounds 2 and 3 and works outwards to the plaintexts with the round functions. With secret round functions this is impossible, and Luby and Rackoff showed that four rounds already look random then.",
+   "anchor": {
+    "section": "public-parts-five-rounds-give-themselves-away",
+    "folds": []
+   }
+  },
+  {
+   "id": "p31-05",
+   "topic": 31,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the five-round trick in order.",
+   "items": [
+    "Pick two inputs for round 3",
+    "From the round-3 outputs, work out two inputs for round 2",
+    "Work backwards to four plaintexts with the public round functions",
+    "Have the four plaintexts encrypted",
+    "XOR the left halves of the four ciphertexts and get zero"
+   ],
+   "explanation": "Everything starts in the middle, which only public round functions allow. The choice for round 2 leaves round 4 with two inputs, each used twice, so the four ciphertext halves cancel. With a sixth round they no longer do.",
+   "anchor": {
+    "section": "public-parts-five-rounds-give-themselves-away",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p31-06",
+   "topic": 31,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "Four statements about Feistel ciphers and quantum questions. Which one is wrong?",
+   "chain": [
+    {
+     "label": "Questions in superposition",
+     "detail": "Proofs consider them; real systems do not answer them"
+    },
+    {
+     "label": "Three rounds, encryptions only",
+     "detail": "Broken by Simon's trick with about n questions"
+    },
+    {
+     "label": "Four rounds, decryptions too",
+     "detail": "Proved safe by note 110"
+    },
+    {
+     "label": "Five rounds, decryptions too",
+     "detail": "Proved safe by note 110, with a small margin at real sizes"
+    }
+   ],
+   "answer": 2,
+   "explanation": "Four rounds with decryptions are broken: Ito and colleagues showed it in 2019 with Simon's trick. Note 110 proves the next step up, five rounds, and four rounds only for an attacker who may not decrypt.",
+   "anchor": {
+    "section": "quantum-questions-need-one-round-more",
+    "folds": []
+   }
+  },
+  {
+   "id": "p31-07",
+   "topic": 31,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Note 113 proves 1,401 rounds for three inputs, and real AES has 10 to 14. What follows for AES?",
+   "choices": [
+    "AES needs more rounds before it can be trusted with three or more blocks",
+    "AES is safe against anyone who sees three ciphertexts or fewer",
+    "Nothing either way: the count is for a model, and the note says so",
+    "AES is now proved safe for two blocks at a time, but not for three"
+   ],
+   "answer": 2,
+   "explanation": "The proof is about AES with a fresh random key in every round. Its counts show what this method can prove, not what AES needs, and the note itself says they give no assurance about real AES. The ten rounds for two inputs are for the same model, so they prove nothing about real AES either.",
+   "anchor": {
+    "section": "looking-random-three-inputs-at-a-time",
+    "folds": []
+   }
+  },
+  {
+   "id": "p31-08",
+   "topic": 31,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "After these three notes, AES and the connections it protects need to change.",
+   "answer": false,
+   "explanation": "None of the notes attacks AES or any cipher in use. Two are about the Feistel design in idealized models, and the third counts rounds for a model of AES. Nothing changes for AES, for your connections or for your certificates.",
+   "anchor": {
+    "section": "in-plain-english",
+    "folds": []
+   }
+  },
+  {
+   "id": "p31-09",
+   "topic": 31,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "In AES-128, after how many rounds does one flipped plaintext bit reach all 16 bytes?",
+   "choices": [
+    "After two rounds",
+    "After one round",
+    "After five rounds",
+    "Only after all ten"
+   ],
+   "answer": 0,
+   "explanation": "Round 1 spreads the change over the four bytes of one column. Shifting the rows sends those four bytes into four columns, and round 2 spreads each change again, so all 16 bytes differ, whichever bit you flip.",
+   "anchor": {
+    "section": "aes-reaches-every-byte-in-two-rounds",
+    "folds": []
+   }
+  },
+  {
+   "id": "p31-10",
+   "topic": 31,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Why must the round counts in note 113 grow with the number of inputs t?",
+   "choices": [
+    "Every round does less and less as t grows, so more and more of them are needed",
+    "Each extra input needs its own S-box, so the block grows with t",
+    "AES must be run once per input, so the rounds add up over the t inputs",
+    "The keys must supply the randomness of t outputs, and a round adds one key"
+   ],
+   "answer": 3,
+   "explanation": "Each round key adds 128 random bits, and each of the t outputs needs about that many, so the count must grow with t. The surprise of the note is that the speed per round does not shrink as t grows.",
+   "anchor": {
+    "section": "looking-random-three-inputs-at-a-time",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p32-01",
+   "topic": 32,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "A secret was split with Shamir's scheme so that any three of six friends can rebuild it. A thief has stolen two shares. What does the thief know about the secret?",
+   "choices": [
+    "Two thirds of it, since three shares are needed",
+    "Enough to find the rest with a fast computer",
+    "Nothing: every possible secret still fits",
+    "Its first digits, but not its last ones"
+   ],
+   "answer": 2,
+   "explanation": "With one share too few there is exactly one curve for every possible secret, so nothing points to one secret more than to another. That does not depend on computing power: the two shares hold no information about the secret, so there is nothing to work out.",
+   "anchor": {
+    "section": "a-curve-that-hides-a-number",
+    "folds": []
+   }
+  },
+  {
+   "id": "p32-02",
+   "topic": 32,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "When three of seven people unlock an HSM with their cards, the signing key is put together from pieces stored on the cards.",
+   "answer": false,
+   "explanation": "The signing key stays whole inside the HSM all the time, and the cards only unlock the box. In some products the cards do carry shares, but of a different secret, one that logs people in or protects the keys. The signing key itself is not cut up.",
+   "anchor": {
+    "section": "three-things-that-look-alike",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p32-03",
+   "topic": 32,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "A signing key is being used right now. Match each way of guarding it to the place where the whole key is at that moment.",
+   "pairs": [
+    [
+     "Cards that unlock an HSM",
+     "In a locked box that it does not leave"
+    ],
+    [
+     "Secret sharing",
+     "On the computer that has rebuilt it"
+    ],
+    [
+     "Threshold signing",
+     "Nowhere"
+    ],
+    [
+     "A copy for every member",
+     "In the hands of each person"
+    ]
+   ],
+   "explanation": "All of these can be sold under the words \"several people hold the key\". With an HSM the key is whole inside the box. With secret sharing somebody has to rebuild it before use. With threshold signing each person makes a part of the signature, and the key is never put together.",
+   "anchor": {
+    "section": "three-things-that-look-alike",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p32-04",
+   "topic": 32,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the life of a secret that is shared with Shamir's scheme in order.",
+   "items": [
+    "The dealer draws a random curve that meets the edge at the secret",
+    "Each friend gets the height of the curve at one public place",
+    "The dealer deletes the secret, the curve and every share it made",
+    "Enough friends bring their shares to one computer",
+    "Each share is multiplied by its public weight, and the results are added up"
+   ],
+   "explanation": "The curve comes first, because the shares are points on it. Once they are handed out, the dealer's copy is only a risk and should go. Rebuilding needs no drawing: the weights are public, and the weighted sum of enough shares is the secret.",
+   "anchor": {
+    "section": "a-curve-that-hides-a-number",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p32-05",
+   "topic": 32,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Eve gets one yes-or-no answer about every share, to questions of her own choice. Why can that hurt more when the shares are bytes than on a clock with a prime number of hours?",
+   "choices": [
+    "Bytes are shorter, so there are fewer possible shares to try",
+    "In bytes each bit is added on its own, so exact answers combine exactly",
+    "Shares in bytes follow a pattern, while shares on a clock are random",
+    "A prime clock scrambles each share once more before it is handed out"
+   ],
+   "answer": 1,
+   "explanation": "In bytes, adding is XOR, and no bit touches its neighbor. One bit of every part gives one bit of the secret, exactly. On a prime clock adding carries over, so she only learns in which half each part lies, and these rough hints blur as they add up.",
+   "anchor": {
+    "section": "what-if-every-share-leaks-a-little",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p32-06",
+   "topic": 32,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What does note 96 claim about Shamir's scheme on a prime clock when every share leaks one bit?",
+   "choices": [
+    "The leak fades as soon as three or more people are needed",
+    "The leak fades only if nine out of ten people are needed",
+    "The leak grows with the group until the secret is known",
+    "The leak fades at any fixed fraction, in huge enough groups"
+   ],
+   "answer": 3,
+   "explanation": "The note claims what the four researchers of 2018 suspected: any fixed fraction of the group may be the threshold, provided the group is large enough. Nine out of ten is about where proofs stood in 2019. The groups that this proof needs are far beyond anything real, and the note says so.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "a-leak-from-every-share"
+    ]
+   }
+  },
+  {
+   "id": "p32-07",
+   "topic": 32,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "If the rule is a list of groups, somebody may need a longer share than under a rule such as \"any three\".",
+   "answer": true,
+   "explanation": "Under a rule such as \"any three\", 7 bits are enough for each of 99 people who share a single bit. For one list of 99 people it is proved that someone needs at least 17, whatever the recipe. What the worst list needs is not known.",
+   "anchor": {
+    "section": "when-the-rule-is-a-list",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p32-08",
+   "topic": 32,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "On the tic-tac-toe board, every line gets a coin toss, and a square gets the secret XOR the coin of each line through it. Why does a square learn nothing together with a line that misses it?",
+   "choices": [
+    "Each of its bits is hidden by a coin that neither of them has",
+    "Its bits are encrypted with a key that only the dealer knows",
+    "Its bits cancel out, because it holds an even number of them",
+    "Its bits belong to a different secret with the same length"
+   ],
+   "answer": 0,
+   "explanation": "The coin of a line works as a one-time pad for the squares on it. A square's bits were hidden with the coins of its own lines. A line that misses the square holds a different coin, so nothing cancels, and both secrets fit equally well.",
+   "anchor": {
+    "section": "when-the-rule-is-a-list",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p32-09",
+   "topic": 32,
+   "difficulty": "easy",
+   "type": "next",
+   "prompt": "The key to a backup was split so that any three of six friends can rebuild it. After a fire, three friends have brought their shares to a clean computer. What happens next?",
+   "flow": "n32-backup",
+   "pauseAfter": 3,
+   "choices": [
+    "The other three confirm the shares",
+    "The dealer sends the missing curve",
+    "The computer rebuilds the whole key",
+    "The backup is opened without a key"
+   ],
+   "answer": 2,
+   "explanation": "Three shares are enough, so neither the dealer nor the other friends are needed. The computer puts the key together and opens the backup with it. From that moment the whole key sits in one place, which is why the computer should be clean and should be wiped afterwards.",
+   "anchor": {
+    "section": "three-things-that-look-alike",
+    "folds": []
+   }
+  },
+  {
+   "id": "p32-10",
+   "topic": 32,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "A team keeps the backup of a signing key with secret sharing. Which link lets a single thief get the whole key?",
+   "chain": [
+    {
+     "label": "The dealer",
+     "detail": "An offline machine splits the key and is wiped"
+    },
+    {
+     "label": "The shares",
+     "detail": "Five envelopes in five safes, any three rebuild the key"
+    },
+    {
+     "label": "A test every year",
+     "detail": "Three shares are typed into somebody's everyday laptop"
+    },
+    {
+     "label": "New shares",
+     "detail": "A new set is dealt, and the old envelopes are shredded"
+    }
+   ],
+   "answer": 2,
+   "explanation": "Whoever rebuilds the secret sees all of it. If malware sits on that everyday laptop, the yearly test hands over the whole key, and the five safes no longer matter. Rebuild on a clean machine that is kept offline and wiped afterwards.",
+   "anchor": {
+    "section": "three-things-that-look-alike",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p33-01",
+   "topic": 33,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "A quantum computer holds 64 boxes in a superposition, and you read it right away. What do you get?",
+   "choices": [
+    "A list of what is in all 64 boxes",
+    "One single box, picked by chance",
+    "The one box that holds the prize",
+    "Nothing, because it is too early"
+   ],
+   "answer": 1,
+   "explanation": "Reading a superposition gives one of its values and destroys the rest. That is why Grover's search first makes the prize likelier, look-up by look-up, before anyone reads.",
+   "anchor": {
+    "section": "it-does-not-try-every-answer-at-once",
+    "folds": []
+   }
+  },
+  {
+   "id": "p33-02",
+   "topic": 33,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "You let Grover's search on 64 boxes make 12 look-ups instead of 6. What happens?",
+   "choices": [
+    "The prize is now certain to come out",
+    "The chance of the prize stays the same",
+    "A second prize turns up in another box",
+    "The prize almost never comes out now"
+   ],
+   "answer": 3,
+   "explanation": "The chance rises and falls like a wave. After 6 look-ups it stands above 99%, and every further look-up takes some of it away again. After 12 it is under 0.1%. You have to stop at the right moment.",
+   "anchor": {
+    "section": "it-does-not-try-every-answer-at-once",
+    "folds": []
+   }
+  },
+  {
+   "id": "p33-03",
+   "topic": 33,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "AES-256 would still be strong if a large quantum computer existed.",
+   "answer": true,
+   "explanation": "No hidden repeat in AES has been published, so only searching is left. Grover's search saves a square root at most, and the 2¹²⁸ look-ups that remain are far out of reach. RSA and elliptic curves are the ones that fall.",
+   "anchor": {
+    "section": "what-that-means-for-your-keys",
+    "folds": []
+   }
+  },
+  {
+   "id": "p33-04",
+   "topic": 33,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each target to what a large quantum computer could do to it.",
+   "pairs": [
+    [
+     "RSA-2048",
+     "Broken, because its number hides a repeat"
+    ],
+    [
+     "AES-128",
+     "Still about 2⁶⁴ look-ups, one after another"
+    ],
+    [
+     "AES-256",
+     "Still about 2¹²⁸ look-ups, which is out of reach"
+    ],
+    [
+     "Textbook cipher with one round",
+     "Broken by Simon's method, if it can be asked in superposition"
+    ]
+   ],
+   "explanation": "Where there is a repeat to find, the gain is huge: Shor's method for RSA, Simon's for a cipher with one public round. Where only searching is left, the key length in bits is halved at worst, and AES-256 has plenty to spare.",
+   "anchor": {
+    "section": "what-that-means-for-your-keys",
+    "folds": []
+   }
+  },
+  {
+   "id": "p33-05",
+   "topic": 33,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "From an RSA number to its two secret primes: put the steps in order.",
+   "items": [
+    "Make the list: start at 1, keep doubling, and subtract the number whenever you reach or pass it",
+    "Find out after how many steps the list repeats",
+    "Take the value that stands halfway through the repeat",
+    "Look at its two neighbors, one less and one more",
+    "See which prime each neighbor shares with the number"
+   ],
+   "explanation": "The length of the repeat is the only hard part, and that is the part Shor's method gives to the quantum computer. Everything after it is easy for an ordinary computer, even when the number has 617 digits.",
+   "anchor": {
+    "section": "where-the-gain-is-huge-a-hidden-repeat",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p33-06",
+   "topic": 33,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What does the theorem about typical data rule out?",
+   "choices": [
+    "A huge saving in look-ups on yes-or-no questions",
+    "Any saving at all, however small, on typical data",
+    "Shor's method, because RSA numbers are typical",
+    "Huge gains on every kind of question and data"
+   ],
+   "answer": 0,
+   "explanation": "It counts look-ups, for yes-or-no questions and for 99% of all possible data. Small savings, such as a square root, stay possible, and so do huge ones where there is a pattern. About running time it says nothing: Shor's method would still take a large random number apart.",
+   "anchor": {
+    "section": "on-typical-data-the-gain-has-a-ceiling",
+    "folds": []
+   }
+  },
+  {
+   "id": "p33-07",
+   "topic": 33,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Note 140 contains the first proof of the guess that Aaronson and Ambainis made in 2009.",
+   "answer": false,
+   "explanation": "David Turturean posted the first proof on 6 November 2026, and the note itself points to it. What the note adds is a lower ceiling: about T⁵ look-ups instead of about T⁶, by a proof it says was found independently.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "a-lower-ceiling-for-typical-data"
+    ]
+   }
+  },
+  {
+   "id": "p33-08",
+   "topic": 33,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Note 111 proves that eleven public rounds leave hardly any shortcut past Grover's search. Why does that not settle the question for AES?",
+   "choices": [
+    "AES can only be attacked by ordinary computers anyway",
+    "Nobody has checked the proof of the note with a program",
+    "The proof is about random shuffles, not the rounds of AES",
+    "AES mixes in its key only once, after the very last round"
+   ],
+   "answer": 2,
+   "explanation": "The note studies the textbook model, where every round is a random shuffle. The rounds of AES have a structure of their own, and the proof does not look at it. Its constants are also too large to say anything about blocks of 128 bits.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "on-a-textbook-cipher-grover-s-search-is-nearly-the-best-attack",
+     "how-the-proof-works",
+     "what-it-does-not-say"
+    ]
+   }
+  },
+  {
+   "id": "p33-09",
+   "topic": 33,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "Someone explains Grover's search against AES-128 in three steps. Which step is wrong?",
+   "chain": [
+    {
+     "label": "The keys",
+     "detail": "AES-128 has 2¹²⁸ possible keys"
+    },
+    {
+     "label": "The search",
+     "detail": "Grover's search needs about 2⁶⁴ look-ups for them"
+    },
+    {
+     "label": "Many machines",
+     "detail": "A million quantum computers together are a million times faster"
+    }
+   ],
+   "answer": 2,
+   "explanation": "Grover's look-ups have to come one after another, so sharing the search out helps little. A million machines are only a thousand times faster than one, the square root of a million. An ordinary search does get a million times faster.",
+   "anchor": {
+    "section": "it-does-not-try-every-answer-at-once",
+    "folds": [
+     "how-it-works",
+     "technical-detail",
+     "edge-cases"
+    ]
+   }
+  },
+  {
+   "id": "p34-01",
+   "topic": 34,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Compared with an elliptic curve, what do ML-KEM and ML-DSA cost most of all?",
+   "choices": [
+    "Far more computing on both sides",
+    "Far more bytes to send and store",
+    "A special chip in every computer",
+    "A quantum computer for each key"
+   ],
+   "answer": 1,
+   "explanation": "On the server chip of the notes, ML-KEM computes for less time than the curve P-384, and ML-DSA for about as long. But ML-KEM sends twelve times the bytes, and a key with a signature of ML-DSA is 27 times as large. Both run on ordinary computers.",
+   "anchor": {
+    "section": "the-price-is-in-the-bytes",
+    "folds": []
+   }
+  },
+  {
+   "id": "p34-02",
+   "topic": 34,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why does an ML-DSA signer throw an attempt away?",
+   "choices": [
+    "The random numbers of the attempt were used before",
+    "The message was too long to be signed in one go",
+    "The result would say something about the secret",
+    "The receiver has turned the last signature down"
+   ],
+   "answer": 2,
+   "explanation": "The signer hides the secret behind a random mask and sends the sum. A sum near the edge fits only some of the possible secrets, so it would give something away. Only sums that fit every secret equally well may go out.",
+   "anchor": {
+    "section": "a-signer-that-throws-most-attempts-away",
+    "folds": []
+   }
+  },
+  {
+   "id": "p34-03",
+   "topic": 34,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "The results of attempts that an ML-DSA signer has thrown away may be published without harm.",
+   "answer": false,
+   "explanation": "They were thrown away because they say something about the private key. The standard warns that releasing them would leak information. How often the signer had to try is harmless, because that does not depend on the key.",
+   "anchor": {
+    "section": "a-signer-that-throws-most-attempts-away",
+    "folds": [
+     "how-it-works",
+     "technical-detail",
+     "edge-cases"
+    ]
+   }
+  },
+  {
+   "id": "p34-04",
+   "topic": 34,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "What holds each part of the chain together? Match them.",
+   "pairs": [
+    [
+     "The hard problem at the top",
+     "Belief, after many people have tried"
+    ],
+    [
+     "From the English standard to its Lean text",
+     "Careful reading and test cases"
+    ],
+    [
+     "From the Lean text to the program",
+     "A proof that Lean has checked"
+    ],
+    [
+     "From the model of the chip to the real chip",
+     "Tests on real processors"
+    ]
+   ],
+   "explanation": "Only one of these four is held by a proof. Nobody has proved that the problem is hard, no proof can show that the Lean text means what the English says, and a real chip can only be tested. So a proof about code is one link in a longer chain.",
+   "anchor": {
+    "section": "what-a-proof-can-rule-out-and-what-it-cannot",
+    "folds": []
+   }
+  },
+  {
+   "id": "p34-05",
+   "topic": 34,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "An ML-DSA signer needs two attempts for a signature. Put the steps in order.",
+   "items": [
+    "Draw fresh random numbers, the masks",
+    "Add the part that has to stay hidden",
+    "Find a sum too close to the edge, and delete everything",
+    "Draw new masks and add again",
+    "Find no sum too close to the edge",
+    "Send the sums out as the signature"
+   ],
+   "explanation": "The masks must be fresh every time, and the look at the edge comes before anything leaves the program. With ML-DSA-65, an attempt gets through about once in five times, so the signer needs about five attempts on average.",
+   "anchor": {
+    "section": "a-signer-that-throws-most-attempts-away",
+    "folds": []
+   }
+  },
+  {
+   "id": "p34-06",
+   "topic": 34,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "The fingerprint of an ML-KEM-768 key takes nine stirs of SHA-3. Why can eight seats not finish it in two rides?",
+   "choices": [
+    "Each stir needs the result of the stir before it",
+    "The standard allows SHA-3 no more than one seat",
+    "Seven of the seats are kept free for the secret",
+    "With eight seats, every stir takes longer to do"
+   ],
+   "answer": 0,
+   "explanation": "The nine stirs form a chain, so they need nine rides however many seats there are. The other seats are not lost. Short jobs that do not depend on the fingerprint can ride along in them, and that is what makes the code fast.",
+   "anchor": {
+    "section": "fast-code-fills-every-seat",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p34-07",
+   "topic": 34,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Somebody copies a clause of the standard wrongly into Lean, and the program follows that text. What does the proof do?",
+   "choices": [
+    "It fails at the clause that was copied wrongly",
+    "It goes through and warns that two texts differ",
+    "It puts the clause right and then goes through",
+    "It goes through, but it is for the wrong recipe"
+   ],
+   "answer": 3,
+   "explanation": "Lean compares the program with the Lean text, not with the English standard. If both contain the same mistake, the proof holds and says the wrong thing. Only careful reading, test cases and other people's versions can find such a mistake.",
+   "anchor": {
+    "section": "what-a-proof-can-rule-out-and-what-it-cannot",
+    "folds": []
+   }
+  },
+  {
+   "id": "p34-08",
+   "topic": 34,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "FrodoKEM is an ISO standard, although NIST did not choose it.",
+   "answer": true,
+   "explanation": "NIST chose ML-KEM and left FrodoKEM out in 2022. ISO made FrodoKEM a standard in June 2026. It is larger and slower than ML-KEM, but its equations have no pattern that an attack could use.",
+   "anchor": {
+    "section": "the-price-is-in-the-bytes",
+    "folds": []
+   }
+  },
+  {
+   "id": "p34-09",
+   "topic": 34,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "Someone explains what a Lean proof about a signing program means. Which step is wrong?",
+   "chain": [
+    {
+     "label": "The proof is right",
+     "detail": "Lean has gone through it line by line"
+    },
+    {
+     "label": "The program is right",
+     "detail": "It does what the Lean text says, if the chip behaves like its model"
+    },
+    {
+     "label": "The signature is safe",
+     "detail": "Right code means that nobody can ever forge a signature"
+    }
+   ],
+   "answer": 2,
+   "explanation": "Right code is not yet a safe signature. Nobody has proved that the problem behind ML-DSA is hard. If it were solved, the program would still do exactly what the standard says, and forging would work all the same.",
+   "anchor": {
+    "section": "what-a-proof-can-rule-out-and-what-it-cannot",
+    "folds": []
+   }
+  },
+  {
+   "id": "p34-10",
+   "topic": 34,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "A server has drawn a secret and locked it with the browser's fresh ML-KEM key. What happens next?",
+   "flow": "n34-lock",
+   "pauseAfter": 3,
+   "choices": [
+    "Send the private key to the server",
+    "Send the plain secret to the browser",
+    "Send the locked secret to the browser",
+    "Send the masks and add up the results"
+   ],
+   "answer": 2,
+   "explanation": "Only the locked secret crosses the line, 1,088 bytes with ML-KEM-768. The browser unlocks it with the private key, which never leaves the browser. Then both sides hold the same secret, and somebody who listens has only the lock and the locked box.",
+   "anchor": {
+    "section": "the-price-is-in-the-bytes",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p35-01",
+   "topic": 35,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What is the status of the safe with two doors on 23 December 2026?",
+   "choices": [
+    "New coins use it already, and old coins will follow later",
+    "It is a NIST standard that Bitcoin has agreed to adopt",
+    "It is a proposal, and its authors have already revised it",
+    "It was withdrawn after a mistake in the cryptography"
+   ],
+   "answer": 2,
+   "explanation": "Nothing of it is in use. Ten developers posted the design on 7 December 2026 and a revised version, Waystone, ten days later. Bitcoin still signs with ECDSA and Schnorr signatures on its old curve.",
+   "anchor": {
+    "section": "in-plain-english"
+   }
+  },
+  {
+   "id": "p35-02",
+   "topic": 35,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "The everyday door is the one that should hold against a quantum computer, because P-521 is a larger curve.",
+   "answer": false,
+   "explanation": "A larger curve is still a curve, and Shor's quantum method works on it. The everyday door is there because its signatures are small. The backup door, made from a hash function, is the one that should hold.",
+   "anchor": {
+    "section": "a-safe-with-two-doors"
+   }
+  },
+  {
+   "id": "p35-03",
+   "topic": 35,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "An owner spends a coin through the everyday door. Put the steps in order.",
+   "items": [
+    "The owner shows the door's rule, a signature and the other door's fingerprint",
+    "The network hashes the rule to get this door's fingerprint",
+    "The network hashes the two fingerprints together to get the lock",
+    "The result is compared with the lock on the ledger"
+   ],
+   "explanation": "The ledger holds only the lock, so everything else has to come from the owner. The two hashes rebuild the lock from the bottom up. If the owner had shown a door that was never there, the last comparison would fail.",
+   "anchor": {
+    "section": "a-safe-with-two-doors"
+   }
+  },
+  {
+   "id": "p35-04",
+   "topic": 35,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Why would people not use the backup door for everything?",
+   "choices": [
+    "Its large signatures leave room for far fewer payments in a block",
+    "It starts to work only after the everyday doors have been closed",
+    "It always needs a second person who signs together with the owner",
+    "It is easier to break with an ordinary computer than the other one"
+   ],
+   "answer": 0,
+   "explanation": "The large backup signature is about 90 times the size of today's. By the note's count, a block holds 4,728 payments today and 321 with large backup signatures. The backup door works from the first day and needs no second person.",
+   "anchor": {
+    "section": "the-backup-door-is-heavy"
+   }
+  },
+  {
+   "id": "p35-05",
+   "topic": 35,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "A wallet is restored from an old copy and goes on making small signatures. What is the danger?",
+   "choices": [
+    "Its next signatures become ten times as large as they were before",
+    "Its public key changes, so that the coin can never be opened again",
+    "Its backup door gets a new fingerprint, and the lock stops matching",
+    "It can use a one-time key twice, and then others are able to forge"
+   ],
+   "answer": 3,
+   "explanation": "Small signatures use up one-time keys, and the old copy holds an old count. The wallet would then use a key that is already used up. Two signatures with one key open the hash rows far enough for a forger. The large signatures need no count.",
+   "anchor": {
+    "section": "a-small-signature-needs-a-signer-that-counts"
+   }
+  },
+  {
+   "id": "p35-06",
+   "topic": 35,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each term to its meaning.",
+   "pairs": [
+    [
+     "Everyday door",
+     "Small signatures, and a key on a curve"
+    ],
+    [
+     "Backup door",
+     "Large signatures that rest on a hash function"
+    ],
+    [
+     "Soft fork",
+     "A change that only makes the rules stricter"
+    ],
+    [
+     "Tripwire",
+     "An alarm that would close every everyday door"
+    ],
+    [
+     "Cover condition",
+     "What you rely on also works through the backup door, alone"
+    ]
+   ],
+   "explanation": "The two doors are part of the coin, and the other three are about closing one of them. A soft fork is how it could be closed, the Tripwire was the first version's alarm, and the cover condition says when nobody loses by it.",
+   "anchor": {
+    "section": "key-terms"
+   }
+  },
+  {
+   "id": "p35-07",
+   "topic": 35,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "If the everyday doors close, a single owner whose backup door works loses nothing but higher fees.",
+   "answer": true,
+   "explanation": "The backup door opens the whole coin by itself, so a single owner needs nobody's help. The price is weight: with the large signature, the owner's part of the payment is about 15 times as heavy. Shared coins are the harder case.",
+   "anchor": {
+    "section": "closing-the-everyday-doors"
+   }
+  },
+  {
+   "id": "p35-08",
+   "topic": 35,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "An owner wants a backup door that nobody else can use. Where does the plan break?",
+   "chain": [
+    {
+     "label": "The computer",
+     "detail": "Prepares a new coin with an everyday door and a backup door"
+    },
+    {
+     "label": "The signing device",
+     "detail": "Checks the key in the everyday door only, since that one is in use"
+    },
+    {
+     "label": "The ledger",
+     "detail": "Records the amount and one fingerprint for both doors"
+    },
+    {
+     "label": "The owner",
+     "detail": "Spends through the everyday door, and every payment works"
+    }
+   ],
+   "answer": 1,
+   "explanation": "The backup door opens from the first day. A hacked computer could put its own key there, and a device that never looks at that door would not notice. Payments would go on working until the thief empties the coin.",
+   "anchor": {
+    "section": "a-safe-with-two-doors",
+    "folds": [
+     "how-it-works",
+     "technical-detail",
+     "edge-cases"
+    ]
+   }
+  },
+  {
+   "id": "p35-09",
+   "topic": 35,
+   "difficulty": "hard",
+   "type": "next",
+   "prompt": "Bob signed Alice's exit for both doors. Now the everyday doors are closed and Bob is gone. What can Alice do now, without Bob?",
+   "flow": "n35-exit",
+   "pauseAfter": 4,
+   "choices": [
+    "Alice signs again with the everyday key she had before",
+    "Alice adds her signature and leaves by the backup door",
+    "Alice uses Bob's signature for the closed door instead",
+    "Alice opens the backup door with her backup key alone"
+   ],
+   "answer": 1,
+   "explanation": "Each door asks for two signatures, and a signature fits only the door it was made for. Bob's signature for the backup door already exists, so Alice's own is the only one missing. Her backup key alone would not be enough.",
+   "anchor": {
+    "section": "two-people-need-more-than-a-backup-door"
+   }
+  },
+  {
+   "id": "p35-10",
+   "topic": 35,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "What does note 11 add to the idea that a backup door is enough?",
+   "choices": [
+    "It shows that the hash function behind the backup door can be broken",
+    "It shows that every coin of today has to be moved before a deadline",
+    "Partners must also be able to do alone, by that door, what they rely on",
+    "Partners should stop sharing coins, because no rule can protect them"
+   ],
+   "answer": 2,
+   "explanation": "For one owner a working backup door is enough. Partners who share a coin rely on payments that the other one signed in advance, so those must be signed for the backup door too. The note calls this the cover condition and proves that, with enough time, it works.",
+   "anchor": {
+    "section": "what-the-note-adds"
+   }
+  },
+  {
+   "id": "p36-01",
+   "topic": 36,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What can everyone see of a hidden payment on the ledger?",
+   "choices": [
+    "The amount, but neither who pays nor who is paid",
+    "A mark, sealed envelopes and a proof they can check",
+    "The two addresses, but not the amount that was paid",
+    "Nothing at all, until Bob has opened his message"
+   ],
+   "answer": 1,
+   "explanation": "Everyone sees that a payment was made, and can check its proof. The mark shows that some coin is spent, and the envelopes stand for the new coins. Which coin, for whom and how much stays hidden.",
+   "anchor": {
+    "section": "a-ledger-that-everyone-checks-and-no-outsider-can-read"
+   }
+  },
+  {
+   "id": "p36-02",
+   "topic": 36,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Whoever finds the link between the two fixed points can read the amount in any envelope.",
+   "answer": false,
+   "explanation": "With the link an envelope opens as every amount, so it points to none of them and keeps its secret. What breaks is the other promise: Alice can open her envelope as a different amount, and the books cannot be trusted any more.",
+   "anchor": {
+    "section": "what-a-quantum-computer-could-open"
+   }
+  },
+  {
+   "id": "p36-03",
+   "topic": 36,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Alice spends a coin of 5. She seals a new coin of 8 for Bob and one of −3 for herself. What stops her?",
+   "choices": [
+    "The sum, because the envelopes do not add up to 5",
+    "The mark, because it was on the ledger before",
+    "Bob, because he has to confirm the amount he gets",
+    "The proof, because −3 is not in the allowed range"
+   ],
+   "answer": 3,
+   "explanation": "The envelopes do add up: 8 and −3 make 5, so the sum passes. But Alice also needs a proof that every amount lies in the allowed range, and −3 does not. Bob confirms nothing, and the mark only shows that her old coin is now spent.",
+   "anchor": {
+    "section": "the-sum-is-not-enough"
+   }
+  },
+  {
+   "id": "p36-04",
+   "topic": 36,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the life of one hidden payment in order.",
+   "items": [
+    "Bob gives Alice his address, outside the ledger",
+    "Alice's wallet seals the envelopes and works out the mark",
+    "Her wallet makes the proof about them",
+    "The validators check the proof, the mark and the sum",
+    "Bob's wallet opens the locked message on the ledger"
+   ],
+   "explanation": "The proof speaks about the envelopes and the mark, so these have to exist first. The validators check before the payment goes on the ledger. Only then can Bob's wallet find the message that tells him about his coin.",
+   "anchor": {
+    "section": "the-sum-is-not-enough"
+   }
+  },
+  {
+   "id": "p36-05",
+   "topic": 36,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each part to what it does.",
+   "pairs": [
+    [
+     "Curve envelope",
+     "Adds without limit, in 32 bytes"
+    ],
+    [
+     "Lattice envelope",
+     "Adds only so many times, fixed in advance"
+    ],
+    [
+     "Hash",
+     "Does not add, so a proof has to check the sum"
+    ],
+    [
+     "Mark (nullifier)",
+     "Shows that some coin is spent, but not which"
+    ],
+    [
+     "Turnstile",
+     "Counts in public what goes in and out of a pool"
+    ]
+   ],
+   "explanation": "The two envelopes and the hash are the materials that the note compares, and only the curve adds as often as you like. The mark stops a coin from being spent twice. The turnstile limits the damage if a proof has a hole.",
+   "anchor": {
+    "section": "key-terms"
+   }
+  },
+  {
+   "id": "p36-06",
+   "topic": 36,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Why must a designer limit how often lattice envelopes may be added?",
+   "choices": [
+    "The rows grow, and larger rows leave a cheat more room",
+    "The amounts fade a little more with every addition",
+    "Every addition makes the envelope 32 bytes longer",
+    "After seven additions the sum shows one of the amounts"
+   ],
+   "answer": 0,
+   "explanation": "Adding envelopes adds their rows of zeros and ones, so the entries get larger. Everyone has to accept such rows, and the more rows pass, the easier it is to find two that fit one envelope. The note sizes its smaller envelope for sums of seven.",
+   "anchor": {
+    "section": "lattices-add-a-few-times-hashes-not-at-all"
+   }
+  },
+  {
+   "id": "p36-07",
+   "topic": 36,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "This chain tells why the note gives up envelopes that add without limit. One link is wrong. Which one?",
+   "chain": [
+    {
+     "label": "Curve envelopes add without limit",
+     "detail": "However many you add, the sum takes 32 bytes."
+    },
+    {
+     "label": "So openings share an envelope",
+     "detail": "There are more openings than envelopes, and the difference between two that share one is a hidden repeat."
+    },
+    {
+     "label": "A large quantum computer finds it",
+     "detail": "Finding hidden repeats is what Shor's algorithm does."
+    },
+    {
+     "label": "So it can read the amount inside",
+     "detail": "Each envelope then points to the one amount that was sealed."
+    },
+    {
+     "label": "The proof takes over the sum",
+     "detail": "Alice sends a proof anyway, and it can also show that 5 = 3 + 2."
+    }
+   ],
+   "answer": 3,
+   "explanation": "On a curve, the repeat does not point to the sealed amount. It lets the envelope open as any amount, so the secret stays and the books fall. That is why the note lets the proof check the sum instead.",
+   "anchor": {
+    "section": "what-a-quantum-computer-could-open"
+   }
+  },
+  {
+   "id": "p36-08",
+   "topic": 36,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "Alice's wallet has sent the payment. What happens next?",
+   "flow": "n36-payment",
+   "pauseAfter": 4,
+   "choices": [
+    "Bob tells the validators that the amount is right",
+    "The validators check the proof, the mark and the sum",
+    "The validators open the envelopes and add the amounts",
+    "Alice publishes the random numbers of all envelopes"
+   ],
+   "answer": 1,
+   "explanation": "The validators never open an envelope, and Alice's random numbers stay with her. They check that the proof is valid, that the mark is new and that the envelopes add up. Bob is not asked: he finds his coin on the ledger afterwards.",
+   "anchor": {
+    "section": "the-sum-is-not-enough"
+   }
+  },
+  {
+   "id": "p36-09",
+   "topic": 36,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Before the repair of 2026, a cheat could have spent one hidden coin several times, and the ledger would not have shown it.",
+   "answer": true,
+   "explanation": "Because of the hole, each extra payment could have carried a new mark that looked right. Nothing on the page would have given it away. There is no sign that anyone did it, and the turnstile limited how much could have left the pool.",
+   "anchor": {
+    "section": "the-sum-is-not-enough"
+   }
+  },
+  {
+   "id": "p36-10",
+   "topic": 36,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What do hidden payments in Zcash rest on at the end of 2026?",
+   "choices": [
+    "The hash-based signatures of the December upgrade",
+    "Lattice envelopes, for sums of up to seven amounts",
+    "Elliptic curves, as before the December upgrade",
+    "One of the twelve ledgers that the note has built"
+   ],
+   "answer": 2,
+   "explanation": "The upgrade of 17 December 2026 brought hash-based signatures for a new kind of public address. Hidden payments rest on curves as before. The note's twelve ledgers are experiments that start from an empty page. The note says itself that it is not a proposal for Zcash.",
+   "anchor": {
+    "section": "what-a-quantum-computer-could-open"
+   }
+  },
+  {
+   "id": "p37-01",
+   "topic": 37,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "A signing key is shared out so that any 17 of 25 people can sign. With threshold signing, where is the whole key while they sign?",
+   "choices": [
+    "In the HSM that the 17 of them have unlocked",
+    "On the computer that adds up the parts",
+    "Nowhere: every signer uses only their own share",
+    "With the checker, who needs it to check the signature"
+   ],
+   "answer": 2,
+   "explanation": "Each signer works out a part of the signature with their own share, and only these parts are added up. Nobody puts the shares together. With an HSM the key is whole inside the box, and with secret sharing it is whole on the computer that rebuilds it.",
+   "anchor": {
+    "section": "a-signature-that-no-one-can-make-alone",
+    "folds": []
+   }
+  },
+  {
+   "id": "p37-02",
+   "topic": 37,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "A signature that 17 people made with FROST passes the same check as a signature that one person made with the whole key.",
+   "answer": true,
+   "explanation": "The parts add up to exactly the kind of signature that the whole key would have made. The checker needs no new program, and the signature does not show that a group was at work, or which 17 of the 25 took part.",
+   "anchor": {
+    "section": "a-signature-that-no-one-can-make-alone",
+    "folds": []
+   }
+  },
+  {
+   "id": "p37-03",
+   "topic": 37,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Four ways to make sure that no single person can sign. Match each one to what a thief has to get hold of.",
+   "pairs": [
+    [
+     "Cards that unlock an HSM",
+     "The box or its backup, and enough of the cards"
+    ],
+    [
+     "Secret sharing",
+     "Enough shares, or the computer that rebuilds the key"
+    ],
+    [
+     "Threshold signing",
+     "Enough of the signers, since no place has the whole key"
+    ],
+    [
+     "A list of 17 signatures",
+     "17 private keys that belong to 17 people"
+    ]
+   ],
+   "explanation": "The words \"several people have to agree\" fit all four, but the weak spots differ. An HSM and a rebuilt secret each have one place with the whole key in it. Threshold signing has no such place. A list of signatures does not even have a common key.",
+   "anchor": {
+    "section": "a-signature-that-no-one-can-make-alone",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p37-04",
+   "topic": 37,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "An ML-DSA signer throws about four out of five attempts away. Why may nobody else see them?",
+   "choices": [
+    "Answers near the end of the range show where the secret is",
+    "They tell an attacker which message will be signed next",
+    "They contain the mask that the next attempt will use",
+    "The checker would accept them for a different message"
+   ],
+   "answer": 0,
+   "explanation": "The answers in the middle of the range are equally likely for every key. The ones near the ends are not: they show which way the key has pushed them. With enough of them the key can be worked out, so a lone signer deletes them, and a group has to keep them even from its own members.",
+   "anchor": {
+    "section": "what-an-ml-dsa-signer-must-not-show",
+    "folds": []
+   }
+  },
+  {
+   "id": "p37-05",
+   "topic": 37,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Note 1 names four ways to deal with the ML-DSA test in a group: skip it, split it, hide it or open it. What is the price of skipping it?",
+   "choices": [
+    "Each signature becomes 17 times as long as an ordinary one",
+    "Most of those who sign have to be honest",
+    "Each signer has to send several megabytes",
+    "The key has to be replaced after some 2,200 signatures"
+   ],
+   "answer": 3,
+   "explanation": "Without the test every signature leaks a little about the key. So the group replaces the key while a proof still covers the leaks, and the checker has to check 17 signatures for each new one. In the examples here, hiding or opening the test is safe only while no more than 8 of the 25 cheat. Opening it also costs megabytes.",
+   "anchor": {
+    "section": "four-ways-around-the-test",
+    "folds": []
+   }
+  },
+  {
+   "id": "p37-06",
+   "topic": 37,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Put the life of a presignature under note 6's change to FAEST in order.",
+   "items": [
+    "Three computers fill the boxes, and none of them sees inside",
+    "The filled boxes are stored as a presignature",
+    "A message arrives, and a stored presignature is picked for it",
+    "A hash of the message names the boxes that stay shut",
+    "The other boxes are opened, and the presignature is used up"
+   ],
+   "explanation": "The long part, filling the boxes together, comes first and does not depend on the message. The message only decides which boxes stay shut. Once the others are open, the presignature must never be used again, because a second message would open every box.",
+   "anchor": {
+    "section": "do-the-work-before-the-message-arrives",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p37-07",
+   "topic": 37,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "FAEST is a NIST standard for signatures, like ML-DSA.",
+   "answer": false,
+   "explanation": "FAEST is a candidate. NIST asked for more kinds of signatures in 2022, and took nine candidates into a third round in May 2026, FAEST among them. ML-DSA has been a standard, FIPS 204, since 2024. FAEST′ is not even a candidate: it is a proposal from note 6.",
+   "anchor": {
+    "section": "faest-open-every-box-but-one",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p37-08",
+   "topic": 37,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What does note 6 change to turn FAEST into FAEST′?",
+   "choices": [
+    "The AES key is cut into shares before it signs",
+    "The message comes in at the last step, not at the first",
+    "One more box in every row stays shut",
+    "The boxes are filled by a dealer whom all of them trust"
+   ],
+   "answer": 1,
+   "explanation": "In FAEST even the bytes in the boxes depend on the message, so nothing can be done before it is known. In FAEST′ the message decides only which boxes stay shut. The boxes can then be filled in advance, without a dealer. The price is a new checker, and presignatures that may be used only once.",
+   "anchor": {
+    "section": "do-the-work-before-the-message-arrives",
+    "folds": []
+   }
+  },
+  {
+   "id": "p37-09",
+   "topic": 37,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "A group signs a certificate with FROST. Every signer has seen the message and all the public halves of the masks, and has sent in a part. What happens next?",
+   "flow": "n37-frost",
+   "pauseAfter": 3,
+   "choices": [
+    "The parts are added up into one signature",
+    "The shares are put together into one key",
+    "The signers open their masks for a check",
+    "The checker asks for all 17 public keys"
+   ],
+   "answer": 0,
+   "explanation": "Each part is a mask, plus a share times public numbers. Added up, they give what the whole key would have given: one ordinary signature. The shares and the masks stay with the signers. The checker needs only the one public key of the group.",
+   "anchor": {
+    "section": "a-signature-that-no-one-can-make-alone",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p37-10",
+   "topic": 37,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "Three computers share a signing key and use presignatures, as in note 6. Which link in this plan can cost them the whole key?",
+   "chain": [
+    {
+     "label": "The key",
+     "detail": "It is made in shares and has never been whole"
+    },
+    {
+     "label": "The stock",
+     "detail": "500 presignatures are prepared together once a month"
+    },
+    {
+     "label": "The repair",
+     "detail": "After a crash, one computer is restored from last week's backup"
+    },
+    {
+     "label": "The signature",
+     "detail": "Two computers write down the message first, and then sign"
+    }
+   ],
+   "answer": 2,
+   "explanation": "The restored computer has forgotten which presignatures it used since last week. If it answers for one of them again, and its partner is a cheat, a second message opens the boxes that the first one kept shut, and the key is out. Records of used presignatures must never go back in time.",
+   "anchor": {
+    "section": "do-the-work-before-the-message-arrives",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p38-01",
+   "topic": 38,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "A site locks an account after 100 wrong tries. A thief steals its file of salted password hashes. Why is the limit no help now?",
+   "choices": [
+    "The salt tells the thief how long each password is",
+    "The thief can turn a hash back into its password",
+    "The thief tries passwords at home, where nobody counts",
+    "The limit covers only accounts that have no salt"
+   ],
+   "answer": 2,
+   "explanation": "The limit is kept by the server, and the thief no longer needs the server. With a copy of the file, every guess can be tested on the thief's own computer. A slow hash makes each try cost more, but it does not limit how many there are.",
+   "anchor": {
+    "section": "a-stolen-password-file-has-no-counter"
+   }
+  },
+  {
+   "id": "p38-02",
+   "topic": 38,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "A key server helps you turn your password into a strong key without seeing it. Put the steps in order.",
+   "items": [
+    "Turn your password into a number",
+    "Mix in a random number of your own",
+    "The server mixes in its secret key and counts one request",
+    "Take your random number out again",
+    "Hash the result into a strong key"
+   ],
+   "explanation": "The random number has to go in before anything leaves your device, or the server could test passwords against what it sees. It comes out again after the server's step. What is left depends only on your password and the server's key, so the final key is always the same.",
+   "anchor": {
+    "section": "a-server-can-help-without-learning-the-password"
+   }
+  },
+  {
+   "id": "p38-03",
+   "topic": 38,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "A server with unlimited computing power could work out your password from the blinded number you sent.",
+   "answer": false,
+   "explanation": "For every password there is a random number that would have led to exactly what the server saw. All passwords fit equally well, so there is nothing to work out. More computing power does not help when the information is not there.",
+   "anchor": {
+    "section": "a-server-can-help-without-learning-the-password",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p38-04",
+   "topic": 38,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Any 5 of 7 servers give your key back, and up to 2 may be bad. The design uses only a hash function and safe connections. How many round trips does it need?",
+   "choices": [
+    "One, because five is more than twice two",
+    "Two, because five is fewer than all seven",
+    "Two, because a single bad server is enough to force it",
+    "None at all, because the bad servers are outnumbered"
+   ],
+   "answer": 0,
+   "explanation": "What counts is the number of servers you need against twice the number that may be bad. Five is more than four, so one message to each server and one answer back will do. With three bad servers, five would no longer be more than six, and it would take two round trips.",
+   "anchor": {
+    "section": "several-servers-and-no-single-one-has-to-be-trusted"
+   }
+  },
+  {
+   "id": "p38-05",
+   "topic": 38,
+   "difficulty": "hard",
+   "type": "next",
+   "prompt": "You get your key back from two servers in two round trips. They have just sent you their pieces of a random number. What do you send them next?",
+   "flow": "n38-recovery",
+   "pauseAfter": 2,
+   "choices": [
+    "Your password, one half to each server",
+    "The pieces, each to the other server",
+    "Your finished key, so that they can compare it",
+    "A hash of the pieces and your password"
+   ],
+   "answer": 3,
+   "explanation": "The hash ties your message to one password, yet a bad server cannot test passwords against it, because it does not know the honest server's piece. The servers answer it, and the answers open your key only if the password was right.",
+   "anchor": {
+    "section": "several-servers-and-no-single-one-has-to-be-trusted",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p38-06",
+   "topic": 38,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "Every ticket in this lottery passes the check, and still the draw was rigged. Which step broke it?",
+   "chain": [
+    {
+     "label": "Eight players hand in seals",
+     "detail": "Each seal is the hash of a secret"
+    },
+    {
+     "label": "The public number is drawn",
+     "detail": "Random, and nobody knew it before"
+    },
+    {
+     "label": "A ninth player hands in a seal",
+     "detail": "The list is still open"
+    }
+   ],
+   "answer": 2,
+   "explanation": "The ninth player knows the public number and can try secrets until one gives a winning ticket, and only then seal it. The seal fits and the number follows, so the check has nothing to object to. The list has to close before the public number is drawn.",
+   "anchor": {
+    "section": "a-lottery-number-that-nobody-can-choose"
+   }
+  },
+  {
+   "id": "p38-07",
+   "topic": 38,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Why can you not hash an ML-DSA signature and use the result as a lottery number?",
+   "choices": [
+    "The signature is too long to be put through a hash function",
+    "The signer can make many valid ones and keep the lucky one",
+    "Only the signer can check whether the signature is valid",
+    "The signature is the same for every message under one key"
+   ],
+   "answer": 1,
+   "explanation": "A lottery number must leave its owner no choice. For ML-DSA many signatures of the same message are valid, so a player could sign again and again and show the best result. An RSA signature without any random number, under a properly made key, has only one valid form.",
+   "anchor": {
+    "section": "a-lottery-number-that-nobody-can-choose",
+    "folds": [
+     "how-it-works",
+     "technical-detail"
+    ]
+   }
+  },
+  {
+   "id": "p38-08",
+   "topic": 38,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each word to what it does here.",
+   "pairs": [
+    [
+     "Blinding",
+     "Lets a server work on a value it cannot see"
+    ],
+    [
+     "Threshold",
+     "Says how many servers have to take part"
+    ],
+    [
+     "Seal, or commitment",
+     "Fixes a secret before anyone knows the draw"
+    ],
+    [
+     "Beacon",
+     "A public random number for everyone at once"
+    ],
+    [
+     "Pseudonym",
+     "The same name on one site, another elsewhere"
+    ]
+   ],
+   "explanation": "Blinding and the threshold belong to the password tools: they keep your secret from one server or from a few. The seal and the beacon belong to the lottery: the first takes away your choice, the second makes the result unpredictable. Pseudonyms come from the same function as the lottery number.",
+   "anchor": {
+    "section": "key-terms"
+   }
+  },
+  {
+   "id": "p38-09",
+   "topic": 38,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "Not counting the safe connection, note 9's messages are about as small as those of a design with elliptic curves.",
+   "answer": true,
+   "explanation": "By the note's count it is 102 bytes per server against 98. The note uses only a hash function, but it needs a safe connection to each server, and that adds about 1,200 bytes. For the single helper of note 5 the picture is different: more than 300 times the bytes.",
+   "anchor": {
+    "section": "what-it-costs-to-leave-elliptic-curves"
+   }
+  },
+  {
+   "id": "p38-10",
+   "topic": 38,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "A colleague asks what these three notes change for you on Monday. What do you say?",
+   "choices": [
+    "Stored passwords no longer need a slow and salted hash",
+    "They show that elliptic-curve certificates have to go now",
+    "Logins should move from passwords to lottery numbers",
+    "Nothing yet: they are new designs, not standards or products"
+   ],
+   "answer": 3,
+   "explanation": "The notes show how such tools could be built without elliptic curves, with proofs and measurements. They break nothing that is in use, and no standard contains them. Passwords still need slow, salted hashes, and the notes do not touch certificates at all.",
+   "anchor": {
+    "section": "what-the-notes-add"
+   }
+  },
+  {
+   "id": "p39-01",
+   "topic": 39,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What does a lower bound say about a job?",
+   "choices": [
+    "The best circuit found so far needs that many gates",
+    "Most of the circuits for the job need that many gates",
+    "Every circuit for the job needs at least that many gates",
+    "Some circuit does the job with at most that many gates"
+   ],
+   "answer": 2,
+   "explanation": "A lower bound covers all circuits, also those that nobody has tried. The best circuit found so far only shows what is enough. With three votes, one circuit shows that four gates are enough, and a search through every way to connect three shows that fewer are not.",
+   "anchor": {
+    "section": "how-few-gates-are-enough"
+   }
+  },
+  {
+   "id": "p39-02",
+   "topic": 39,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "Counting proves that most questions about 64 bits need a huge circuit, and yet it names none of them.",
+   "answer": true,
+   "explanation": "There are far more questions than small circuits, so most questions are left without one. That argument looks at numbers only and never says which question is hard. For questions that a computer answers quickly, the proofs stood at a few gates per input bit for decades.",
+   "anchor": {
+    "section": "almost-every-question-is-hard"
+   }
+  },
+  {
+   "id": "p39-03",
+   "topic": 39,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Most of the old records come from one method. Put its steps in order.",
+   "items": [
+    "Take any circuit that answers the question",
+    "Set one input bit to a fixed value",
+    "Count the gates that are no longer needed",
+    "Do the same with the smaller question that is left",
+    "Add up the gates over all input bits"
+   ],
+   "explanation": "Each input bit that is set takes a few gates with it. If that is three gates every time, a question about n bits needs about 3 × n gates. The method has a ceiling: it cannot get past a certain fixed number of gates per bit.",
+   "anchor": {
+    "section": "half-a-century-for-one-more-gate",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p39-04",
+   "topic": 39,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "Match each way to prove hardness with what stops it.",
+   "pairs": [
+    [
+     "Try every circuit",
+     "There are far too many, and each input length needs its own search"
+    ],
+    [
+     "Count questions and circuits",
+     "It shows that hard questions exist, but names none"
+    ],
+    [
+     "Set the input bits one by one",
+     "It never gets past a fixed number of gates per bit"
+    ],
+    [
+     "Find a common feature that only hard questions have",
+     "If good ciphers exist, no fast program can test for one"
+    ]
+   ],
+   "explanation": "Each of these ways works up to a point. Searching settles small cases, counting tells you about most questions, and setting bits gave the records up to 4. Note 139 takes another road: it assumes a small circuit for one job, and builds something impossible from it.",
+   "anchor": {
+    "section": "half-a-century-for-one-more-gate"
+   }
+  },
+  {
+   "id": "p39-05",
+   "topic": 39,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "A friend sums up note 139. Which step does not hold?",
+   "chain": [
+    {
+     "label": "The job is to rearrange a list",
+     "detail": "The circuit gets the words and the new place of each"
+    },
+    {
+     "label": "No fixed number of gates per bit is enough",
+     "detail": "That is what the note claims, once the input is long enough"
+    },
+    {
+     "label": "A computer does the same job in one pass",
+     "detail": "It can jump to any place in its memory"
+    },
+    {
+     "label": "So P and NP are different",
+     "detail": "Because a problem has now been proved hard"
+    }
+   ],
+   "answer": 3,
+   "explanation": "The job is in P, because a computer does it quickly. To separate P from NP, you would need a problem that is quick to check and takes more than n × n gates, more than n × n × n, and so on. The new bound is only a hair above n.",
+   "anchor": {
+    "section": "more-than-any-fixed-number",
+    "folds": [
+     "what-about-p-against-np"
+    ]
+   }
+  },
+  {
+   "id": "p39-06",
+   "topic": 39,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "Two pictures must change sides, and the one wire that both run into has room for one. What does the job?",
+   "choices": [
+    "Send their XOR, and let each side take its own picture out again",
+    "Send the key, and let the left side work out the lock from it",
+    "Send half of each picture, and let both sides fill in the rest",
+    "Send either one, because a wire can never serve both sides at once"
+   ],
+   "answer": 0,
+   "explanation": "The XOR has a square wherever the pictures differ. Each side still has its own picture, and a second XOR with it leaves the other one. That is why a proof must cover more than switches: a circuit may mix words in ways that nobody has thought of.",
+   "anchor": {
+    "section": "steer-the-words-or-mix-them"
+   }
+  },
+  {
+   "id": "p39-07",
+   "topic": 39,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Why do good ciphers make it harder to prove that something is hard?",
+   "choices": [
+    "They keep the circuits secret that researchers would have to study",
+    "They are small circuits, and yet their output looks like random answers",
+    "They need so many gates that no computer could ever search them all",
+    "They rest on problems that were proved hard in some other way before"
+   ],
+   "answer": 1,
+   "explanation": "A question with random answers is almost surely hard, and a cipher imitates one with a small circuit. A fast test that tells hard questions from easy ones would notice, and expose the cipher. So if good ciphers exist, there is no such test, and no proof can rest on one.",
+   "anchor": {
+    "section": "half-a-century-for-one-more-gate",
+    "folds": [
+     "good-ciphers-stand-in-the-way"
+    ]
+   }
+  },
+  {
+   "id": "p39-08",
+   "topic": 39,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "Note 139 makes the signatures on your certificates safer.",
+   "answer": false,
+   "explanation": "The note is about rearranging a list, and no signature rests on that. A lock needs a problem that takes an attacker about 2¹²⁸ steps, and no proof comes anywhere near that.",
+   "anchor": {
+    "section": "more-than-any-fixed-number"
+   }
+  },
+  {
+   "id": "p39-09",
+   "topic": 39,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What does note 139 add to the theorem that OpenAI had published four weeks before?",
+   "choices": [
+    "The first proof that no fixed number of gates per bit is enough",
+    "A bound that is large enough to matter for lists of everyday size",
+    "A proof that mixing words never saves a circuit any gates at all",
+    "A bound for another job, for guessing and for quantum circuits too"
+   ],
+   "answer": 3,
+   "explanation": "The theorem of November already led past every fixed number, for checking that all words in a list are different. The note claims a bound of the same kind for rearranging a list, with a proof of its own. It also covers quantum circuits and circuits that only guess.",
+   "anchor": {
+    "section": "what-the-note-adds"
+   }
+  },
+  {
+   "id": "p39-10",
+   "topic": 39,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "The bound grows like a very deep root of the number of doublings. What does that say about a list of one terabyte?",
+   "choices": [
+    "It needs at least 43 gates per bit, one for each doubling",
+    "It needs a few more gates per bit than the old record of 4.5",
+    "Nothing new: the proof only starts at far longer lists",
+    "Only a program can rearrange it, and no circuit ever will"
+   ],
+   "answer": 2,
+   "explanation": "A terabyte takes 43 doublings, and a root as deep as the one in the proof turns 43 into hardly more than 1. That much was known long ago, and the proof does not even start at such lengths. What counts is that the line never stops climbing, so in the end no fixed number is enough.",
+   "anchor": {
+    "section": "more-than-any-fixed-number"
+   }
+  },
+  {
+   "id": "p40-01",
+   "topic": 40,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What does it mean that a question is undecidable?",
+   "choices": [
+    "Nobody can ever answer any single case of it",
+    "It can be answered, but only by much faster computers",
+    "No single program gives the right answer in every case",
+    "The right program exists, but it has not been found yet"
+   ],
+   "answer": 2,
+   "explanation": "Many cases can still be answered, often with little effort. What cannot exist is one program that is right about all of them. That is proved, so neither a faster computer nor a cleverer programmer will change it.",
+   "anchor": {
+    "section": "in-plain-english",
+    "folds": [
+     "new-to-this-four-words-you-need"
+    ]
+   }
+  },
+  {
+   "id": "p40-02",
+   "topic": 40,
+   "difficulty": "medium",
+   "type": "next",
+   "prompt": "The contrary program has asked the checker about itself and heard \"you will stop\". What does it do next?",
+   "flow": "n40-contrary",
+   "pauseAfter": 3,
+   "choices": [
+    "It stops at once",
+    "It runs on forever",
+    "It asks the checker again",
+    "It reports an error"
+   ],
+   "answer": 1,
+   "explanation": "It is built to do the opposite of the verdict. Told that it stops, it runs on forever. Told that it runs forever, it would have stopped. Either way the checker is wrong about this one program.",
+   "anchor": {
+    "section": "one-program-beats-every-checker",
+    "folds": [
+     "how-it-works"
+    ]
+   }
+  },
+  {
+   "id": "p40-03",
+   "topic": 40,
+   "difficulty": "easy",
+   "type": "tf",
+   "prompt": "Your browser tried 131,070 orders of the second set of grids and never met all zeros. That search alone proves that the set can never get there.",
+   "answer": false,
+   "explanation": "For all the search could tell, a longer order might have worked. What settles it is a reason: the number is always a multiple of 3, so it never becomes 1. A search can find a yes, but it cannot be sure of a no.",
+   "anchor": {
+    "section": "a-program-can-hide-in-a-multiplication",
+    "folds": []
+   }
+  },
+  {
+   "id": "p40-04",
+   "topic": 40,
+   "difficulty": "medium",
+   "type": "match",
+   "prompt": "What would prove a yes? Match each question to its proof.",
+   "pairs": [
+    [
+     "Will this program ever stop?",
+     "You run it, and after a while it ends"
+    ],
+    [
+     "Can these grids reach zero?",
+     "An order whose product is all zeros"
+    ],
+    [
+     "Does this word vanish?",
+     "A chain of steps by the rules that leaves nothing"
+    ],
+    [
+     "Is this closed surface a sphere?",
+     "Corners minus edges plus triangles makes 2"
+    ]
+   ],
+   "explanation": "Each yes can be shown to somebody else and checked. For the program, the grids and the word, a patient search finds it in the end, if there is one. A no is harder, because the search may go on forever. For surfaces the count settles both.",
+   "anchor": {
+    "section": "where-the-border-runs",
+    "folds": []
+   }
+  },
+  {
+   "id": "p40-05",
+   "topic": 40,
+   "difficulty": "hard",
+   "type": "chain",
+   "prompt": "Somebody reads about the proofs for 2 × 2 grids and draws conclusions. Which link gives way?",
+   "chain": [
+    {
+     "label": "The proof holds",
+     "detail": "No program can tell for every set of 2 × 2 grids whether it reaches zero"
+    },
+    {
+     "label": "So no such program is for sale",
+     "detail": "Nobody can sell one that is right about every set"
+    },
+    {
+     "label": "So my three grids will stay a mystery",
+     "detail": "Nobody can find out whether they reach zero"
+    }
+   ],
+   "answer": 2,
+   "explanation": "The proof is about one program for all sets. A particular set may be easy. In the game, one set gets to zero in six presses, and a short reason rules the other one out. Undecidable does not mean that each single case is out of reach.",
+   "anchor": {
+    "section": "a-program-can-hide-in-a-multiplication",
+    "folds": []
+   }
+  },
+  {
+   "id": "p40-06",
+   "topic": 40,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Why can no program always say whether grids reach zero? Put the argument in order. It starts with the claim that it disproves.",
+   "items": [
+    "Suppose a checker could always say whether grids reach zero",
+    "Take any other program and ask whether it ever stops",
+    "Build grids that reach zero exactly when that program stops",
+    "Let the checker look at these grids and answer yes or no",
+    "Now you know whether the program stops, which Turing ruled out"
+   ],
+   "explanation": "The question about grids has a whole program hidden inside. Anyone who could always answer it could also always tell whether a program stops. Turing showed that this is impossible, so the checker cannot exist.",
+   "anchor": {
+    "section": "a-program-can-hide-in-a-multiplication",
+    "folds": []
+   }
+  },
+  {
+   "id": "p40-07",
+   "topic": 40,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "What do these proofs change for the private key of your certificate?",
+   "choices": [
+    "Nothing. A program that finds it exists, but it needs far too long",
+    "It is safer now, because it is proved that no program can find it",
+    "It is weaker now, because the question behind it has been solved",
+    "It should be replaced by a key that rests on an undecidable question"
+   ],
+   "answer": 0,
+   "explanation": "Keys rest on questions that are hard, not on undecidable ones. Trying every possible key would work in the end, but it takes far too long. Undecidable says nothing about how hard the one case in front of an attacker is.",
+   "anchor": {
+    "section": "where-the-border-runs",
+    "folds": []
+   }
+  },
+  {
+   "id": "p40-08",
+   "topic": 40,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "What does note 142 claim that MacManus and Vankov had not already shown?",
+   "choices": [
+    "That no program can recognize spheres with five or more directions",
+    "That two rules are enough to defeat every program",
+    "That some shapes are spheres in one meaning and not in the other",
+    "That four directions are out of reach for smooth bending too"
+   ],
+   "answer": 3,
+   "explanation": "MacManus and Vankov settle the 4-sphere for shapes that may be bent in any way. Note 142 claims it for smooth bending as well, and a result about knotted spheres. Sergei Novikov had settled five and more directions decades before.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "spheres-with-four-directions"
+    ]
+   }
+  },
+  {
+   "id": "p40-09",
+   "topic": 40,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "A closed surface in one piece has 162 corners, 486 edges and 324 triangles. What do you know about it?",
+   "choices": [
+    "It is a sphere, because every closed surface made of triangles is one",
+    "Nothing, until somebody draws it and looks at the picture",
+    "It is no sphere, because 162 − 486 + 324 is 0 and not 2",
+    "It is a sphere with dents, because the dents add extra edges"
+   ],
+   "answer": 2,
+   "explanation": "Corners minus edges plus triangles gives 0, and a sphere always gives 2, with or without dents. Nobody has to see the shape. These are the counts of the donut in the lesson.",
+   "anchor": {
+    "section": "is-this-shape-a-sphere",
+    "folds": []
+   }
+  },
+  {
+   "id": "p40-10",
+   "topic": 40,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Two dials turn together, one with 3 positions and one with 5. A rule holds at every click. Why does that make one rule into several?",
+   "choices": [
+    "Each click breaks the rule, and a new rule has to take its place",
+    "After ten clicks only the 3-dial points somewhere new, so the rule speaks about it alone",
+    "After ten clicks both dials are back at the start, so the rule counts ten times",
+    "The larger dial copies the rule once for each of its five positions"
+   ],
+   "answer": 1,
+   "explanation": "Ten is twice five, so the 5-dial is back where it was. Ten is also three times three plus one, so the 3-dial has moved on by one. Comparing the rule before and after says something new about the 3-dial alone.",
+   "anchor": {
+    "section": "what-the-notes-add",
+    "folds": [
+     "spheres-with-four-directions",
+     "how-the-proof-works"
+    ]
+   }
+  },
+  {
+   "id": "p41-01",
+   "topic": 41,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "An addition goes wrong for one pair of numbers in 37 billion billion. You run a million random tests. What will you see?",
+   "choices": [
+    "About one wrong answer in every thousand tests",
+    "Almost certainly no wrong answer at all",
+    "The first wrong answer within a few seconds",
+    "A warning that some of the inputs are rare"
+   ],
+   "answer": 1,
+   "explanation": "The chance to meet the bad case in a million tries is tiny. At a million tests a second, you would wait about 1.2 million years on average. The tests are not wrong. They only speak about the inputs that they tried.",
+   "anchor": {
+    "section": "some-mistakes-hide-from-a-million-tests"
+   }
+  },
+  {
+   "id": "p41-02",
+   "topic": 41,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "The checker refuses a proof. So the claim is false.",
+   "answer": false,
+   "explanation": "Refused means: not shown. In the figure, the checker refused a proof in which only one step was left out, although the sum of two odd numbers is always even. A proof can have a gap or a slip while its claim is true.",
+   "anchor": {
+    "section": "a-checker-that-trusts-nobody"
+   }
+  },
+  {
+   "id": "p41-03",
+   "topic": 41,
+   "difficulty": "medium",
+   "type": "mcq",
+   "prompt": "A checked proof says: for all digits a and b with a + b = 30, the program answers correctly. What do you know about the program?",
+   "choices": [
+    "It is right for every pair of digits",
+    "It is right for every sum up to 30",
+    "Nothing, because no such pair exists",
+    "It is wrong, or the proof has a gap"
+   ],
+   "answer": 2,
+   "explanation": "Two digits never add up to 30, so the claim asks for nothing. Any program fits it, even one that always answers 0. Every step of the proof can be right all the same. The cure is to ask for one example to which the claim applies.",
+   "anchor": {
+    "section": "what-a-person-still-has-to-read"
+   }
+  },
+  {
+   "id": "p41-04",
+   "topic": 41,
+   "difficulty": "medium",
+   "type": "order",
+   "prompt": "Follow one instruction from the claim down to the chip. Put the stations in order.",
+   "items": [
+    "The claim that a person reads",
+    "The text of the program",
+    "The bytes that the processor reads",
+    "A public description of the processor",
+    "The real chip"
+   ],
+   "explanation": "The first links are held by proofs: the text does what the claim says, the bytes fit the text, and the public description does the same with these bytes. A proof can go no further. The last step, from a description to a chip, can only be tested.",
+   "anchor": {
+    "section": "from-the-program-text-to-the-chip"
+   }
+  },
+  {
+   "id": "p41-05",
+   "topic": 41,
+   "difficulty": "easy",
+   "type": "match",
+   "prompt": "Match each sentence to what holds it up in note 15.",
+   "pairs": [
+    [
+     "The bytes do what the text of the program says",
+     "A proof that Lean has checked"
+    ],
+    [
+     "The chip does what the description says",
+     "Tests on twelve real processors"
+    ],
+    [
+     "The claim says what you wanted",
+     "A person who reads it"
+    ],
+    [
+     "The time depends only on a list of known things",
+     "Nothing: the note takes it for granted"
+    ]
+   ],
+   "explanation": "Only the sentence about the bytes is a matter of proof. A chip can be tested but not proved, because a proof is always about a text. No checker knows what you wanted. And the public descriptions do not say how long an instruction takes.",
+   "anchor": {
+    "section": "from-the-program-text-to-the-chip"
+   }
+  },
+  {
+   "id": "p41-06",
+   "topic": 41,
+   "difficulty": "medium",
+   "type": "chain",
+   "prompt": "A program is proved to give no secret away through its running time. On a new processor, the time gives a secret away all the same. Which link broke?",
+   "chain": [
+    {
+     "label": "The proof",
+     "detail": "Lean has accepted every step of it"
+    },
+    {
+     "label": "The rule about time",
+     "detail": "Time depends only on the listed things"
+    },
+    {
+     "label": "The bytes",
+     "detail": "They are the ones that were proved"
+    }
+   ],
+   "answer": 1,
+   "explanation": "The proof says: if time depends only on the listed things, nothing leaks. On the new processor, something else counts as well. So the proof still stands, but its condition does not hold there. Such a rule about chips cannot be proved. It can only be spelled out and measured.",
+   "anchor": {
+    "section": "where-only-tests-can-help",
+    "folds": [
+     "how-it-works",
+     "technical-detail",
+     "edge-cases"
+    ]
+   }
+  },
+  {
+   "id": "p41-07",
+   "topic": 41,
+   "difficulty": "hard",
+   "type": "next",
+   "prompt": "The core has accepted the proof. What do you ask next, before you rely on the result?",
+   "flow": "n41-check",
+   "pauseAfter": 3,
+   "choices": [
+    "What exactly did you claim?",
+    "How did you find this proof?",
+    "Which steps did you check by hand?",
+    "Does it hold for a million tests?"
+   ],
+   "answer": 0,
+   "explanation": "The core has looked at every step, so nobody has to do that again. What it cannot see is whether the claim is the one you wanted. The words in it have definitions, and those belong to what a person has to read.",
+   "anchor": {
+    "section": "what-a-person-still-has-to-read"
+   }
+  },
+  {
+   "id": "p41-08",
+   "topic": 41,
+   "difficulty": "easy",
+   "type": "mcq",
+   "prompt": "Why did note 15 plant 360 mistakes in its own files, one at a time?",
+   "choices": [
+    "To make the description harder for others to copy",
+    "To learn how a processor behaves when it is broken",
+    "To show Lean which mistakes are the most common",
+    "To find out whether its tests would notice them"
+   ],
+   "answer": 3,
+   "explanation": "When tests find nothing, either all is well or the tests are blind. A planted mistake tells the two apart. The tests noticed each of the 360. That is a reason to trust them when they find no difference, though it is still not a proof.",
+   "anchor": {
+    "section": "where-only-tests-can-help"
+   }
+  },
+  {
+   "id": "p41-09",
+   "topic": 41,
+   "difficulty": "hard",
+   "type": "mcq",
+   "prompt": "Somebody writes into the rule book that a number is odd if it is 4 times a whole number, plus 1. They adapt the proof, and the checker accepts it. What is wrong?",
+   "choices": [
+    "The checker has overlooked a wrong step in the proof",
+    "The proof now says that some even numbers are odd",
+    "Nothing at all, because an accepted proof is a good proof",
+    "The claim has become smaller: it leaves out 3, 7 and 11"
+   ],
+   "answer": 3,
+   "explanation": "Every step is right, so the checker has nothing to object to. But the word odd now means something else, and the claim covers fewer numbers than it seems to. That is why the definitions belong to what a person has to read.",
+   "anchor": {
+    "section": "a-checker-that-trusts-nobody"
+   }
+  },
+  {
+   "id": "p41-10",
+   "topic": 41,
+   "difficulty": "medium",
+   "type": "tf",
+   "prompt": "No proof in note 15 shows that the processor in your laptop adds correctly.",
+   "answer": true,
+   "explanation": "A proof is about a text, here a description of what instructions do. The note proves that its description agrees with public ones, and it tests it on twelve real processors. Whether your own chip behaves that way can be tested, but not proved.",
+   "anchor": {
+    "section": "what-the-note-adds"
    }
   }
  ]
