@@ -213,7 +213,7 @@ await setField("#tool-input", "priv:\n    7d:1c:aa"); await sleep(300);
 ok("the bytes of a private key printed as text are refused as well", await page.evaluate(() => document.querySelector("#tool-read-state").textContent.includes("private key") && document.querySelector("#tool-input").value === ""));
 await shot("33-toolbox-read");
 
-// ---------------- side menu: lessons grouped by study stage, all stage groups collapsed on every open, Glossary under Lessons
+// ---------------- side menu: lessons grouped by study stage, the four maps and all their groups folded on every open, Glossary under Lessons
 const STAGE_KEYS = ["start", "certs", "vendor", "running", "keys", "ssh", "ownca", "next"];
 const caseAreaIds = JSON.parse(fs.readFileSync("app-src/content/cases.json", "utf8")).areas.map(a => a.id);
 const LEVEL_RANK = { entry: 0, beginner: 1, intermediate: 2, advanced: 3 };
@@ -222,9 +222,18 @@ const sideState = () => page.evaluate(() => ({
   lessonsToggle: document.querySelector("#side-lessons-toggle")?.getAttribute("aria-expanded"),
   groups: [...document.querySelectorAll("[data-stage-toggle]")].map(b => ({ key: b.getAttribute("data-stage-toggle"), open: b.getAttribute("aria-expanded"), text: b.textContent })),
   visibleLessons: document.querySelectorAll("#side-lessons .side-item.lesson").length }));
+// what the menu shows of the four maps: the ids of those that are open, and a way to open them all by their chevrons
+const MAP_IDS = ["lessons", "toolbox", "practice", "notes"];
+const openMaps = () => page.evaluate(ids => ids.filter(g => document.querySelector(`#side-${g}-toggle`).getAttribute("aria-expanded") === "true" && !!document.querySelector(`#side-${g}`)), MAP_IDS);
+const unfoldMaps = async () => { for (const g of MAP_IDS) if (!(await openMaps()).includes(g)) { await page.click(`#side-${g}-toggle`); await sleep(100); } };
 await nav("#/home", 800);
+await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
+const firstMenu = await page.evaluate(() => [...document.querySelectorAll(".side-nav a, .side-nav .side-level-toggle")].map(a => a.textContent.trim()));
+ok("the side menu starts folded: Home and the names of the four maps, and nothing under them", JSON.stringify(firstMenu) === JSON.stringify(["Home", "Mind map", "Tool map", "Practice map", "Notes map"]) && (await openMaps()).length === 0, JSON.stringify(firstMenu));
+await shot("13b-side-menu-folded");
+await unfoldMaps();
 const s0 = await sideState();
-ok("sidebar: Lessons section shows eight stage groups, all collapsed at start", s0.lessonsToggle === "true" && s0.groups.length === 8 && s0.groups.every(g => g.open === "false") && s0.visibleLessons === 0 && JSON.stringify(s0.groups.map(g => g.key)) === JSON.stringify(STAGE_KEYS), JSON.stringify(s0));
+ok("sidebar: Mind map unfolds to eight stage groups, all collapsed at start", s0.lessonsToggle === "true" && s0.groups.length === 8 && s0.groups.every(g => g.open === "false") && s0.visibleLessons === 0 && JSON.stringify(s0.groups.map(g => g.key)) === JSON.stringify(STAGE_KEYS), JSON.stringify(s0));
 await shot("14-side-menu-stages-collapsed");
 for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(150); }
 const EXPECT_NAV = ["Keys, CAs and trust", "Crypto basics", "X.509 anatomy", "TLS / mTLS", "RSA vs ECC", "Validation & CAA", "Public CAs", "X9 Financial PKI", "Lifecycle", "Revocation", "Automation & ACME", "HSMs", "Java crypto", "SSH keys & certs", "SSH lifecycle", "Microsoft ADCS", "EJBCA", "PQC basics", "Crypto agility", "PQ certificates"];
@@ -239,10 +248,17 @@ ok("the whole Lessons section collapses", s1.lessonsToggle === "false" && s1.gro
 await page.click("#side-lessons-toggle"); await sleep(150);
 const s2 = await sideState();
 ok("re-opening Lessons in the same session keeps the groups you opened", s2.groups.every(g => g.open === "true") && s2.visibleLessons === 20, JSON.stringify(s2));
+await nav("#/lesson/24", 900);
 await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
+const startedAt = { open: await openMaps(), cur: await page.evaluate(() => [...document.querySelectorAll('.side [aria-current="page"]')].map(a => a.getAttribute("href"))) };
+ok("opened on a lesson, the app shows it in the menu: its own map is open, the other three are folded", JSON.stringify(startedAt) === JSON.stringify({ open: ["notes"], cur: ["#/lesson/24"] }), JSON.stringify(startedAt));
+await nav("#/home", 700);
+await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
+const foldedAgain = await openMaps();
+await unfoldMaps();
 const s3 = await sideState();
-ok("after reopening the app every stage group is collapsed again (state not remembered)", s3.groups.length === 8 && s3.groups.every(g => g.open === "false") && s3.visibleLessons === 0, JSON.stringify(s3));
-ok("the Toolbox, Practice and Notes groups start collapsed as well, under maps that start open", await page.evaluate(() => ["#side-lessons-toggle", "#side-toolbox-toggle", "#side-practice-toggle", "#side-notes-toggle"].every(s => document.querySelector(s).getAttribute("aria-expanded") === "true") && [...document.querySelectorAll("[data-tool-toggle], [data-practice-toggle], [data-note-toggle]")].every(b => b.getAttribute("aria-expanded") === "false") && document.querySelectorAll("[data-practice-toggle]").length >= 3));
+ok("after reopening the app the maps are folded again, and so is every stage group under them (state not remembered)", foldedAgain.length === 0 && s3.groups.length === 8 && s3.groups.every(g => g.open === "false") && s3.visibleLessons === 0, JSON.stringify(s3));
+ok("the Toolbox, Practice and Notes groups start collapsed as well", await page.evaluate(() => [...document.querySelectorAll("[data-tool-toggle], [data-practice-toggle], [data-note-toggle]")].every(b => b.getAttribute("aria-expanded") === "false") && document.querySelectorAll("[data-practice-toggle]").length >= 3));
 for (const k of STAGE_KEYS) { await page.click(`[data-stage-toggle="${k}"]`); await sleep(100); }
 const pin = await page.evaluate(() => { const a = document.querySelector("#nav-glossary"); const head = document.querySelector("#side-lessons-toggle"); const stages = [...document.querySelectorAll("[data-stage-toggle]")]; const tools = document.querySelector("#side-toolbox-toggle"); const after = (x, y) => !!(x && y && (y.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING)); return { exists: !!a, href: a?.getAttribute("href"), underLessons: after(a, head) && after(a, stages[stages.length - 1]) && after(tools, a) }; });
 ok("Glossary sits under Lessons, after the stage groups and not inside one", pin.exists && pin.href === "#/lesson/20" && pin.underLessons && !(await page.evaluate(() => !!document.querySelector(".side-level #nav-glossary, .side-level a[href=\"#/lesson/20\"]"))), JSON.stringify(pin));
@@ -288,6 +304,12 @@ await page.evaluate(() => document.querySelector('[data-practice-toggle="quiz"]'
 const mapNameChecks = async () => {
   for (const [g, hash, label] of [["lessons", "#/map", "Mind map"], ["toolbox", "#/toolbox", "Tool map"], ["practice", "#/practice", "Practice map"], ["notes", "#/notes", "Notes map"]]) {
     await nav("#/home", 400);
+    if ((await openMaps()).includes(g)) { await page.click(`#side-${g}-toggle`); await sleep(150); }
+    const before = await openMaps();
+    await page.click(`[data-map="${g}"] > a`); await sleep(500);
+    const onMap = [await page.evaluate(() => location.hash), (await openMaps()).includes(g)];
+    await nav("#/home", 400);
+    ok(`side menu: a click on the name of a folded ${label} opens its page with its list, and the list stays open on other pages`, !before.includes(g) && onMap[0] === hash && onMap[1] && (await openMaps()).includes(g), JSON.stringify({ before, onMap, home: await openMaps() }));
     const seen = [];
     for (let k = 0; k < 3; k++) { await page.click(`[data-map="${g}"] > a`); await sleep(500); seen.push(await page.evaluate(x => [location.hash, document.querySelector(`#side-${x}-toggle`).getAttribute("aria-expanded"), !!document.querySelector(`#side-${x}`)], g)); }
     ok(`side menu: a click on ${label} opens its page with its list, the second click folds the list, the third opens it again`, JSON.stringify(seen) === JSON.stringify([[hash, "true", true], [hash, "false", false], [hash, "true", true]]), JSON.stringify(seen));
@@ -366,13 +388,14 @@ await page.evaluate(() => document.querySelector("[data-tool-toggle]").click());
 ok("a Toolbox group in the side menu opens to its questions", await page.evaluate(() => document.querySelectorAll(".side-tgroup .side-item.tool").length >= 2));
 await shot("37-side-menu-toolbox-group");
 await page.evaluate(() => document.querySelector("[data-tool-toggle]").click()); await sleep(200);
-// a group the reader folded opens again when the page on screen is inside it, and the menu scrolls to the current entry
-await page.click("#side-practice-toggle"); await sleep(150);
-const foldedPractice = await page.evaluate(() => document.querySelector("#side-practice-toggle").getAttribute("aria-expanded") === "false" && !document.querySelector("#side-practice"));
+// from a fresh start: a folded map opens by itself when the page on screen is inside it, and the menu scrolls to the current entry
+await page.reload({ waitUntil: "networkidle0" }); await sleep(1500);
+const foldedPractice = !(await openMaps()).includes("practice");
 await nav("#/missed", 700);
-ok("a folded group opens again for a page inside it, and that entry is marked as the current page", foldedPractice && await page.evaluate(() => document.querySelector("#side-practice-toggle").getAttribute("aria-expanded") === "true" && document.querySelector('.side-nav a[href="#/missed"]')?.getAttribute("aria-current") === "page" && document.querySelectorAll('.side [aria-current="page"]').length === 1));
+ok("a folded map opens for a page inside it, and that entry is marked as the current page", foldedPractice && await page.evaluate(() => document.querySelector("#side-practice-toggle").getAttribute("aria-expanded") === "true" && document.querySelector('.side-nav a[href="#/missed"]')?.getAttribute("aria-current") === "page" && document.querySelectorAll('.side [aria-current="page"]').length === 1));
 await nav("#/home", 600);
-await page.evaluate(() => { const b = document.querySelector("#side-practice-toggle"); if (b.getAttribute("aria-expanded") === "false") b.click(); }); await sleep(150);
+ok("the map that opened by itself is folded again once the reader has left the pages inside it", !(await openMaps()).includes("practice"), JSON.stringify(await openMaps()));
+await unfoldMaps();
 await nav("#/toolbox/" + toolIds.filter(id => id !== "decode" && id !== "read").pop(), 800);
 ok("the side menu scrolls its current entry into view", await page.evaluate(() => { const a = document.querySelector(".side-nav .side-item.on"), n = document.querySelector(".side-nav"); if (!a || !n) return false; const r = a.getBoundingClientRect(), b = n.getBoundingClientRect(); return n.scrollTop > 0 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }));
 await nav("#/home", 600);

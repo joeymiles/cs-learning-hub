@@ -7,15 +7,15 @@
 - **Maps.** A clickable mind map of the lessons, which can be coloured by your own quiz results, and three more maps in its style: a **Tool map**, a **Practice map** and a **Notes map**.
 - **Quiz.** A quiz with a history and a spaced-repetition "missed" deck.
 - **Beyond the lessons.** Four pages put the lessons to work: **Toolbox** (the command for a question, with a simulated run), **Decode a certificate** (paste a real certificate and read every field), **Incident cases** (diagnose a failure from what the client sees) and **Key dates** (the main dated rules in the lessons on one line, with today marked).
-- **The side menu** is headed by the four maps, and each one unfolds to what it shows: Mind map to the lessons (the eight stages, then the Glossary), Tool map to the Toolbox (six groups that open to their questions, then Decode a certificate and Read your own output), Practice map to the six groups of its branches (Quiz, Missed questions, and the incident cases by area), then the Incident cases page, and Notes map to the eight stages of the Notes lessons, then the people and the words. A click on the name of a map opens it, and a second click folds its list. The numbered groups under a map are collapsed when the app opens; the group holding the page on screen opens by itself. Key dates, PKI puns and About and settings stand at the foot of the menu, always in view. Quiz history is a section of About and settings.
+- **The side menu** is headed by the four maps, and each one unfolds to what it shows: Mind map to the lessons (the eight stages, then the Glossary), Tool map to the Toolbox (six groups that open to their questions, then Decode a certificate and Read your own output), Practice map to the six groups of its branches (Quiz, Missed questions, and the incident cases by area), then the Incident cases page, and Notes map to the eight stages of the Notes lessons, then the people and the words. All four are folded when the app opens, and so are the numbered groups under them. A click on the name of a map opens it with its list, and a second click folds the list; a list you opened stays open until you fold it. The map and the group that hold the page on screen open by themselves. Key dates, PKI puns and About and settings stand at the foot of the menu, always in view. Quiz history is a section of About and settings.
 - **Search** stands in the top bar, in view on every page, and at the head of the side menu. Both boxes give the same answers, and the / key goes to the one in the top bar.
 - **Marked words.** A tinted word with a dotted line under it is in the glossary. A click shows what it means, right under the word; a second click, a click elsewhere or Esc closes it. The lessons have them, and so do the Toolbox, the incident cases, Key dates, Decode a certificate and Who is who. The quiz does not, because a meaning could give an answer away.
 - **Back and Forward** return to where you were on a page: the same place, with the folds that were open, and the page as you left it (the lesson map, the glossary's filter, the Toolbox run, the incident case, the choice on Key dates). A quiz in progress is kept while the app is open, so leaving it by the menu does not lose it.
 - **A text version** of every lesson and of the quiz bank, as plain pages a screen reader or an AI assistant can read (web copy; see below).
 
-![CS Learning Hub home screen: study stages in the side menu, the mind map entry and quiz practice tiles](docs/screenshot.png)
+![CS Learning Hub home screen: the four maps in the side menu, the mind map entry and quiz practice tiles](docs/screenshot.png)
 
-Version: see `app/VERSION` (1.10.0).
+Version: see `app/VERSION` (1.10.1).
 
 ## Web version
 

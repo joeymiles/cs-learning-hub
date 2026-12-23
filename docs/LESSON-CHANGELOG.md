@@ -3,9 +3,21 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 23 Dec 2026 · version 1.10.1: the side menu starts folded
+
+Changed:
+
+- **The side menu starts folded.** It shows Home, the four maps and the three entries at its foot, with nothing under the maps. Before, all four maps started open. A click on the name of a map opens the map with its list, and the chevron beside the name opens the list alone. A list you opened stays open on every page until you fold it.
+- **The menu still shows where you are.** A page you open in another way, from Home or the search for example, opens the map that holds it, and its entry is marked. When you go on to a page outside that map, it folds again. The same goes for a start on such a page, from a bookmark or after a reload.
+
+For whoever changes the app:
+
+- **Corrected below:** two sentences in the notes on 1.10.0 left out the six glossary entries which that version reworded.
+- **Tests:** `tooling/e2e.mjs` has new checks for the folded start, for a list that stays open and for a start on a lesson. It only runs on Linux; its parts on the side menu were played in Edge on Windows, on the web copy and on the desktop version, and they pass.
+
 ## 23 Dec 2026 · version 1.10.0: the Notes section, twenty lessons that explain new cryptography research in plain words
 
-On 22 December 2026 Anthropic published crypto-notes, a collection of research notes on cryptography that are signed by Claude, its AI model. They are written for specialists. The owner asked for a section that explains them in everyday language: what the notes mean, the ideas behind them, and who the people are. This version adds it, as a course of its own beside the study path. The 21 lessons and their questions are as they were, but for the list of links that closed four of them.
+On 22 December 2026 Anthropic published crypto-notes, a collection of research notes on cryptography that are signed by Claude, its AI model. They are written for specialists. The owner asked for a section that explains them in everyday language: what the notes mean, the ideas behind them, and who the people are. This version adds it, as a course of its own beside the study path. The 21 lessons and their questions are as they were, but for six entries of the glossary (CS 20) and the list of links that closed CS 1, 2, 18 and 21.
 
 New:
 
@@ -40,7 +52,7 @@ For whoever changes the app:
 - `AGENTS.md` has a part on the marked words. The lessons hold no marks: the pages find the words when they are drawn, by the rules in `app-src/shell/words.ts`. The new check `tooling/validate_words.cjs` stops the build when a rule names an entry that is gone, or when a written form is not found as its own word or is marked inside a longer one.
 - **How the marked words were checked.** Every marked word was clicked, in a wide window and at two phone widths. The marked places were listed word by word, and Claude read each one against its card. Words that mean something else there are left out: "KU Leuven" is a university, not Key Usage, and "CNSA 1.0" is the older suite, not CNSA 2.0. The search box and the cards were also tried at phone size in Firefox and in WebKit, the engine of Safari.
 - The count of lessons now stands in one place for the build tools, `LESSONS` in `tooling/build_search_index.py`.
-- The text version knows three more things: the legend of a drawing, a drawing made of boxes that has a label, and layout strings in a lesson's code, which it leaves out. The text pages of the 21 study lessons come out as before, but for the five links that moved in CS 1, 2 and 18.
+- The text version knows three more things: the legend of a drawing, a drawing made of boxes that has a label, and layout strings in a lesson's code, which it leaves out. The text pages of the 21 study lessons come out as before, but for the five links that moved in CS 1, 2 and 18 and the six entries reworded in CS 20.
 - **How the facts were checked.** Every statement of fact on every page and in every question was traced to a source that was opened, or to a sum that was worked out, by another session of Claude that had not written the page. Then the pages were read again for wording that is confusing or misleading. After the corrections, the lessons were read once more from the top, and every changed sentence was traced in the same way. A third round did both for each sentence that had changed since. That is not an outside review. The Lean proofs of the notes were not run for this.
 - **Not tested:** `tooling/e2e.mjs` was changed for the new menu and has new checks for the Notes pages, but it only runs on Linux. Its parts on the side menu, the Notes pages, Home, the search in the top bar, the marked words and Back were played on the web copy in Edge, and they pass. All 196 new questions were answered in the desktop version in Edge: each answer was judged as it should be, and each opened its place in the lesson.
 

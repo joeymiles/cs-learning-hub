@@ -27,7 +27,7 @@ CS Learning Hub is a study app for cryptographic services: PKI, certificates, ke
 
 Files in `app-src/shell/`:
 
-- `main.tsx`: where the app starts. `App` reads the start data (see Today and the start data, below). The side menu (`Sidebar`), the top bar (`crumbs`, `TopBar`), the two About pages and the router (`Shell`). In the side menu `mapHead` draws the row of a map: its name opens the map, and once the map is on screen the name folds and unfolds the list under it, as the chevron does on every page.
+- `main.tsx`: where the app starts. `App` reads the start data (see Today and the start data, below). The side menu (`Sidebar`), the top bar (`crumbs`, `TopBar`), the two About pages and the router (`Shell`). In the side menu `mapHead` draws the row of a map: its name opens the map with its list, and once the map is on screen the name folds and unfolds the list, as the chevron does on every page. The four maps start folded. A map the reader opened stays open until it is folded; a folded one is open only while a page inside it is on screen (see the comment at `folded`).
 - `nav.tsx`: addresses and history (`useRoute`, `go`, `swapTo`, telling Back from a click with `cameByHistory`), the reader's place for Back (`arrivedPlace`, `foldChanged`, `entryNote`, `noteOnEntry`) and the frame around a lesson (`LessonView`).
 - `registry.ts`: the list of lessons (`LESSONS`), the levels, the study stages (`STAGES`) and the stages of the Notes section (`NOTE_STAGES`), the one place that groups lessons.
 - `home.tsx`: the Home page: your practice, the study path, the pages beyond the lessons, the Notes. It names each lesson once, in the study path.

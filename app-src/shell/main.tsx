@@ -81,14 +81,16 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
   const [noteStageOpen, setNoteStageOpen] = useState<Record<string, boolean>>({});
   const onNote = route[0] === "lesson" && isNote(Number(route[1]));
   // The four maps are the heads of the menu: Mind map holds the lessons, Tool map the Toolbox, Practice map the
-  // practice pages and Notes map the Notes lessons. All four start open. A fold is kept with the page it was made on,
-  // so a map the reader folded opens again while a later page inside it is on screen. Once the reader has left that
-  // page the fold is no longer tied to it (null): the map is then open on every page inside it, that first page too,
-  // and folded outside it.
-  const [folded, setFolded] = useState<Record<string, string | null>>({});
+  // practice pages and Notes map the Notes lessons. All four start folded (null), and a map folded in that way is open
+  // while a page inside it is on screen, so the menu shows where the reader is, and folded again on every other page. A
+  // click on a map, on its chevron or its name, opens it to stay (it leaves the record) until the reader folds it. That
+  // fold is kept with the page it was made on, so the map opens again while a later page inside it is on screen. Once
+  // the reader has left that page the fold is no longer tied to it (null).
+  const [folded, setFolded] = useState<Record<string, string | null>>({ lessons: null, toolbox: null, practice: null, notes: null });
   const holds: Record<string, boolean> = { lessons: route[0] === "map" || (route[0] === "lesson" && !onNote), notes: route[0] === "notes" || onNote, toolbox: route[0] === "toolbox" || route[0] === "cert", practice: ["practice", "cases", "quiz", "missed"].includes(route[0]) };
   const isOpen = (g: string) => !(g in folded) || (holds[g] && folded[g] !== cur);
-  const toggle = (g: string) => setFolded(f => { const n = { ...f }; if (isOpen(g)) n[g] = cur; else delete n[g]; return n; });
+  const unfold = (g: string) => setFolded(f => { const n = { ...f }; delete n[g]; return n; });
+  const toggle = (g: string) => isOpen(g) ? setFolded(f => ({ ...f, [g]: cur })) : unfold(g);
   useEffect(() => {
     setFolded(f => {
       if (!Object.keys(f).some(g => f[g] !== null && f[g] !== cur)) return f;
@@ -98,14 +100,15 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
     });
   }, [cur]);
   const lessonsOpen = isOpen("lessons"), toolsOpen = isOpen("toolbox"), practiceOpen = isOpen("practice"), notesOpen = isOpen("notes");
-  // One row per map: the chevron folds what the map holds, the name opens the map itself. A folded map that holds the
-  // page on screen keeps its name in the accent colour, as a closed stage or group does.
+  // One row per map: the chevron folds what the map holds, the name opens the map itself, with its list. A folded map
+  // that holds the page on screen keeps its name in the accent colour, as a closed stage or group does.
   // While the map's own page is on screen its name has nothing left to open. A click on it then folds the list, and
   // the next click unfolds it, as on the names of the groups inside. Only the mind map can still have somewhere to go:
   // with a stage or a lesson open on it, the click goes back to the full map first. The address does not change for
   // that, so the page is told directly (MAP_HOME), and it takes the event when it had something open.
-  const onMapName = (g: string) => (e: React.MouseEvent) => {
+  const onMapName = (g: string, here: boolean) => (e: React.MouseEvent) => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!here) { unfold(g); return; }   // the link opens the page
     e.preventDefault();
     if (g === "lessons" && !window.dispatchEvent(new Event(MAP_HOME, { cancelable: true }))) return;
     e.stopPropagation();          // not a move to another page: the menu of a phone stays open
@@ -116,7 +119,7 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
     return (
     <div className="side-map" data-map={g}>
       <button type="button" id={`side-${g}-toggle`} className="side-map-toggle" aria-expanded={open} aria-controls={`side-${g}`} aria-label={holdsName} title={does} onClick={() => toggle(g)}><span className={"chev" + (open ? " open" : "")} aria-hidden="true" /></button>
-      <a href={"#/" + href} className={"side-item" + (here ? " on" : !open && holds[g] ? " has-cur" : "")} aria-current={here ? "page" : undefined} aria-expanded={here ? open : undefined} aria-controls={here ? `side-${g}` : undefined} title={here ? does : undefined} onClick={here ? onMapName(g) : undefined}>{label}</a>
+      <a href={"#/" + href} className={"side-item" + (here ? " on" : !open && holds[g] ? " has-cur" : "")} aria-current={here ? "page" : undefined} aria-expanded={here ? open : undefined} aria-controls={here ? `side-${g}` : undefined} title={here ? does : undefined} onClick={onMapName(g, here)}>{label}</a>
     </div>
     );
   };
