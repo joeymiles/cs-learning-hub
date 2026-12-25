@@ -28,6 +28,14 @@
 <li>The ledger API's own dashboard shows normal traffic from its other callers.</li>
 </ul>
 <h2>The checks a learner can open</h2>
+<h3>Which Java runtime and truststore the service uses</h3>
+<p>How: On the invoicing server: ps -o pid,args -C java ; ls /opt/java/jdk-21.0.5/lib/security ; ls /usr/lib/jvm</p>
+<p>What it shows:</p>
+<pre>    PID COMMAND
+   2714 /opt/java/jdk-21.0.5/bin/java -Xms512m -Xmx2g -jar /opt/invoicing/invoicing.jar
+blocked.certs  cacerts  default.policy  public_suffix_list.dat
+java-17-openjdk-amd64</pre>
+<p>What it means (this shows the cause): The service runs on the JDK in /opt/java, not the system Java 17. No javax.net.ssl.trustStore is set and there is no jssecacerts file, so Java uses that JDK's own cacerts. That is the file to inspect.</p>
 <h3>Names and dates on the certificate now served</h3>
 <p>How: echo | openssl s_client -connect ledger-api.example.com:443 -servername ledger-api.example.com 2&gt;/dev/null | openssl x509 -noout -subject -dates -ext subjectAltName</p>
 <p>What it shows:</p>
@@ -64,14 +72,13 @@ HTTP/1.1 200 OK
 Content-Type: application/pkix-crl
 Last-Modified: Sun, 13 Dec 2026 02:00:07 GMT</pre>
 <p>What it means (nothing wrong here): The CDP address in the certificate answers and the list was published on Sunday. Revocation data is reachable and fresh. The Java error is about building the path, not about revocation.</p>
-<h3>Which Java runtime and truststore the service uses</h3>
-<p>How: On the invoicing server: ps -o pid,args -C java ; ls /opt/java/jdk-21.0.5/lib/security ; ls /usr/lib/jvm</p>
+<h3>Roots in the truststore the Java service uses</h3>
+<p>How: On the invoicing server: openssl x509 -in /usr/local/share/ca-certificates/example-private-root.crt -noout -subject -fingerprint -sha256 ; then /opt/java/jdk-21.0.5/bin/keytool -list -cacerts -storepass changeit | grep -c &quot;&lt;that fingerprint&gt;&quot;</p>
 <p>What it shows:</p>
-<pre>    PID COMMAND
-   2714 /opt/java/jdk-21.0.5/bin/java -Xms512m -Xmx2g -jar /opt/invoicing/invoicing.jar
-blocked.certs  cacerts  default.policy  public_suffix_list.dat
-java-17-openjdk-amd64</pre>
-<p>What it means (this shows the cause): The service runs on the JDK in /opt/java, not the system Java 17. No javax.net.ssl.trustStore is set and there is no jssecacerts file, so Java uses that JDK's own cacerts. That is the file to inspect.</p>
+<pre>subject=CN = Example Private Root
+sha256 Fingerprint=9D:42:6B:E1:07:C5:3A:F8:24:9E:B0:5D:71:CA:16:83:4F:D2:68:0B:A9:3C:E7:55:12:8D:F4:60:BE:39:C1:7A
+0</pre>
+<p>What it means (this shows the cause): The private root file exists on the server, but a search of the JDK's cacerts for its fingerprint finds 0 entries. The truststore this Java service uses does not hold the root, so Java cannot finish the path.</p>
 <h3>Certificates the ledger API sends in the handshake</h3>
 <p>How: On the invoicing server: openssl s_client -connect ledger-api.example.com:443 -servername ledger-api.example.com -showcerts &lt;/dev/null   (output trimmed)</p>
 <p>What it shows:</p>
@@ -87,13 +94,6 @@ Certificate chain
 ---
 Verify return code: 0 (ok)</pre>
 <p>What it means (this points toward the cause): The server sends the leaf and the intermediate, Example Issuing CA. Only the root is left out, which is correct. With the operating system's bundle the path verifies. Nothing is missing on the server side, so look at what the Java client trusts.</p>
-<h3>Roots in the truststore the Java service uses</h3>
-<p>How: On the invoicing server: openssl x509 -in /usr/local/share/ca-certificates/example-private-root.crt -noout -subject -fingerprint -sha256 ; then /opt/java/jdk-21.0.5/bin/keytool -list -cacerts -storepass changeit | grep -c &quot;&lt;that fingerprint&gt;&quot;</p>
-<p>What it shows:</p>
-<pre>subject=CN = Example Private Root
-sha256 Fingerprint=9D:42:6B:E1:07:C5:3A:F8:24:9E:B0:5D:71:CA:16:83:4F:D2:68:0B:A9:3C:E7:55:12:8D:F4:60:BE:39:C1:7A
-0</pre>
-<p>What it means (this shows the cause): The private root file exists on the server, but a search of the JDK's cacerts for its fingerprint finds 0 entries. The truststore this Java service uses does not hold the root, so Java cannot finish the path.</p>
 <h2>The possible causes</h2>
 <ul>
 <li><b>Right:</b> The truststore the Java service uses does not hold the private root. The Java runtime check shows the service runs on the JDK in /opt/java and uses that JDK's cacerts. The check of roots in the truststore finds 0 matches for the private root in that file. curl and the check of the certificates the ledger API sends show the server sends a complete chain.</li>

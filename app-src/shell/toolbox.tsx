@@ -7,10 +7,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Page, Section, Text, Callout, CodeBlock, LinkCards, Button, Segmented, Toggle, Fold, Marked, useGrokTheme } from "../kit";
 import { go, entryNote, noteOnEntry } from "./nav";
-import { LESSONS, LEVEL_INFO, LEVEL_KEYS } from "./registry";
+import { LESSONS, LEVEL_INFO } from "./registry";
 import type { LevelKey } from "./registry";
-import { BuzanMap } from "./buzan";
-import type { BuzanBranch } from "./buzan";
+import { BuzanMap, GROUP_START, useMapColors } from "./buzan";
+import type { MapBranch } from "./buzan";
+import { lessonQuestions, partQuestions, resultsOf, summarise } from "./know";
+import type { Boot } from "./main";
+import type { QBank, QuizConfig } from "./quiz";
 import { linkHref } from "./cases";
 import type { CaseLink } from "./cases";
 import { giveCert } from "./certhand";
@@ -111,32 +114,62 @@ function Terminal({ run, rep, marks, all, ran, onRun, head }: { run: Run; rep: R
   );
 }
 
-const OWN: { id: string; short: string; href: string; lesson: number; what: string }[] = [
-  { id: "decode", short: "Decode a certificate", href: "#/cert", lesson: 4, what: "Paste a certificate, or a whole chain, and read every field." },
-  { id: "read", short: "Read your own output", href: "#/toolbox/read", lesson: 5, what: "Paste what a command printed and read it line by line." },
+/** The two pages for the learner's own material. words: what each page gives, for the Tool map. */
+const OWN: { id: string; short: string; href: string; lesson: number; what: string; words: { label: string; text: string }[] }[] = [
+  { id: "decode", short: "Decode a certificate", href: "#/cert", lesson: 4, what: "Paste a certificate, or a whole chain, and read every field.", words: [
+    { label: "The chain", text: "Paste several certificates at once to see who issued whom." },
+    { label: "What stands out", text: "The points worth a look, such as an end date that is near." },
+    { label: "Every field", text: "What each field says and what it is for." },
+    { label: "Stays on this page", text: "Decoded on this computer, not saved and not sent. Never paste a private key." },
+  ] },
+  { id: "read", short: "Read your own output", href: "#/toolbox/read", lesson: 5, what: "Paste what a command printed and read it line by line.", words: [
+    { label: `${TOOLS.length} tools`, text: "It knows their usual output, and can work out which one printed yours." },
+    { label: "What stands out", text: "The lines that show a problem come first." },
+    { label: "Line by line", text: "Each line it knows, with its meaning." },
+    { label: "Stays on this page", text: "Not saved and not sent. Never paste a private key or a password." },
+  ] },
 ];
-/** A question takes the level of the lesson that explains it, so the map can use the mind map's level colours. */
+/** The first sentence of a run's verdict: what the run shows, for its line on the Tool map. */
+const gist = (r: Run): string => (/^[\s\S]*?[.!?](?=\s|$)/.exec(r.verdict) || [r.verdict])[0];
+/** A question takes the level of the lesson that explains it, so the map can use the level colors every map has. */
 const levelOfLesson = (n: number): LevelKey => LESSONS[n - 1].level || "beginner";
 const levelOf = (t: ToolTask): LevelKey => levelOfLesson(t.learn.length ? t.learn[0].n : 5);
 
-export function ToolboxHome() {
-  const branches: BuzanBranch[] = [
-    ...TOOL_GROUPS.map(g => ({
-      id: g.id, name: g.name, ask: g.ask,
-      items: TOOL_TASKS.filter(t => t.group === g.id).map(t => {
-        const lv = levelOf(t);
-        return { id: t.id, label: t.short, color: LEVEL_INFO[lv].color, href: `#/toolbox/${t.id}`, aria: `${t.short}: ${t.question} Tool: ${toolsOf(t)}. ${LEVEL_INFO[lv].name} level. Open this question.` };
+export function ToolboxHome({ boot, questions, start }: { boot: Boot; questions: QBank | null; start: (c: QuizConfig) => void }) {
+  const colors = useMapColors(boot);
+  const branches = useMemo((): MapBranch[] => {
+    const bank = questions ? questions.questions : null, r = resultsOf(boot);
+    const know = (ids: string[]) => (bank ? summarise(ids, r.stats, r.deck) : undefined);
+    return [
+      ...TOOL_GROUPS.map((g, i): MapBranch => {
+        const tasks = TOOL_TASKS.filter(t => t.group === g.id), title = `Group ${i + 1} · ${g.name}`;
+        return {
+          id: g.id, name: g.name, ask: g.ask, title, holds: plural(tasks.length, "question"), back: `Back to group ${i + 1}`, hint: `${title}. Click a question to see its simulated runs.`,
+          items: tasks.map(t => ({
+            id: t.id, label: t.short, name: t.short, hint: `${t.question} Simulated runs of ${WORLD_DAY}: click one to open it.`,
+            level: levelOf(t), href: `#/toolbox/${t.id}`, open: "Open this question →", enter: "open question ›",
+            words: t.runs.map(x => ({ label: x.label, text: gist(x), href: `#/toolbox/${t.id}?run=${x.id}` })),
+            know: know(bank ? partQuestions(t.learn, bank) : []),
+          })),
+        };
       }),
-    })),
-    { id: "own", name: "Your own material", ask: "What did my machine give me?", items: OWN.map(o => ({ id: o.id, label: o.short, color: LEVEL_INFO[levelOfLesson(o.lesson)].color, href: o.href, aria: `${o.short}. ${o.what}` })) },
-  ];
-  const used = new Set<LevelKey>([...TOOL_TASKS.map(levelOf), ...OWN.map(o => levelOfLesson(o.lesson))]);
+      {
+        id: "own", name: "Your own material", ask: "What did my machine give me?", title: `Group ${TOOL_GROUPS.length + 1} · Your own material`, holds: plural(OWN.length, "page"),
+        back: `Back to group ${TOOL_GROUPS.length + 1}`, hint: `Group ${TOOL_GROUPS.length + 1} · Your own material. Click a page to see what it gives you.`,
+        items: OWN.map(o => ({
+          id: o.id, label: o.short, name: o.short, hint: o.what, level: levelOfLesson(o.lesson), href: o.href, open: "Open this page →", enter: "open page ›",
+          words: o.words.map(x => ({ ...x, href: o.href })), know: know(bank ? lessonQuestions([o.lesson], bank) : []),
+        })),
+      },
+    ];
+  }, [boot, questions]);
   return (
     <Page title="Tool map" width="wide" summary={`The Toolbox at a glance: ${TOOL_TASKS.length} questions about certificates, and the public sites that answer them from outside.`}>
       <Section>
         <Text>Pick the question you have. You get the command for your system, and a simulated run of it: healthy, and for most questions also with a common fault.</Text>
-        <div className="lv-legend"><span>Colour: the level of the lesson behind it</span>{LEVEL_KEYS.filter(k => used.has(k)).map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>
-        <BuzanMap id="tool-map" label={`Map of the Toolbox: ${TOOL_TASKS.length} questions in ${TOOL_GROUPS.length} groups, and two pages for your own material`} centre="Toolbox" sub={`${TOOL_TASKS.length} questions`} branches={branches} rightN={3} />
+        <BuzanMap id="tool-map" label={`Map of the Toolbox: ${TOOL_TASKS.length} questions in ${TOOL_GROUPS.length} groups, and two pages for your own material`} center={["Toolbox"]} sub={`${TOOL_TASKS.length} questions`} branches={branches} rightN={3}
+          start={GROUP_START} colors={colors} knowNote="The numbers above count pills. The bar on a pill shows the quiz questions on the lesson parts that explain it: right answers first, then missed ones. A quiz question counts as right once you have answered it and it is not in your missed deck."
+          everywhere="the whole Tool map" boot={boot} questions={questions} startQuiz={start} />
         <Fold title="How this page works" hint="and what is simulated">
           <Text>{`This app runs no command and looks nothing up. Every output here is part of the app and is about one made-up shop, sample-shop.example, on ${WORLD_DAY}.`}</Text>
           <Text>Each run says where its output comes from. Some were captured from the tool itself in a lab that played the shop, and edited only as the fold below says. The others were written in the tool's own layout. Your own version of a tool may print slightly different lines.</Text>
@@ -192,17 +225,28 @@ function keptRuns(id: string): KeptRuns | null {
 
 /** One question. The shell gives it key={id} and draws every page anew for each history entry (main.tsx), so a
     move to another task starts from clean state, and another entry of the same task from its own note. Back and Forward
-    return to the run the reader was studying (it is kept with the history entry, shell/nav.tsx). */
-export function ToolTaskPage({ id }: { id: string }) {
+    return to the run the reader was studying (it is kept with the history entry, shell/nav.tsx).
+    asked: the run a link asks for, as the keywords of the Tool map do (#/toolbox/<question>?run=<run>). It is picked, not
+    started, and the page opens at the runs. */
+export function ToolTaskPage({ id, asked = "" }: { id: string; asked?: string }) {
   const t = useGrokTheme();
   const task = TOOL_TASKS.find(x => x.id === id);
   const kept = useRef(keptRuns(id)).current;
   const [os, setOs] = useState<Os>(OS);
   const [host, setHost] = useState(HOST);
   const [file, setFile] = useState(task ? FILES[task.file] || "" : "");
-  const [runId, setRunId] = useState(kept ? kept.runId : "");
+  const [runId, setRunId] = useState(kept ? kept.runId : asked);
   const [ran, setRan] = useState<string[]>(kept ? kept.ran : []);
   useEffect(() => { if (task) noteOnEntry("tool", { id, runId, ran }); }, [runId, ran]);
+  useEffect(() => {
+    if (!asked || kept) return;      // after Back the page stands where the reader left it
+    // a moment later, because the shell puts a new page at its top once this effect has run
+    const timer = setTimeout(() => {
+      const runs = document.getElementById("tool-runs"), sc = runs && runs.closest(".main");
+      if (runs && sc) sc.scrollTop += runs.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12;
+    }, 60);
+    return () => clearTimeout(timer);
+  }, []);
   const [all, setAll] = useState(false);
   const [cmp, setCmp] = useState(false);
   const reports = useMemo(() => new Map((task ? task.runs : []).map(r => [r.id, simulated(r)])), [id]);

@@ -38,19 +38,15 @@ notAfter=Jul 24 23:59:59 2027 GMT
 X509v3 Subject Alternative Name: 
     DNS:api.example.com, DNS:api-v1.example.com</pre>
 <p>What it means (nothing wrong here): This is the renewed certificate, valid until 24 July. The renewal and the import worked for this name. Note that the certificate covers two host names. The failing callers must be getting something else.</p>
-<h3>Whether the renewed certificate verifies for a client</h3>
-<p>How: openssl s_client -connect api.example.com:443 -servername api.example.com &lt;/dev/null 2&gt;/dev/null | grep -i &quot;verif&quot;</p>
+<h3>Which TLS profiles the virtual server uses</h3>
+<p>How: Load balancer admin console: Virtual servers, vs_api_443, Front-end TLS profiles</p>
 <p>What it shows:</p>
-<pre>Verification: OK
-Verify return code: 0 (ok)</pre>
-<p>What it means (nothing wrong here): The chain is complete and trusted. A missing intermediate would show a different error, about the issuer, not about expiry. Nothing is wrong here.</p>
-<h3>Whether both load balancer units hold the same configuration</h3>
-<p>How: Load balancer admin console: High availability, Sync status</p>
-<p>What it shows:</p>
-<pre>lb-a   active    configuration 2291   changed 07 Jan 2027 10:42 UTC
-lb-b   standby   configuration 2291   synced  07 Jan 2027 10:43 UTC
-Sync status: In sync</pre>
-<p>What it means (nothing wrong here): Both units hold the same configuration, saved on 7 January. The standby is not behind, so the failover test cannot have brought back an older setup. Whatever is wrong is on both units.</p>
+<pre>Virtual server vs_api_443   203.0.113.20:443
+Front-end TLS profiles, chosen by SNI:
+  fe_api      api.example.com      certificate cert_api_2027-01
+  fe_api_v1   api-v1.example.com   certificate cert_api_2026-06
+Default profile: fe_api</pre>
+<p>What it means (this shows the cause): The listener has two front-end profiles. Only fe_api was pointed at the new certificate object on 7 January. fe_api_v1 still points at the old object, so callers of api-v1.example.com get the expired certificate.</p>
 <h3>Exactly how the failing partners call the API</h3>
 <p>How: Ask each partner for the URL in their client settings. Then compare where the names point: dig +short api-v1.example.com; dig +short api.example.com</p>
 <p>What it shows:</p>
@@ -61,13 +57,6 @@ $ dig +short api-v1.example.com
 $ dig +short api.example.com
 203.0.113.20</pre>
 <p>What it means (this points toward the cause): The failing partners use an older host name. It points at the same load balancer address as the main name. Same address, different name: the name a client asks for (SNI) can select different TLS settings.</p>
-<h3>The certificate objects stored on the load balancer</h3>
-<p>How: Load balancer admin console: Certificates</p>
-<p>What it shows:</p>
-<pre>Name              Serial ends   Not after                  Used by
-cert_api_2026-06  ...A4F219     12 Jan 2027 23:59:59 GMT   1 profile
-cert_api_2027-01  ...3E7B40     24 Jul 2027 23:59:59 GMT   1 profile</pre>
-<p>What it means (this points toward the cause): The new certificate was imported as a new object beside the old one. It did not replace it. The old object has expired, yet one profile still uses it.</p>
 <h3>The certificate served at the URL the failing partners use</h3>
 <p>How: openssl s_client -connect api-v1.example.com:443 -servername api-v1.example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -serial -dates</p>
 <p>What it shows:</p>
@@ -75,15 +64,26 @@ cert_api_2027-01  ...3E7B40     24 Jul 2027 23:59:59 GMT   1 profile</pre>
 notBefore=Jun 28 00:00:00 2026 GMT
 notAfter=Jan 12 23:59:59 2027 GMT</pre>
 <p>What it means (this shows the cause): Asked for this name, the same address presents the old certificate, which ran out at the end of 12 January. The test was run from the team's own machine, so the fault is on the load balancer, not at the partners.</p>
-<h3>Which TLS profiles the virtual server uses</h3>
-<p>How: Load balancer admin console: Virtual servers, vs_api_443, Front-end TLS profiles</p>
+<h3>Whether both load balancer units hold the same configuration</h3>
+<p>How: Load balancer admin console: High availability, Sync status</p>
 <p>What it shows:</p>
-<pre>Virtual server vs_api_443   203.0.113.20:443
-Front-end TLS profiles, chosen by SNI:
-  fe_api      api.example.com      certificate cert_api_2027-01
-  fe_api_v1   api-v1.example.com   certificate cert_api_2026-06
-Default profile: fe_api</pre>
-<p>What it means (this shows the cause): The listener has two front-end profiles. Only fe_api was pointed at the new certificate object on 7 January. fe_api_v1 still points at the old object, so callers of api-v1.example.com get the expired certificate.</p>
+<pre>lb-a   active    configuration 2291   changed 07 Jan 2027 10:42 UTC
+lb-b   standby   configuration 2291   synced  07 Jan 2027 10:43 UTC
+Sync status: In sync</pre>
+<p>What it means (nothing wrong here): Both units hold the same configuration, saved on 7 January. The standby is not behind, so the failover test cannot have brought back an older setup. Whatever is wrong is on both units.</p>
+<h3>Whether the renewed certificate verifies for a client</h3>
+<p>How: openssl s_client -connect api.example.com:443 -servername api.example.com &lt;/dev/null 2&gt;/dev/null | grep -i &quot;verif&quot;</p>
+<p>What it shows:</p>
+<pre>Verification: OK
+Verify return code: 0 (ok)</pre>
+<p>What it means (nothing wrong here): The chain is complete and trusted. A missing intermediate would show a different error, about the issuer, not about expiry. Nothing is wrong here.</p>
+<h3>The certificate objects stored on the load balancer</h3>
+<p>How: Load balancer admin console: Certificates</p>
+<p>What it shows:</p>
+<pre>Name              Serial ends   Not after                  Used by
+cert_api_2026-06  ...A4F219     12 Jan 2027 23:59:59 GMT   1 profile
+cert_api_2027-01  ...3E7B40     24 Jul 2027 23:59:59 GMT   1 profile</pre>
+<p>What it means (this points toward the cause): The new certificate was imported as a new object beside the old one. It did not replace it. The old object has expired, yet one profile still uses it.</p>
 <h2>The possible causes</h2>
 <ul>
 <li>Wrong: The standby unit never received the new certificate and served traffic after the failover test. The check of the two load balancer units shows both units on the same configuration, saved on 7 January and in sync. The active unit itself presents the old certificate for one name.</li>

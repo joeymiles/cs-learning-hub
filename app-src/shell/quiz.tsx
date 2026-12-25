@@ -557,7 +557,7 @@ export function QuizRun({ cfg, questions, onDone, setCfg }: { cfg: QuizConfig; q
     // and its hashchange. The quiz is dropped and the page on screen stays. Ordinarily a Back under the open
     // question closes it as cancelled (modal.tsx), and the quiz is kept.
     if (!location.hash.startsWith("#/quiz/run")) { setCfg(null); return; }
-    // Go back to the page the quiz was started from (the setup page, Missed questions, the mind map), and forget the
+    // Go back to the page the quiz was started from (the setup page, Missed questions, a map), and forget the
     // quiz once that page has arrived. Forgetting it first would draw this address with no quiz in it, and the shell
     // would turn the entry into a second setup page (noRun in main.tsx).
     const gone = () => { window.removeEventListener("hashchange", gone); if (!location.hash.startsWith("#/quiz/run")) setCfg(null); };

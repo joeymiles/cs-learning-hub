@@ -441,7 +441,7 @@
       "no protocols available",
       "no peer certificate available"
      ],
-     "verdict": "\"No protocols available\" comes from your own OpenSSL: it is set not to use TLS 1.1, so it never sent its hello. This says nothing about the server, and the two OK lines mean nothing: no certificate arrived. With -brief you see little more than the error line. To test an old version you need a client that still offers it, such as the SSL Server Test under Public sites.",
+     "verdict": "This run says nothing about the server: your own OpenSSL is set not to use TLS 1.1, so it never sent its hello. That is what \"no protocols available\" means. The two OK lines mean nothing: no certificate arrived. With -brief you see little but the error line. To test an old version you need a client that still offers it, such as the SSL Server Test under Public sites.",
      "noCompare": true
     }
    ],
@@ -803,7 +803,7 @@
      "look": [
       "Certificate will expire"
      ],
-     "verdict": "\"Will expire\" covers both cases: it ends within 30 days, or it has ended already, as this one has. Exit code 1."
+     "verdict": "The certificate ends within 30 days or has ended already: \"will expire\" covers both. This one has ended. Exit code 1."
     }
    ],
    "file": "certificate.pem",

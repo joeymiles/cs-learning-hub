@@ -96,10 +96,10 @@ export function Inline({ children }: { children?: ReactNode }) { const t = useGr
 /* ---------------- page + section ---------------- */
 type Tone = "success" | "warning" | "danger";
 const PageCtx = createContext<{ width: string }>({ width: "column" });
-export function Page({ title, summary, sources, width = "column", children }: { title: string; summary?: string; sources?: string[]; width?: "column" | "wide" | "full"; lang?: string; palette?: string[]; children?: ReactNode }) {
+export function Page({ title, summary, sources, width = "column", children }: { title: string; summary?: string; sources?: string[]; width?: "column" | "wide"; lang?: string; palette?: string[]; children?: ReactNode }) {
   const t = useGrokTheme();
   const words = useContext(WordsCtx);
-  const max = width === "column" ? 760 : width === "wide" ? 1280 : 1600;
+  const max = width === "column" ? 760 : 1280;
   return (
     <PageCtx.Provider value={{ width }}><WordArea>
       <article className="kit-page" style={{ maxWidth: max, margin: "0 auto", padding: "28px 28px 64px", fontFamily: t.font.family, color: t.text.primary }}>

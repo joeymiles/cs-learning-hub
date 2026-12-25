@@ -311,10 +311,10 @@ html[data-theme="dark"] { --lv-entry:#8FD16A; --lv-beginner:#4FC4BD; --lv-interm
 .lmap-tail { margin:14px 2px 0; display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13.5px; line-height:19px; color:var(--ink2); }
 .lmap-tail a { color:var(--ink); } .lmap-tail a:hover { color:var(--accent); }
 
-/* ---- 1.7.0: mind map coloured by what the reader knows ---- */
+/* ---- the maps: the controls above the drawing, and the colors for what the reader knows ---- */
 :root { --know-known:#1E8E3E; --know-partly:#1F6FE5; --know-missed:#C5221F; --know-new:#8A8F96; --know-none:#B9BDC3; }
 html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-missed:#FF7A70; --know-new:#9AA0A6; --know-none:#5F6368; }
-.map-mode { display:flex; gap:10px 18px; flex-wrap:wrap; align-items:center; margin-bottom:8px; min-height:38px; }
+.map-mode { display:flex; gap:10px 18px; flex-wrap:wrap; align-items:center; min-height:38px; }
 .map-mode-pick { display:inline-flex; gap:8px; align-items:center; font-size:12.5px; color:var(--ink2); }
 .know-legend { gap:6px 14px; }
 .know-chip { display:inline-flex; gap:6px; align-items:center; font-size:12.5px; color:var(--ink); white-space:nowrap; }
@@ -323,7 +323,10 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .know-chip[data-know="missed"] .know-dot { background:var(--know-missed); border-color:var(--know-missed); }
 .know-chip[data-know="new"] .know-dot { background:transparent; border-color:var(--know-new); border-style:dashed; }
 .know-chip[data-know="none"] .know-dot { background:transparent; border-color:var(--know-none); border-style:dotted; }
-.know-note { margin:0 0 8px; font-size:13.5px; line-height:19px; color:var(--ink2); max-width:980px; }
+/* one width for every count, so that the row above the map does not change as the map is opened and closed */
+#btn-quiz-gaps { min-width:186px; font-variant-numeric:tabular-nums; }
+.know-note { margin:8px 0 0; font-size:13.5px; line-height:19px; color:var(--ink2); max-width:980px; }
+.map-caption { margin:8px 0; }
 
 /* ---- 1.7.0: incident cases ---- */
 .case-count { display:flex; gap:14px; align-items:baseline; font-size:13.5px; color:var(--ink2); }
@@ -347,20 +350,29 @@ html[data-theme="dark"] { --know-known:#4CC27A; --know-partly:#6AA6FF; --know-mi
 .case-check-body { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
 .case-quip { margin:0; display:flex; gap:6px 14px; flex-wrap:wrap; align-items:baseline; font-size:15px; line-height:22px; font-style:italic; color:var(--ink2); }
 .case-quip .linkish, .case-quip-by { font-style:normal; font-size:12.5px; } .case-quip-by { color:var(--ink2); }
-/* The maps drawn by shell/buzan.tsx. A medium window scrolls the wide map sideways; where the map gets less than 600px
-   it is drawn as one column (.buzan-tall) that fits the width, down to 288px (a 320px phone), below which it scrolls sideways too. The
-   focus ring is a shape of its own, so it shows on a pill of any colour. */
-.buzan-wrap { overflow-x:auto; }
-.buzan-map { display:block; min-width:860px; max-width:1180px; margin:0 auto; }
-.buzan-map.buzan-tall { min-width:288px; max-width:560px; }
-.buzan-node:focus { outline:none; } .buzan-node:focus-visible .buzan-ring { stroke:var(--accent); }
+/* The maps drawn by shell/buzan.tsx. The page measures the room and gives the frame its size, so a map never scrolls
+   sideways, down to a room of 288px (a 320px phone). In the narrowest window of the desktop app, which keeps its side
+   menu, it does, and a line above it says so. The buttons of an open branch or item stand in the frame, above the
+   drawing; .map-bar-size is the unseen copy that tells the drawing how much room they need. The focus ring is a shape
+   of its own, so it shows on a pill of any color. */
+.buzan-wrap { overflow-x:auto; overflow-y:hidden; }
+.buzan-hint { margin:0 0 8px; font-size:13.5px; line-height:19px; color:var(--ink2); }
+.buzan-frame { position:relative; margin:0 auto; overflow:hidden; }
+.buzan-map { display:block; width:100%; height:100%; }
+.map-bar { position:absolute; left:0; right:0; top:0; z-index:1; display:flex; gap:8px; flex-wrap:wrap; pointer-events:none; }
+.map-bar > .map-ctl { display:inline-flex; pointer-events:auto; }
+.map-bar-size { visibility:hidden; }
+.buzan-node { cursor:pointer; }
+.buzan-node:focus { outline:none; } .buzan-node:focus-visible > .buzan-ring { stroke:var(--accent); }
 /* the certificates of a "Find the broken link" question take the keyboard the same way */
 .chain-node:focus { outline:none; } .chain-node:focus-visible .chain-ring { stroke:var(--accent); }
-.buzan-node:hover .buzan-pill { opacity:.86; }
-.buzan-hint { margin:0 0 6px; font-size:13.5px; line-height:19px; color:var(--ink2); }
-/* mind map controls that do not apply right now: they keep their room in a wide window and give it up in a narrow one */
-.map-ctl.off { visibility:hidden; }
-@media (max-width: 760px) { .map-ctl.off { display:none; } }
+/* on paper: the view on the screen, whole and as wide as the page */
+@media print { .buzan-frame { width:100% !important; height:auto !important; } .buzan-map { height:auto; } .map-bar { display:none; } }
+/* only with a mouse: on a touch screen the color would stay on whatever was tapped last */
+@media (hover:hover) {
+  .buzan-node:hover .buzan-pill { opacity:.86; }
+  .buzan-node[role="link"][data-word]:hover text:first-of-type { fill:var(--accent); }
+}
 /* what a map holds: indented under its head, on a guide line that drops from the head's chevron */
 .side-group { display:flex; flex-direction:column; gap:1px; margin:1px 0 6px 11px; padding-left:5px; border-left:1px solid var(--line); }
 .side-group .side-level-toggle { padding-left:5px; }

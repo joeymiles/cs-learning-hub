@@ -1,37 +1,35 @@
 /* The Notes section: twenty lessons on crypto-notes, a public collection of research notes on cryptography, told in plain
    language. It has a map, stages and numbers of its own (NOTE_STAGES in registry.ts), so the mind map, the study path
    and the lesson numbers of the hub stay as they are.
-   Three pages: the Notes map, drawn by buzan.tsx like the Tool map and the Practice map; and the people and the words of
+   Three pages: the Notes map, drawn by buzan.tsx like every map of the app; and the people and the words of
    the lessons, gathered from the lessons themselves (notedata.ts). No page lists the lessons a second time: the map and
    the side menu do that, and each lesson links to its own notes. */
-import { Page, Section, Text, LinkCards, Input, Table, useState } from "../kit";
+import { Page, Section, Text, LinkCards, Input, Table, useMemo, useState } from "../kit";
 import { useRoom } from "../kit/figures";
-import { BuzanMap } from "./buzan";
-import type { BuzanBranch } from "./buzan";
-import { LESSONS, LEVEL_INFO, LEVEL_KEYS, NOTE_STAGES, NOTE_ORDER, lessonsInStage, levelBlurb, noteNo } from "./registry";
+import { BuzanMap, useMapColors } from "./buzan";
+import { BRANCHES, stageBranches, STAGE_START, LESSON_KNOW_NOTE } from "../lessons/mindmap";
+import { knowledge, resultsOf } from "./know";
+import type { Boot } from "./main";
+import type { QBank, QuizConfig } from "./quiz";
+import { LESSONS, NOTE_STAGES, NOTE_ORDER, levelBlurb, noteNo } from "./registry";
 import { NOTES_BEHIND, SOURCE_CARD } from "./notelist";
 import { NOTE_PEOPLE, NOTE_TERMS } from "./notedata";
 import type { NoteEntry } from "./notedata";
 
 const used = new Set(NOTE_ORDER.flatMap(n => NOTES_BEHIND[n])).size;
 
-export function NotesMap() {
-  const branches: BuzanBranch[] = NOTE_STAGES.map(st => ({
-    id: st.key, name: st.name, ask: st.ask,
-    items: lessonsInStage(st).map(l => ({
-      id: `note-${noteNo(l.n)}`, label: `${noteNo(l.n)}. ${l.short}`, color: LEVEL_INFO[l.level!].color, href: `#/lesson/${l.n}`,
-      aria: `Notes ${noteNo(l.n)}: ${l.title}. ${LEVEL_INFO[l.level!].name} level. Open this lesson.`,
-    })),
-  }));
-  const levels = LEVEL_KEYS.filter(k => NOTE_ORDER.some(n => LESSONS[n - 1].level === k));
+export function NotesMap({ boot, questions, start }: { boot: Boot; questions: QBank | null; start: (c: QuizConfig) => void }) {
+  const colors = useMapColors(boot);
+  const know = useMemo(() => { if (!questions) return null; const r = resultsOf(boot); return knowledge(BRANCHES, questions.questions, r.stats, [...r.deck]); }, [questions, boot]);
+  const branches = useMemo(() => stageBranches(NOTE_STAGES, know), [know]);
   return (
     <Page title="Notes map" width="wide" summary="Fresh research on cryptography, told in plain language: what each result says, why it matters, who is behind the ideas and how far to trust it.">
       <Section>
         <Text>Eight stages, in the order of their numbers. Each lesson takes one idea from crypto-notes, a public collection of research notes, and explains it from the start. New here? Begin with 1 and 2: they hold what the other lessons lean on.</Text>
         <LinkCards links={[SOURCE_CARD]} />
-        <div className="lv-legend" id="notes-legend"><span>Lesson level:</span>{levels.map(k => <span key={k} className="lv-chip" data-level={k} title={levelBlurb(NOTE_ORDER[0], k)}>{LEVEL_INFO[k].name}</span>)}</div>
-        <BuzanMap id="notes-map" label={`Notes map: ${NOTE_ORDER.length} lessons in ${NOTE_STAGES.length} stages`} centre="Crypto-notes" sub={`${NOTE_ORDER.length} lessons from ${used} notes`} branches={branches} rightN={4}
-          below={{ id: "notes-people", label: "Who is who", href: "#/notes/people", aria: "Who is who: the people the lessons name. Open it." }} />
+        <BuzanMap id="notes-map" label={`Notes map: ${NOTE_ORDER.length} lessons in ${NOTE_STAGES.length} stages`} center={["Crypto-notes"]} sub={`${NOTE_ORDER.length} lessons from ${used} notes`} branches={branches} rightN={4}
+          below={{ id: "notes-people", label: "Who is who", href: "#/notes/people", aria: "Who is who: the people the lessons name. Open it." }}
+          start={STAGE_START} colors={colors} knowNote={LESSON_KNOW_NOTE} everywhere="all Notes lessons" levelTip={k => levelBlurb(NOTE_ORDER[0], k)} boot={boot} questions={questions} startQuiz={start} />
       </Section>
     </Page>
   );

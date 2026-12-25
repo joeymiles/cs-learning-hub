@@ -42,6 +42,24 @@ const clickText = async (text, sel = "button") => {
   if (!ok_) throw new Error("button not found: " + text); await sleep(350);
 };
 const hasText = t => page.evaluate(t => document.body.innerText.includes(t), t);
+// The maps. What is open: "all", the id of a branch, or "branch/item". A press waits until the step has ended: only what
+// is open is drawn then, and all its buttons are there. (A picture that stands still proves nothing: a busy machine skips frames.)
+const mapOpen = () => page.evaluate(() => document.querySelector(".main svg.buzan-map")?.getAttribute("data-open") ?? "(no map)");
+const mapRests = async () => {
+  for (let i = 0; i < 120; i++) {
+    await sleep(50);
+    const ended = await page.evaluate(() => {
+      const v = document.querySelector(".main svg.buzan-map"); if (!v) return true;          // the press has opened a page
+      const [branch, item] = v.getAttribute("data-open").split("/"), buttons = [...document.querySelectorAll(".map-bar .map-ctl")];
+      const drawn = kind => [...v.querySelectorAll(`[data-${kind}]`)].map(g => g.getAttribute(`data-${kind}`)).join();
+      if (branch === "all") return !buttons.length;
+      return drawn("branch") === branch && buttons.every(b => b.style.opacity === "1") && (item ? drawn("node") === item : buttons.length === 1);
+    });
+    if (ended) return;
+  }
+  errors.push("a map did not come to rest");
+};
+const mapPress = async sel => { const hit = await page.evaluate(s => { const g = document.querySelector(`.main svg.buzan-map ${s}`); if (!g) return false; g.dispatchEvent(new MouseEvent("click", { bubbles: true })); return true; }, sel); await mapRests(); return hit; };
 
 process.on("exit", () => { try { srv?.kill("SIGKILL"); } catch {} });
 process.on("uncaughtException", e => { console.error(e); try { srv?.kill("SIGKILL"); } catch {} process.exit(2); });
@@ -171,7 +189,7 @@ ok("the right cause solves the case and shows the fix (folded), a closing line a
 await shot("19-incident-case", true);
 await nav("#/cases", 900);
 ok("the solved case is remembered, and now the cases can be started again", (await caseListSays(1)) && await page.evaluate(() => !!document.querySelector("#btn-cases-reset")));
-await nav("#/map", 3800);
+await nav("#/map", 1200);
 await clickText("What I know", ".kit-seg-btn");
 ok("the mind map can be coloured by quiz results: one bar per study lesson and a legend", await page.evaluate(() => !!document.querySelector("#know-legend") && document.querySelectorAll("[data-know-bar]").length === 20));
 await shot("20-mindmap-what-i-know");
@@ -180,12 +198,12 @@ await clickText("Lesson level", ".kit-seg-btn");
 // ---------------- 1.8.0: the Toolbox (the command, simulated runs with every line explained, pasted output read the same way)
 const setField = (sel, v) => page.evaluate(([sel, v]) => { const el = document.querySelector(sel); const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); }, [sel, v]);
 await nav("#/toolbox", 900);
-const toolIds = await page.evaluate(() => [...document.querySelectorAll("#tool-map .buzan-node")].map(a => a.getAttribute("data-node")));
+const toolIds = await page.evaluate(() => [...document.querySelectorAll("#tool-map [data-node]")].map(a => a.getAttribute("data-node")));
 await shot("35-tool-map");
 const tabOrder = await page.evaluate(() => [...document.querySelectorAll("#tool-map [data-branch]")].map(g => g.getAttribute("data-branch")));
 const toolGroups = JSON.parse(fs.readFileSync("app-src/content/toolbox.json", "utf8")).groups.map(g => g.id);
 ok("the Tool map lists its branches in number order, so Tab follows the numbers: the groups, then your own material", JSON.stringify(tabOrder) === JSON.stringify([...toolGroups, "own"]), tabOrder.join(" "));
-ok("every pill on the Tool map has a focus ring of its own", await page.evaluate(() => [...document.querySelectorAll("#tool-map .buzan-node")].every(n => !!n.querySelector(".buzan-ring"))));
+ok("every branch of the Tool map takes the keyboard and has a focus ring of its own", await page.evaluate(() => [...document.querySelectorAll("#tool-map [data-branch]")].every(n => n.getAttribute("tabindex") === "0" && n.getAttribute("role") === "button" && !!n.querySelector(":scope > .buzan-ring"))));
 await clickText("Public sites", ".kit-sec-toggle");
 ok("the Tool map shows every Toolbox question, with the groups and the public sites folded under it", toolIds.length >= 22 && new Set(toolIds).size === toolIds.length && (await page.evaluate(() => document.querySelectorAll("#tool-map [data-branch]").length >= 6 && document.querySelectorAll(".tb-sites li").length >= 5 && !document.querySelector("[data-tool-task]"))), String(toolIds.length));
 await nav("#/toolbox/server-chain", 900);
@@ -270,7 +288,7 @@ ok("the Notes stages in the side menu hold Notes 1 to 20 in order, each with its
 await page.evaluate(() => document.querySelectorAll("[data-note-toggle]").forEach(b => b.click())); await sleep(200);
 await nav("#/notes", 900);
 const noteMap = await page.evaluate(() => [...document.querySelectorAll("#notes-map [data-branch]")].map(g => g.querySelectorAll("[data-node]").length));
-ok("the Notes map shows the 20 Notes lessons on eight branches", noteMap.length === 8 && noteMap.reduce((a, b) => a + b, 0) === 20, JSON.stringify(noteMap));
+ok("the Notes map shows the 20 Notes lessons on eight branches, and Who is who under its center", noteMap.length === 8 && noteMap.reduce((a, b) => a + b, 0) === 20 && await page.evaluate(() => document.querySelectorAll("#notes-map [data-node]").length === 21 && !!document.querySelector('#notes-map [data-node="notes-people"]')), JSON.stringify(noteMap));
 await shot("35-notes-map");
 const noteSource = () => page.evaluate(() => [...document.querySelectorAll('.main a[href="https://github.com/anthropics/crypto-notes"]')].filter(a => a.getClientRects().length).map(a => a.target));
 const mapSource = await noteSource();
@@ -317,67 +335,144 @@ const mapNameChecks = async () => {
 };
 await mapNameChecks();
 await nav("#/practice", 900);
-// the Practice map is drawn like the Tool map: Quiz and Missed questions, then one branch per area of incident cases with one pill per case; the side menu holds the same groups
+// the Practice map: Quiz and Missed questions, then one branch per area of incident cases with one pill per case; the side menu holds the same groups
 const OWN_PILLS = ["quiz-mixed", "quiz-lesson", "quiz-missed", "missed-deck", "cases-page"];
-const pm = await page.evaluate((own, bank) => ({ branches: [...document.querySelectorAll("#practice-map [data-branch]")].map(g => g.getAttribute("data-branch")), heads: [...document.querySelectorAll("#practice-map [data-branch]")].map(g => g.querySelectorAll(":scope > text")[0].textContent + " " + g.querySelectorAll(":scope > text")[1].textContent), nodes: document.querySelectorAll("#practice-map .buzan-node").length, own: own.every(id => !!document.querySelector(`#practice-map [data-node="${id}"]`)), casesByBranch: [...document.querySelectorAll("#practice-map [data-branch]")].slice(2).map(g => [...g.querySelectorAll(".buzan-node")].map(n => n.getAttribute("data-node"))), levelColours: bank.every(c => { const n = document.querySelector(`#practice-map [data-node="${c.id}"]`); return !!n && n.querySelector(".buzan-pill").style.fill === `var(--lv-${c.level})` && n.closest("[data-branch]").getAttribute("data-branch") === c.area; }), everyLevel: [...document.querySelectorAll('#practice-map [data-branch="quiz"] .buzan-pill, #practice-map [data-branch="missed"] .buzan-pill')].every(r => getComputedStyle(r).fill.includes("buzan-every-level")), legend: [...document.querySelectorAll("#practice-legend .lv-chip")].map(c => c.textContent) }), OWN_PILLS, caseBank.map(c => ({ id: c.id, level: c.level, area: c.area })));
+const pm = await page.evaluate((own, bank) => ({ branches: [...document.querySelectorAll("#practice-map [data-branch]")].map(g => g.getAttribute("data-branch")), heads: [...document.querySelectorAll("#practice-map .map-head")].map(g => g.querySelectorAll("text")[0].textContent + " " + g.querySelectorAll("text")[1].textContent), nodes: document.querySelectorAll("#practice-map [data-node]").length, own: own.every(id => !!document.querySelector(`#practice-map [data-node="${id}"]`)), casesByBranch: [...document.querySelectorAll("#practice-map [data-branch]")].slice(2).map(g => [...g.querySelectorAll("[data-node]")].map(n => n.getAttribute("data-node"))), levelColours: bank.every(c => { const n = document.querySelector(`#practice-map [data-node="${c.id}"]`); return !!n && n.querySelector(".buzan-pill").style.fill === `var(--lv-${c.level})` && n.closest("[data-branch]").getAttribute("data-branch") === c.area; }), everyLevel: [...document.querySelectorAll('#practice-map [data-branch="quiz"] [data-node] .buzan-pill, #practice-map [data-branch="missed"] [data-node] .buzan-pill')].every(r => getComputedStyle(r).fill.includes("buzan-every-level")), legend: [...document.querySelectorAll("#level-legend .lv-chip")].map(c => c.textContent) }), OWN_PILLS, caseBank.map(c => ({ id: c.id, level: c.level, area: c.area })));
 ok("the practice map shows the quiz, the missed questions and every incident case in the branch of its area and the colour of its level, with a legend of the levels on it", JSON.stringify(pm.branches) === JSON.stringify(["quiz", "missed", ...caseAreaIds]) && JSON.stringify(pm.casesByBranch) === JSON.stringify(caseAreaIds.map(a => casesOfArea(a).map(c => c.id))) && pm.nodes === caseBank.length + OWN_PILLS.length && pm.own && pm.levelColours && pm.everyLevel && JSON.stringify(pm.legend) === JSON.stringify([...["Entry", "Beginner", "Intermediate", "Advanced"].filter(n => caseBank.some(c => c.level === n.toLowerCase())), "Every level"]), JSON.stringify(pm));
 ok("the side menu's Practice groups carry the numbers and names of the practice map's branches", JSON.stringify(menu.practiceNumbers) === JSON.stringify(pm.heads), JSON.stringify({ menu: menu.practiceNumbers, map: pm.heads }));
 await shot("34-practice-map");
-await page.evaluate(id => document.querySelector(`#practice-map [data-node="${id}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true })), caseBank[0].id); await sleep(700);
-ok("a case on the practice map opens that case", (await page.evaluate(() => location.hash)) === "#/cases/" + caseBank[0].id);
+// a case: a click opens its branch, a second one shows its checks by name only, and its own name then leads to the case
+const caseSteps = async c => {
+  const seen = [await mapOpen()];
+  await mapPress(`[data-branch="${c.area}"]`); seen.push(await mapOpen());
+  await mapPress(`[data-node="${c.id}"]`); seen.push(await mapOpen());
+  // the text of an SVG has no space where a line breaks, so all spaces are left out of the comparison
+  const bare = x => x.replace(/[\s`]+/g, ""), said = bare(await page.evaluate(() => document.querySelector(".main svg.buzan-map").textContent)), has = x => said.includes(bare(x));
+  const checks = c.checks.every(k => has(k.short) && has(k.label)), given = c.checks.some(k => has(k.finding) || has(k.reading)) || c.causes.some(k => has(k.label));
+  await mapPress(`[data-node="${c.id}"]`); await sleep(500);
+  return { seen, checks, given, hash: await page.evaluate(() => location.hash) };
+};
+const stepsRight = (r, c) => JSON.stringify(r.seen) === JSON.stringify(["all", c.area, `${c.area}/${c.id}`]) && r.checks && !r.given && r.hash === "#/cases/" + c.id;
+const caseWide = await caseSteps(caseBank[0]);
+ok("on the practice map a click opens an area, the next one shows the checks of a case by name and gives nothing away, and the name of the case opens it", stepsRight(caseWide, caseBank[0]), JSON.stringify(caseWide));
 await nav("#/practice", 900);
-await page.evaluate(() => document.querySelector('#practice-map [data-node="cases-page"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))); await sleep(700);
+await mapPress('[data-node="cases-page"]'); await sleep(500);
 ok("the pill under the centre of the practice map opens Incident cases, the list of every case", (await page.evaluate(() => location.hash)) === "#/cases" && await page.evaluate(n => document.querySelectorAll(".case-card").length === n, caseBank.length));
-// narrower windows: a map scrolls sideways in a medium window; where it gets less than 600px it is drawn as one column that fits the width
-await page.setViewport({ width: 1000, height: 960 }); await nav("#/practice", 900);
-const midMap = await page.evaluate(() => { const s = document.querySelector("#practice-map"), w = s.closest(".buzan-wrap"); return { svg: Math.round(s.getBoundingClientRect().width), scrolls: !!w && w.scrollWidth > w.clientWidth + 1 }; });
-ok("in a medium window the practice map keeps a readable size and scrolls sideways", midMap.svg >= 860 && midMap.scrolls, JSON.stringify(midMap));
-ok("a map that scrolls sideways says so in a line above it", await page.evaluate(() => (document.querySelector(".buzan-hint")?.textContent || "").includes("sideways")));
+// narrower windows: where a map gets less than 772px it is drawn as one column that fits the width
 await page.setViewport({ width: 700, height: 960 }); await nav("#/home", 400); await nav("#/cases", 900);
 const narList = await page.evaluate(() => ({ cards: document.querySelectorAll(".case-card").length, map: document.querySelectorAll(".main .buzan-map").length }));
 ok("in a narrow window Incident cases still lists every case, and has no map", narList.cards === caseBank.length && narList.map === 0, JSON.stringify(narList));
+const tallMap = sel => page.evaluate(sel => { const s = document.querySelector(sel), w = s.closest(".buzan-wrap"), m = document.querySelector(".main"); const r = s.getBoundingClientRect(); const scale = r.width / s.viewBox.baseVal.width; const heads = [...s.querySelectorAll("[data-branch]")].map(g => Math.round(g.querySelector(".map-head rect").getBoundingClientRect().top)); const inside = [...s.querySelectorAll("[data-node]")].every(g => { const p = g.querySelector(".buzan-pill").getBBox(), t = g.querySelector("text").getBBox(); return t.x >= p.x && t.x + t.width <= p.x + p.width; }); return { layout: s.getAttribute("data-layout"), wide: Math.round(r.width), fits: r.width > 200 && r.right <= m.getBoundingClientRect().right + 1 && w.scrollWidth <= w.clientWidth + 1 && m.scrollWidth <= m.clientWidth + 1, scrolls: w.scrollWidth > w.clientWidth + 1, inOrder: heads.every((y, k) => k === 0 || y > heads[k - 1]), nodes: s.querySelectorAll("[data-node]").length, inside, minPill: Math.floor(Math.min(...[...s.querySelectorAll("[data-node] .buzan-pill")].map(p => p.getBoundingClientRect().height))), minText: Math.floor(10 * Math.min(...[...s.querySelectorAll("text")].map(t => Number(t.getAttribute("font-size")) * scale))) / 10, firstNode: s.querySelector("[data-node]").getAttribute("data-node"), legend: document.querySelector("#level-legend").getBoundingClientRect().width > 0, hint: !!document.querySelector(".buzan-hint") }; }, sel);
+const column = (m, nodes) => m.layout === "tall" && m.inOrder && m.inside && m.nodes === nodes && m.minPill >= 24 && m.minText >= 11 && m.legend;
+for (const width of [1000, 700]) {
+  await page.setViewport({ width, height: 960 }); await nav("#/practice", 900);
+  const tallPractice = await tallMap("#practice-map");
+  ok(`in a window of ${width}px the practice map is drawn as one column that fits the width: every pill with its text inside it, the branches in number order, the page pill first for Tab, pills tall enough for a finger, text at 11px or more, the legend in place, no sideways scroll`, column(tallPractice, caseBank.length + OWN_PILLS.length) && tallPractice.fits && !tallPractice.hint && tallPractice.firstNode === "cases-page", JSON.stringify(tallPractice));
+  await nav("#/toolbox", 900);
+  const tallTool = await tallMap("#tool-map");
+  ok(`in a window of ${width}px the tool map is drawn as one column as well, with every question`, column(tallTool, toolIds.length) && tallTool.fits && !tallTool.hint, JSON.stringify({ tallTool, want: toolIds.length }));
+}
 await nav("#/practice", 900);
-const tallMap = sel => page.evaluate(sel => { const s = document.querySelector(sel), w = s.closest(".buzan-wrap"), m = document.querySelector(".main"); const r = s.getBoundingClientRect(); const scale = r.width / s.viewBox.baseVal.width; const heads = [...s.querySelectorAll("[data-branch]")].map(g => Math.round(g.querySelector("rect").getBoundingClientRect().top)); const inside = [...s.querySelectorAll(".buzan-node")].every(g => { const p = g.querySelector(".buzan-pill").getBBox(), t = g.querySelector("text").getBBox(); return t.x >= p.x && t.x + t.width <= p.x + p.width; }); return { layout: s.getAttribute("data-layout"), fits: r.width > 200 && r.right <= m.getBoundingClientRect().right + 1 && w.scrollWidth <= w.clientWidth + 1 && m.scrollWidth <= m.clientWidth + 1, scrolls: w.scrollWidth > w.clientWidth + 1, inOrder: heads.every((y, k) => k === 0 || y > heads[k - 1]), nodes: s.querySelectorAll(".buzan-node").length, inside, minPill: Math.floor(Math.min(...[...s.querySelectorAll(".buzan-pill")].map(p => p.getBoundingClientRect().height))), minText: Math.floor(10 * Math.min(...[...s.querySelectorAll("text")].map(t => Number(t.getAttribute("font-size")) * scale))) / 10, firstNode: s.querySelector(".buzan-node").getAttribute("data-node"), hint: !!document.querySelector(".buzan-hint") }; }, sel);
-const tallPractice = await tallMap("#practice-map");
-ok("in a narrow window the practice map is drawn as one column that fits the width: every pill with its text inside it, the branches in number order, the page pill first for Tab, pills tall enough for a finger, text at 11px or more, the legend in place, no sideways scroll", tallPractice.layout === "tall" && tallPractice.fits && tallPractice.inOrder && tallPractice.inside && tallPractice.nodes === caseBank.length + OWN_PILLS.length && tallPractice.firstNode === "cases-page" && tallPractice.minPill >= 24 && tallPractice.minText >= 11 && !tallPractice.hint && await page.evaluate(() => document.querySelector("#practice-legend").getBoundingClientRect().width > 0), JSON.stringify(tallPractice));
-await page.evaluate(id => document.querySelector(`#practice-map [data-node="${id}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true })), caseBank[1].id); await sleep(700);
-ok("a pill of the one-column map opens its page", (await page.evaluate(() => location.hash)) === "#/cases/" + caseBank[1].id);
-await nav("#/toolbox", 900);
-const tallTool = await tallMap("#tool-map");
-ok("in a narrow window the tool map is drawn as one column as well, with every question", tallTool.layout === "tall" && tallTool.fits && tallTool.inOrder && tallTool.inside && tallTool.nodes === toolIds.length && tallTool.minPill >= 24 && tallTool.minText >= 11, JSON.stringify({ tallTool, want: toolIds.length }));
+const caseTall = await caseSteps(caseBank[1]);
+ok("the one-column map opens an area, a case and the page of the case in the same steps", stepsRight(caseTall, caseBank[1]), JSON.stringify(caseTall));
 // the smallest window the app gets: the page area beside the side menu is narrower than the map's floor, so the column scrolls sideways and says so
 await page.setViewport({ width: 500, height: 800 }); await nav("#/practice", 900);
 const tinyPractice = await tallMap("#practice-map");
-ok("in a very narrow window the one-column map keeps readable text and finger-sized pills, scrolls sideways and says so", tinyPractice.layout === "tall" && tinyPractice.minPill >= 24 && tinyPractice.minText >= 11 && tinyPractice.inside && tinyPractice.scrolls === tinyPractice.hint, JSON.stringify(tinyPractice));
+ok("in a very narrow window the one-column map keeps readable text and finger-sized pills, scrolls sideways and says so", column(tinyPractice, caseBank.length + OWN_PILLS.length) && tinyPractice.scrolls && tinyPractice.hint, JSON.stringify(tinyPractice));
+await mapPress(`[data-branch="${caseBank[0].area}"]`); await mapPress(`[data-node="${caseBank[0].id}"]`);
+const tinyBar = await page.evaluate(() => { const w = document.querySelector(".buzan-wrap").getBoundingClientRect(); return [...document.querySelectorAll(".map-bar button")].map(b => ({ text: b.textContent, over: Math.round(b.getBoundingClientRect().right - w.right) })); });
+ok("the buttons above an open case stay in view there", tinyBar.length === 3 && tinyBar.every(b => b.over <= 1), JSON.stringify(tinyBar));
 await page.setViewport({ width: 1440, height: 960 }); await sleep(400);
-ok("a map that fits its window has no line about scrolling", await (async () => { await nav("#/practice", 900); return page.evaluate(() => !document.querySelector(".buzan-hint")); })());
+// 1.11.0: the four maps are one drawing with other contents: the same size, the same controls, the same three steps
+const MAP_PAGES = [["#/map", "mind-map", 20], ["#/toolbox", "tool-map", toolIds.length], ["#/practice", "practice-map", caseBank.length + OWN_PILLS.length - 1], ["#/notes", "notes-map", 20]];
+const mapAsItOpens = (hash, id) => page.evaluate(async (hash, id) => {
+  // the drawing in the first picture that has it, and a second later: nothing may grow while the page opens
+  const look = () => { const v = document.getElementById(id); return v ? [v.getAttribute("viewBox"), v.querySelectorAll("text").length, Math.round(v.getBoundingClientRect().height), [...v.querySelectorAll("g")].map(g => g.getAttribute("opacity") || "").join("")].join(" ") : ""; };
+  location.hash = hash;
+  let first = ""; for (let i = 0; i < 300 && !first; i++) { await new Promise(r => requestAnimationFrame(r)); first = look(); }
+  await new Promise(r => setTimeout(r, 1000));
+  const v = document.getElementById(id), k = v.getScreenCTM().a;
+  return { still: !!first && first === look(), size: [Math.round(v.getBoundingClientRect().width), Math.round(k * 1000)], text: Math.round(10 * k * Math.min(...[...v.querySelectorAll("[data-branch] [data-node] text")].map(t => Number(t.getAttribute("font-size"))))) / 10, open: v.getAttribute("data-open"), selects: document.querySelectorAll(".main select").length, modes: [...document.querySelectorAll(".map-mode .kit-seg-btn")].map(b => b.textContent).join(), legend: document.querySelector("#level-legend")?.textContent || "", levels: document.querySelectorAll("#level-legend .lv-chip").length, buzan: document.querySelector(".main").innerText.includes("Buzan") };
+}, hash, id);
+const fourMapChecks = async () => {
+  const sizes = [], known = [];
+  for (const [hash, id] of MAP_PAGES) {
+    await nav("#/home", 300);
+    const r = await mapAsItOpens(hash, id); sizes.push(r.size.join());
+    ok(`${hash}: the full map stands there at once, with text of a readable size, "Color by" and the lesson levels, and without a zoom list`, r.still && r.open === "all" && r.text >= 14 && r.selects === 0 && r.modes === "Lesson level,What I know" && r.legend.startsWith("Lesson level:") && r.levels >= 3 && !r.buzan, JSON.stringify(r));
+    const [branch, node] = await page.evaluate(() => { const b = document.querySelector(".main svg.buzan-map [data-branch]"); return [b.getAttribute("data-branch"), b.querySelector("[data-node]").getAttribute("data-node")]; });
+    const seen = [], bar = () => page.evaluate(() => [...document.querySelectorAll(".map-bar button")].filter(b => Number(b.parentElement.style.opacity) > 0.9).length);
+    const words = () => page.evaluate(() => [...document.querySelectorAll('.main svg.buzan-map [data-word][role="link"]')].filter(g => g.querySelectorAll("text").length >= 2).length);
+    // the lines from the center into the branches: in an open branch one would run behind the buttons
+    const arms = () => page.evaluate(() => [...document.querySelectorAll(".main svg.buzan-map [data-branch] > path")].filter(p => Number(p.getAttribute("opacity")) > 0.02).length), all = await arms();
+    await mapPress(`[data-branch="${branch}"]`); seen.push([await mapOpen(), await bar(), await words() > 0, await arms()]);
+    await mapPress(`[data-node="${node}"]`); seen.push([await mapOpen(), await bar() >= 3, await words() > 0, await arms()]);
+    await clickText("Back to ", ".map-bar .map-ctl:nth-child(2) button"); await mapRests(); seen.push([await mapOpen(), await bar(), await words() > 0, await arms()]);
+    await clickText("Back to full map"); await mapRests(); seen.push([await mapOpen(), await bar(), await words() > 0, await arms()]);
+    ok(`${hash}: a click opens a branch, the next one explains each keyword of an item, and the buttons lead back step by step`, all >= 6 && JSON.stringify(seen) === JSON.stringify([[branch, 1, false, 0], [`${branch}/${node}`, true, true, 0], [branch, 1, false, 0], ["all", 0, false, all]]), JSON.stringify([all, seen]));
+  }
+  ok("the four maps have one width and one scale", new Set(sizes).size === 1, sizes.join(" | "));
+  await clickText("What I know", ".kit-seg-btn");
+  for (const [hash, id, pills] of MAP_PAGES) { await nav(hash, 900); known.push(await page.evaluate((id, pills) => ({ id, legend: document.querySelectorAll("#know-legend .know-chip").length, bars: document.querySelectorAll(`#${id} [data-know-bar]`).length, pills, levels: !!document.querySelector("#level-legend"), note: (document.querySelector(".know-note")?.textContent || "").length > 40 }), id, pills)); }
+  ok("What I know, chosen on one map, holds for all four: the legend, a line that says what counts, and a bar on every pill that has questions", known.every(k => k.legend === 5 && !k.levels && k.note && k.bars > k.pills / 2 && k.bars <= k.pills) && known[0].bars === 20 && known[3].bars === 20, JSON.stringify(known));
+  // the page is opened anew, and the questions come a moment later than the page
+  const watch = await page.evaluateOnNewDocument(() => {
+    const real = window.fetch; window.__seen = [];
+    window.fetch = (...a) => (/questions/.test(String(a[0]?.url || a[0])) ? new Promise(r => setTimeout(r, 600)).then(() => real(...a)) : real(...a));
+    const look = () => { const v = document.querySelector(".main svg.buzan-map"); if (v && getComputedStyle(v).visibility === "visible") window.__seen.push(`${Math.round(v.getBoundingClientRect().top)}px ${document.querySelector(".map-mode").textContent} ${document.querySelector(".know-note")?.textContent}`); requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  });
+  const late = [];
+  for (const [hash] of MAP_PAGES) { await nav(hash, 300); await page.reload({ waitUntil: "load" }); await sleep(2200); late.push([hash, ...await page.evaluate(() => [...new Set(window.__seen)])]); }
+  await page.removeScriptToEvaluateOnNewDocument(watch.identifier);
+  ok("with What I know a map waits for its questions, then stands there in its colors and its place, once and for all", late.every(x => x.length === 2 && x[1].includes("Not tried")), JSON.stringify(late).slice(0, 700));
+  await nav("#/practice", 900);
+  const [area, open] = await page.evaluate(() => [...document.querySelectorAll("#practice-map [data-branch]")].slice(2).map(b => [b.getAttribute("data-branch"), [...b.querySelectorAll("[data-node]")].filter(n => !n.textContent.includes("· solved")).map(n => n.getAttribute("data-node"))]).find(x => x[1].length));
+  await mapPress(`[data-branch="${area}"]`); await mapPress(`[data-node="${open[0]}"]`);
+  const gaps = await page.evaluate(() => { const b = document.querySelector("#btn-quiz-gaps"); return b && [b.textContent, b.disabled]; });
+  ok("a case that is not solved keeps the quiz on its lessons back: their names would give the cause away", JSON.stringify(gaps) === JSON.stringify(["Quiz once solved", true]), JSON.stringify([open[0], gaps]));
+  await clickText("Lesson level", ".kit-seg-btn");
+};
+await fourMapChecks();
+// a step that does not run undisturbed: the reader scrolls, leaves in the middle, or holds a key down, or the computer stands
+// still for a moment, so that one picture brings half the way. In a window of 1000px,
+// because the page has the longest way to scroll where a map is one column.
+const disturbedSteps = async (hash, name) => {
+  await page.setViewport({ width: 1000, height: 860 }); await nav("#/home", 400); await nav(hash, 900);
+  const ids = await page.evaluate(() => [...document.querySelectorAll(".main svg.buzan-map [data-branch]")].map(g => g.getAttribute("data-branch")));
+  const third = `[data-branch="${ids[2]}"]`, seen = {};
+  const start = () => page.evaluate(s => { const m = document.querySelector(".main"), g = document.querySelector(`.main svg.buzan-map ${s}`); m.scrollTop += g.getBoundingClientRect().top - m.getBoundingClientRect().top - 300; g.dispatchEvent(new MouseEvent("click", { bubbles: true })); }, third);
+  const now = async () => [await mapOpen(), await page.evaluate(s => { const a = document.querySelector(".main").getBoundingClientRect(), p = document.querySelector(`.main svg.buzan-map ${s} .buzan-pill`).getBoundingClientRect(); return p.top >= a.top && p.bottom <= a.bottom; }, third)];
+  await page.mouse.move(720, 600); await start(); await sleep(200); await page.mouse.wheel({ deltaY: 40 }); await mapRests(); await sleep(200); seen.scrolled = await now();
+  await page.click("#top-search"); await page.keyboard.type(name); await sleep(300); await page.keyboard.press("Enter"); await sleep(100); await mapRests(); seen.searched = await mapOpen();
+  await start(); await sleep(200); await nav("#/dates", 700); await page.goBack(); await sleep(900); seen.left = await now();
+  const stall = async () => { await sleep(130); await page.evaluate(() => { const t = performance.now(); while (performance.now() - t < 900); }); await mapRests(); await sleep(200); };
+  await nav("#/home", 300); await nav(hash, 900); await start(); await stall(); seen.stalled = [await now()]; await clickText("Back to full map"); await stall(); seen.stalled.push(await now());
+  await nav("#/home", 300); await nav(hash, 900); await page.evaluate(b => document.querySelector(`.main svg.buzan-map [data-branch="${b}"]`).focus(), ids[0]);
+  for (let i = 0; i < 70; i++) { await page.keyboard.down("Enter"); await sleep(33); }
+  await page.keyboard.up("Enter"); await mapRests(); seen.held = [await mapOpen(), await page.evaluate(() => location.hash)];
+  await page.setViewport({ width: 1440, height: 960 }); await sleep(400);
+  return { pass: JSON.stringify(seen) === JSON.stringify({ scrolled: [ids[2], true], searched: "all", left: [ids[2], true], stalled: [[ids[2], true], ["all", true]], held: [ids[0], hash] }), seen: JSON.stringify(seen) };
+};
+for (const [hash, name] of [["#/map", "Mind map"], ["#/practice", "Practice map"]]) { const r = await disturbedSteps(hash, name); ok(`${hash}: an opening branch is in view although the reader scrolls or leaves meanwhile and comes back or the computer stands still for a moment, a key held down opens one step only, and the map's name in the search leads to the full map`, r.pass, r.seen); }
 // 1.8.1: the page itself never scrolls, so a jump inside a page cannot push the top bar off screen
 await nav("#/history", 1500);
 const barAt = await page.evaluate(() => ({ top: Math.round(document.querySelector(".topbar").getBoundingClientRect().top), page: document.scrollingElement.scrollTop, tall: document.documentElement.scrollHeight - window.innerHeight, main: document.querySelector(".main").scrollTop }));
 ok("opening the quiz history scrolls the page area only and leaves the top bar in place", barAt.top === 0 && barAt.page === 0 && barAt.tall <= 1 && barAt.main > 0, JSON.stringify(barAt));
-// 1.8.1: Back returns to the view of the mind map that was left; the menu's Mind map entry opens the full map
-const zoomTo = () => page.evaluate(() => document.querySelector(".main select").value);
-await nav("#/map", 3500);
-await page.evaluate(() => document.querySelector('.main [data-stage="0"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))); await sleep(2000);
-const mapZoomed = await zoomTo();
-await nav("#/lesson/3", 900);
-await page.goBack(); await sleep(1500);
-const mapViaBack = await zoomTo();
-await nav("#/lesson/3", 900);
-await page.click('.side-nav .side-map a[href="#/map"]'); await sleep(1500);
-const mapViaMenu = await zoomTo();
-await page.evaluate(() => document.querySelector('.main [data-stage="0"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))); await sleep(2000);
-const mapZoomedAgain = await zoomTo();
-await page.click('.side-nav .side-map a[href="#/map"]'); await sleep(2000);
-const mapViaMenuOnMap = await zoomTo();
-await nav("#/home", 700);
-await page.goBack(); await sleep(1500);
-const mapBackToFull = await zoomTo();
-await nav("#/home", 700); await nav("#/toolbox", 700);
-await page.goBack(); await sleep(300);
-await page.click('.side-nav .side-map a[href="#/map"]'); await sleep(1500);
-const mapMenuAfterBack = await zoomTo();
-ok("Back returns to the view of the mind map that was left, on that visit only; the menu's Mind map entry opens the full map, also while the map is on screen and straight after a Back", mapZoomed === "s:0" && mapViaBack === "s:0" && mapViaMenu === "all" && mapZoomedAgain === "s:0" && mapViaMenuOnMap === "all" && mapBackToFull === "all" && mapMenuAfterBack === "all", JSON.stringify({ mapZoomed, mapViaBack, mapViaMenu, mapZoomedAgain, mapViaMenuOnMap, mapBackToFull, mapMenuAfterBack }));
+// 1.8.1: Back returns to the view of a map that was left; the menu's entry of the map opens the full map
+const backOnMap = async (hash, link) => {
+  await nav(hash, 900);
+  const first = await page.evaluate(() => document.querySelector(".main svg.buzan-map [data-branch]").getAttribute("data-branch")), menu = `.side-nav .side-map a[href="${hash}"]`, seen = {};
+  await mapPress(`[data-branch="${first}"]`); seen.opened = await mapOpen();
+  await nav(link, 900); await page.goBack(); await sleep(900); seen.viaBack = await mapOpen();
+  await nav(link, 900); await page.click(menu); await sleep(900); seen.viaMenu = await mapOpen();
+  await mapPress(`[data-branch="${first}"]`); seen.openedAgain = await mapOpen();
+  await page.click(menu); await mapRests(); seen.viaMenuOnMap = await mapOpen();
+  await nav("#/home", 700); await page.goBack(); await sleep(900); seen.backToFull = await mapOpen();
+  await nav("#/home", 700); await nav("#/dates", 700); await page.goBack(); await sleep(300); await page.click(menu); await sleep(900); seen.menuAfterBack = await mapOpen();
+  return { pass: JSON.stringify(Object.values(seen)) === JSON.stringify([first, first, "all", first, "all", "all", "all"]), seen: JSON.stringify(seen) };
+};
+for (const [hash, link] of [["#/map", "#/lesson/3"], ["#/practice", "#/quiz"]]) { const r = await backOnMap(hash, link); ok(`${hash}: Back returns to the view of the map that was left, on that visit only; the menu's entry opens the full map, also while the map is on screen and straight after a Back`, r.pass, r.seen); }
 await nav("#/puns", 700);
 const pun1 = await page.evaluate(() => document.querySelector("#pun-card blockquote").textContent);
 await clickText("Another");
@@ -505,35 +600,31 @@ const deep = await page.evaluate(() => {
 ok("deep link opens exactly the target fold chain", deep.open === "true" && deep.other === "false", JSON.stringify(deep));
 await shot("04-deep-link-lesson01-hmac");
 
-// ---------------- mind map: growth animation, zoom to a stage, then a lesson, then open the lesson
+// ---------------- mind map: open a stage, then a lesson, then the lesson's page
 const svgHas = (...words) => page.evaluate(ws => { const s = [...document.querySelectorAll(".main svg")].map(x => x.textContent || "").join(" "); return ws.every(w => s.includes(w)); }, words);
-const clickG = re => page.evaluate(src => { const r = new RegExp(src); const g = [...document.querySelectorAll(".main svg g")].find(x => x.style.cursor === "pointer" && r.test(x.textContent || "")); if (!g) return false; g.dispatchEvent(new MouseEvent("click", { bubbles: true })); return true; }, re);
-await nav("#/map", 3800); await shot("05-mindmap");
-await page.evaluate(() => { const g = [...document.querySelectorAll(".main svg g")].find(x => x.style.cursor === "pointer"); g?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
-await sleep(1900); await shot("06-mindmap-zoomed");
+const clickG = async re => { const hit = await page.evaluate(src => { const r = new RegExp(src), g = [...document.querySelectorAll(".main svg .buzan-node")].find(x => r.test((x.textContent || "").trim())); if (!g) return false; g.dispatchEvent(new MouseEvent("click", { bubbles: true })); return true; }, re); if (hit) await mapRests(); return hit; };
+await nav("#/map", 1200); await shot("05-mindmap");
+await mapPress("[data-branch]"); await shot("06-mindmap-zoomed");
 ok("mind map: the first branch is stage 1 and shows its two lessons with their keywords", await svgHas("CS 3 · Keys, CAs and trust", "CS 1 · Crypto basics", "Forward secrecy", "Trust stores"));
-ok("mind map: a lesson in the stage view can be clicked", await clickG("CS 1 · Crypto basics"));
-await sleep(1300); await shot("06b-mindmap-lesson");
+ok("mind map: a lesson in the stage view can be clicked", await clickG("^CS 1 · Crypto basics")); await shot("06b-mindmap-lesson");
 ok("mind map: the lesson view explains each keyword", await svgHas("Forward secrecy", "A stolen long-term key can't decrypt past sessions."));
 await clickText("Open CS 1 lesson");
 await sleep(800);
 ok("mind map branch opens its lesson", (await page.evaluate(() => location.hash)).startsWith("#/lesson/1"));
 // HSM branch on the mind map, linked to lesson 9
-await nav("#/map", 3800);
-const hsmBranch = await page.evaluate(() => { const g = [...document.querySelectorAll(".main svg g")].find(x => x.style.cursor === "pointer" && /HSMs/.test(x.textContent || "")); if (!g) return false; g.dispatchEvent(new MouseEvent("click", { bubbles: true })); return true; });
-await sleep(1900);
+await nav("#/map", 1200);
+const hsmBranch = await clickG("^5Where keys live.*HSMs");
 ok("mind map has an HSM branch (stage 5) that lists the HSM keywords", hsmBranch && await svgHas("CS 9 · HSMs", "Key ceremony", "CS 10 · Java crypto"));
 await shot("07-mindmap-hsm-branch");
-ok("mind map: the HSM lesson can be opened from its stage", await clickG("CS 9 · HSMs"));
-await sleep(1300);
+ok("mind map: the HSM lesson can be opened from its stage", await clickG("^CS 9 · HSMs"));
 ok("mind map: a keyword in the lesson view opens the lesson at its own section", await clickG("^Key ceremony"));
 await sleep(900);
 ok("the keyword link names the section", (await page.evaluate(() => location.hash)) === "#/lesson/9?s=protecting-ca-keys-offline-roots-and-key-ceremonies", await page.evaluate(() => location.hash));
-await nav("#/map", 3800); await clickG("HSMs"); await sleep(1900); await clickG("CS 9 · HSMs"); await sleep(1300);
+await nav("#/map", 1200); await clickG("HSMs"); await clickG("^CS 9 · HSMs");
 ok("mind map: a keyword that sits inside a fold can be clicked", await clickG("^TPM / smart card"));
 await sleep(900);
 ok("the keyword link names the section and the fold to open", (await page.evaluate(() => location.hash)) === "#/lesson/9?s=what-an-hsm-is-and-how-it-differs-from-a-tpm-or-smart-card&f=hsm-tpm-smart-card-and-software-key-file-compared", await page.evaluate(() => location.hash));
-await nav("#/map", 3800); await clickG("HSMs"); await sleep(1900); await clickG("CS 9 · HSMs"); await sleep(1300);
+await nav("#/map", 1200); await clickG("HSMs"); await clickG("^CS 9 · HSMs");
 await clickText("Open CS 9 lesson"); await sleep(800);
 ok("HSM branch opens lesson 9", (await page.evaluate(() => location.hash)) === "#/lesson/9");
 
@@ -1121,7 +1212,7 @@ await sleep(1200);
 const theme = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
 ok("light/dark toggle switches theme", theme === "dark" || theme === "light", theme);
 await shot("50-dark-lesson14");
-await nav("#/map", 3800); await shot("51-dark-mindmap");
+await nav("#/map", 1200); await shot("51-dark-mindmap");
 await nav("#/home", 2500); await shot("52-dark-home");
 const settings = (await (await fetch(BASE + "api/bootstrap")).json()).settings;
 ok("theme choice is saved", settings.theme === theme, JSON.stringify(settings.theme));

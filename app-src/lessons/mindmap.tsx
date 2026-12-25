@@ -1,18 +1,16 @@
 // Ported from the Grok Page source (mindmap) on 2026-12-05. See docs/LESSON-CHANGELOG.md for edits.
-import { Page, Section, Text, Button, Select, Segmented, Rows, LinkCards, useGrokTheme, useNav, useState, useEffect, useRef, useMemo } from "../kit";
-import type { KeyboardEvent, MouseEvent } from "../kit";
-import { STAGES, LESSONS, LEVEL_INFO, LEVEL_KEYS, GLOSSARY_N } from "../shell/registry";
-import { knowledge, gapIds, knowText, KNOW_INFO, KNOW_ORDER } from "../shell/know";
-import type { KnowState } from "../shell/know";
-import { shuffle, runOrder } from "../shell/shuffle";
-import { apiPost } from "../shell/api";
-import { cameByHistory, entryNote, noteOnEntry } from "../shell/nav";
+import { Page, Section, Text, Button, Rows, LinkCards, useGrokTheme, useNav, useMemo } from "../kit";
+import { STAGES, LESSONS, LEVEL_INFO, GLOSSARY_N, isNote, noteNo, lessonTag } from "../shell/registry";
+import { knowledge, knowText, resultsOf } from "../shell/know";
+import type { LessonKnow } from "../shell/know";
+import { BuzanMap, useMapColors } from "../shell/buzan";
+import type { MapBranch, MapItem } from "../shell/buzan";
 import type { Boot } from "../shell/main";
 import type { QBank, QuizConfig } from "../shell/quiz";
 
-// CS Learning Hub: BRANCHES[i] holds the keywords of lesson i + 1. The map has three zoom steps: the whole field (eight
-// study stages), one stage (its lessons and their keywords), and one lesson (each keyword explained, with "Open lesson").
-// All three are one drawing seen through a moving camera; see the geometry note below.
+// CS Learning Hub: BRANCHES[i] holds the keywords of lesson i + 1. The page hands them to the shared map (shell/buzan.tsx),
+// which has three steps: the whole field (eight study stages), one stage (its lessons and their keywords), and one lesson
+// (each keyword explained). The Notes map shows its own lessons the same way, with the entries of lessons 22 to 41.
 const lessonHref = (i: number) => `#/lesson/${i + 1}`;
 
 const PG = "#/page/";
@@ -408,432 +406,47 @@ export const BRANCHES: { name: string; page: string; leaves: Leaf[] }[] = [
 /** Link to the part of lesson i + 1 that explains a keyword: its section, with the fold opened when it sits inside one. */
 export const leafHref = (i: number, l: Leaf) => `#/lesson/${i + 1}` + (l.s ? `?s=${l.s}` + (l.f && l.f.length ? `&f=${l.f.join(",")}` : "") : "");
 
-/* ---------------- geometry: one coordinate system for all three zoom steps ----------------
-   The centre connects to the eight study stages (STAGES in shell/registry.ts, the one place that groups lessons).
-   Stages 1-4 run down the right side and stages 5-8 run up the left side, so the numbers read clockwise from the
-   top right. Each stage block lists its lessons in study order, coloured by the lesson's level.
-
-   Opening a stage does not swap to another drawing. The camera (the SVG viewBox) glides to that stage while its
-   lessons spread apart and their keywords fan out. Opening a lesson moves the camera again while that lesson's
-   keywords spread and their one-line meanings fade in. Every step is the same picture in motion, so nothing jumps
-   or flips sides. The drawing is sized once to the room the window has below the controls, and every camera uses that
-   same shape, so the drawing never changes size on the page while it moves. */
-const W = 2400, CX = 1200, TOP = 60, BW = 700, PILL_H = 108, L_H = 78, L_STEP = 96, L_GAP = 26, B_GAP = 64, RIGHT_N = 4;
-// KS / KS_F: keyword spacing in the stage view / the lesson view. KW / DW: room kept for a keyword / a meaning.
-const KS = 44, KS_F = 112, ROW_PAD = 44, KGAP = 120, KW = 470, DW = 900, CAM_W = 1900;
-const blockH = (n: number) => PILL_H + L_GAP + (n - 1) * L_STEP + L_H;
-type Block = { s: number; x: number; y: number; h: number; dir: 1 | -1 };
-function layoutAll(): { list: Block[]; H: number; CY: number } {
-  const right = STAGES.slice(0, RIGHT_N).map((_, k) => k);
-  const left = STAGES.slice(RIGHT_N).map((_, k) => STAGES.length - 1 - k);
-  const colH = (ids: number[]) => ids.reduce((a, s) => a + blockH(STAGES[s].lessons.length), 0) + Math.max(0, ids.length - 1) * B_GAP;
-  const hMax = Math.max(colH(right), colH(left));
-  const place = (ids: number[], x: number, dir: 1 | -1): Block[] => {
-    let y = TOP + (hMax - colH(ids)) / 2;
-    return ids.map(s => { const h = blockH(STAGES[s].lessons.length); const b: Block = { s, x, y, h, dir }; y += h + B_GAP; return b; });
+/** One lesson as an item of the Mind map or the Notes map: its keywords, each a link to the part that explains it. */
+function lessonItem(n: number, know: LessonKnow[] | null): MapItem {
+  const l = LESSONS[n - 1], b = BRANCHES[n - 1], tag = lessonTag(n), short = isNote(n) ? l.short : b.name;
+  return {
+    id: isNote(n) ? `note-${noteNo(n)}` : `cs-${n}`,
+    label: isNote(n) ? `${noteNo(n)}. ${short}` : `${b.page} · ${short}`,
+    name: `${tag} · ${short}`,
+    hint: `${tag} · ${short}. Click a keyword to open the lesson at that part, or the lesson's name to open it at the top.`,
+    level: l.level || "all", href: lessonHref(n - 1), open: `Open ${tag} lesson →`, enter: "open lesson ›",
+    more: { label: "Lesson map", href: lessonHref(n - 1) + "?map=1" },   // every lesson on these maps has one (lessonmap.tsx)
+    words: b.leaves.map((f, k) => ({ label: f.k, text: f.d, href: leafHref(n - 1, f), know: know ? know[n - 1].leaves[k] : undefined })),
+    know: know ? know[n - 1].lesson : undefined,
   };
-  const list = [...place(right, CX + 370, 1), ...place(left, CX - 370 - BW, -1)].sort((a, b) => a.s - b.s);
-  return { list, H: TOP + hMax + 60, CY: TOP + hMax / 2 };
 }
-const MAP = layoutAll();
-const MAP_ASPECT = W / MAP.H;
-const stageIndexOf = (i: number) => STAGES.findIndex(st => st.lessons.includes(i + 1));
-const leavesOf = (n: number) => BRANCHES[n - 1].leaves;
-const rowH = (n: number) => Math.max(L_STEP, leavesOf(n).length * KS + ROW_PAD);
-/** Top of lesson j's pill in block b when the stage is `o` open (0 = as on the full map, 1 = spread out with room for keywords). */
-function pillY(b: Block, j: number, o: number): number {
-  const ls = STAGES[b.s].lessons;
-  const closed = b.y + PILL_H + L_GAP + j * L_STEP;
-  let top = b.y + PILL_H + L_GAP;
-  for (let i = 0; i < j; i++) top += rowH(ls[i]);
-  const open = top + (rowH(ls[j]) - L_H) / 2;
-  return closed + (open - closed) * o;
-}
-type Box = [number, number, number, number];
-/** The smallest camera of shape `asp` (width / height) that shows the given area, never closer than `minW` wide. */
-function fit(x0: number, y0: number, x1: number, y1: number, asp: number, minW = CAM_W): Box {
-  const w = Math.max(minW, x1 - x0, (y1 - y0) * asp), h = w / asp;
-  return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
-}
-const fullBox = (asp: number): Box => fit(0, 0, W, MAP.H, asp, 0);
-function stageBox(b: Block, asp: number): Box {
-  const bottom = b.y + PILL_H + L_GAP + STAGES[b.s].lessons.reduce((a, n) => a + rowH(n), 0);
-  return b.dir > 0 ? fit(b.x - 110, b.y - 70, b.x + BW + KGAP + KW + 60, bottom + 70, asp) : fit(b.x - KGAP - KW - 60, b.y - 70, b.x + BW + 110, bottom + 70, asp);
-}
-function lessonBox(b: Block, j: number, asp: number): Box {
-  const n = STAGES[b.s].lessons[j];
-  const cy = pillY(b, j, 1) + L_H / 2, half = ((leavesOf(n).length - 1) / 2) * KS_F + 90;
-  return b.dir > 0 ? fit(b.x - 60, cy - half, b.x + BW + KGAP + DW + 60, cy + half, asp) : fit(b.x - KGAP - DW - 60, cy - half, b.x + BW + 60, cy + half, asp);
-}
-const mix = (p: Box, q: Box, k: number): Box => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k, p[3] + (q[3] - p[3]) * k];
-const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-const remap = (x: number, lo: number, hi: number) => clamp01((x - lo) / (hi - lo));
-const smooth = (x: number) => { const k = clamp01(x); return k * k * (3 - 2 * k); };
-const ease = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);                                                  // ease-out: the first growth
-const easeIO = (x: number) => { const k = clamp01(x); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };  // ease-in-out: camera moves
-const onKey = (fn: () => void) => (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); fn(); } };
+/** The branches of a map whose items are lessons: one per stage. */
+export const stageBranches = (stages: typeof STAGES, know: LessonKnow[] | null): MapBranch[] => stages.map(st => ({
+  id: st.key, name: st.name, ask: st.ask, title: `Stage ${st.n} · ${st.name}`, holds: `${st.lessons.length} lesson${st.lessons.length === 1 ? "" : "s"}`, back: `Back to stage ${st.n}`,
+  hint: `Stage ${st.n} · ${st.name}. Click a lesson to see each of its keywords explained.`,
+  items: st.lessons.map(n => lessonItem(n, know)),
+}));
+/** The line above the full map, in the wide layout and in the column. */
+export const STAGE_START = {
+  wide: "Start at the center and follow the stage numbers clockwise from the top right. Click a stage to open it.",
+  tall: "Follow the stage numbers down. Click a stage to open it.",
+};
+export const LESSON_KNOW_NOTE = "The numbers above count keywords. Open a stage to see each one in the color of your answers on its part of the lesson. The bar on a lesson shows all of its questions: right answers first, then missed ones. A question counts as right once you have answered it and it is not in your missed deck.";
 
-// The stage and lesson that are open are kept with the history entry of this visit to the map (noteOnEntry in
-// shell/nav.tsx). Following a keyword link and pressing Back returns to that view, on that entry and on no other;
-// cameByHistory tells a real Back from a click. Opening the map from the menu always starts at the full map. The
-// menu's Mind map entry sends MAP_HOME when it is clicked while the map is on screen: with a stage or a lesson open, the
-// map goes back to the full map and takes the event; at the full map it leaves the event alone, and the menu then folds
-// its own list.
-type MapView = { stage: number; lesson: number | null };
-function viewOfEntry(): MapView | null {
-  const m = entryNote("map") as { stage?: unknown; lesson?: unknown } | null | undefined;
-  if (!m || typeof m.stage !== "number" || !STAGES[m.stage]) return null;
-  const lesson = typeof m.lesson === "number" && STAGES[m.stage].lessons.includes(m.lesson + 1) ? m.lesson : null;
-  return { stage: m.stage, lesson };
-}
-export const MAP_HOME = "cslh-map-home";
-
-const GAP_QUIZ = 10;   // questions in one "quiz my gaps" run
-// The colouring the reader last chose in this run of the app. The map is built again on every visit, and the saved
-// setting it starts from is only read again after a restart or a finished quiz, so the choice is kept here as well.
-let LAST_MODE: "level" | "know" | null = null;
-const KNOW_TEXT: Record<KnowState, "success" | "accent" | "danger" | "secondary"> = { known: "success", partly: "accent", missed: "danger", new: "secondary", none: "secondary" };
-
-export default function MindMap({ boot, questions, start }: { boot?: Boot; questions?: QBank | null; start?: (c: QuizConfig) => void } = {}) {
+export default function MindMap({ boot, questions, start }: { boot: Boot; questions: QBank | null; start: (c: QuizConfig) => void }) {
   const t = useGrokTheme();
   const nav = useNav();
-  // "What I know" colours each keyword by the reader's own quiz results instead of by the lesson's level. The choice is
-  // remembered. Nothing new is stored for it: it reads the quiz statistics and the missed deck the app already keeps.
-  const [mode, setModeState] = useState<"level" | "know">(LAST_MODE || (boot && boot.settings.mapMode === "know" ? "know" : "level"));
-  const setMode = (m: "level" | "know") => { LAST_MODE = m; setModeState(m); apiPost("/api/settings", { mapMode: m }).catch(() => {}); };
-  const stats = (boot && boot.stats) || {};
-  const deckIds: string[] = ((boot && boot.deck && boot.deck.items) || []).map((d: { qid: string }) => d.qid);
-  const know = useMemo(() => (questions ? knowledge(BRANCHES, questions.questions, stats, deckIds) : null), [questions, boot]);
-  const knowing = mode === "know" && !!know;
-  const back = useRef(cameByHistory() ? viewOfEntry() : null).current;
-  const [g, setG] = useState(back ? 1 : 0);  // growth of the full map on first paint
-  // Where the camera is. `a` is how far a stage is open and `b` how far a lesson is open, both as plain 0..1 time;
-  // each moving part applies its own easing to them when it is drawn.
-  const view = useRef({ stage: back ? back.stage : null as number | null, lesson: back ? back.lesson : null as number | null, a: back ? 1 : 0, b: back && back.lesson !== null ? 1 : 0 });
-  // Where the current move is heading. The "Zoom to" box shows this, not the half-way state of the camera.
-  const dest = useRef(back ? (back.lesson !== null ? `l:${back.lesson}` : `s:${back.stage}`) : "all");
-  const [, repaint] = useState(0);
-  const token = useRef(0);                  // a newer move cancels the one in flight
-  const growRaf = useRef(0);
-  const still = useRef(false);              // the reader asked the system for reduced motion: jump, do not animate
-  const top = useRef<HTMLDivElement>(null);
-  const frame = useRef<SVGSVGElement>(null);
-  // Size of the drawing on the page: as wide as the column, and as tall as the window allows below the controls (never
-  // taller than the full map needs at that width, and never so short that the full map's lesson names become unreadable).
-  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
-  useEffect(() => {
-    const measure = () => {
-      const el = top.current, svg = frame.current;
-      if (!el || !svg) return;
-      const sc = el.closest<HTMLElement>(".main, .drawer-body");
-      const area = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
-      const w = svg.getBoundingClientRect().width;
-      if (w < 10) return;
-      const above = svg.getBoundingClientRect().top - el.getBoundingClientRect().top;   // controls, legend and caption
-      const areaH = area.bottom - area.top;
-      const room = areaH - 16 - above - 12;
-      // Aim for 700 px so the full map's lesson names stay readable, but never more than the scrolling area itself.
-      const h = Math.round(Math.min(w / MAP_ASPECT, Math.max(Math.min(700, areaH - 8), room)));
-      setBox(b => (b && Math.abs(b.w - w) < 1 && b.h === h ? b : { w, h }));
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [knowing]);     // the "what I know" note adds a line above the drawing, so the room below it is measured again
-  const asp = box ? box.w / box.h : MAP_ASPECT;
-
-  useEffect(() => {
-    still.current = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still.current || back) setG(1);
-    else {
-      const s = performance.now();
-      const tick = (n: number) => { const p = Math.min(1, Math.max(0, n - s) / 2600); setG(p); if (p < 1) growRaf.current = requestAnimationFrame(tick); };
-      growRaf.current = requestAnimationFrame(tick);
-    }
-    return () => { cancelAnimationFrame(growRaf.current); token.current++; };
-  }, []);
-
-  // Move `a` or `b` toward a target at a steady pace. Resolves false when a newer move took over.
-  const tween = (key: "a" | "b", to: number, ms: number, my: number) => new Promise<boolean>(resolve => {
-    const from = view.current[key];
-    const dur = still.current ? 0 : ms * Math.abs(to - from);
-    if (dur <= 0) { view.current[key] = to; repaint(x => x + 1); resolve(token.current === my); return; }
-    const s = performance.now();
-    const tick = (n: number) => {
-      if (token.current !== my) { resolve(false); return; }
-      const p = Math.min(1, Math.max(0, n - s) / dur);
-      view.current[key] = from + (to - from) * p;
-      repaint(x => x + 1);
-      if (p < 1) requestAnimationFrame(tick); else resolve(true);
-    };
-    requestAnimationFrame(tick);
-  });
-
-  // Scroll the page so the whole drawing is in view, but only when it is not already. On a tall window the controls go
-  // to the top of the scrolling area with the drawing below them. On a short window the two do not fit together, so the
-  // drawing itself goes to the top; the stage name inside the drawing then serves as the way back.
-  const glide = (my: number) => new Promise<void>(resolve => {
-    const el = top.current, r = frame.current?.getBoundingClientRect();
-    const sc = el?.closest<HTMLElement>(".main, .drawer-body") || (document.scrollingElement as HTMLElement | null);
-    if (!el || !r || !sc) { resolve(); return; }
-    const box = sc === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : sc.getBoundingClientRect();
-    if (r.top >= box.top && r.bottom <= box.bottom + 4) { resolve(); return; }
-    const from = sc.scrollTop;
-    const elTop = el.getBoundingClientRect().top;
-    const together = r.bottom - elTop + 16 <= box.bottom - box.top + 4;
-    const to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, from + (together ? elTop - 16 : r.top - 4) - box.top));
-    if (still.current || Math.abs(to - from) < 1) { sc.scrollTop = to; resolve(); return; }
-    const s0 = performance.now();
-    const tick = (n: number) => {
-      if (token.current !== my) { resolve(); return; }
-      const p = Math.min(1, Math.max(0, n - s0) / 600);
-      sc.scrollTop = from + (to - from) * easeIO(p);
-      if (p < 1) requestAnimationFrame(tick); else resolve();
-    };
-    requestAnimationFrame(tick);
-  });
-
-  // Go to the full map (null, null), a stage (s, null) or a lesson (s, i). Closes whatever is open that is not on the way.
-  const goTo = async (ts: number | null, tl: number | null) => {
-    const my = ++token.current;
-    const v = view.current;
-    dest.current = tl !== null ? `l:${tl}` : ts !== null ? `s:${ts}` : "all";
-    noteOnEntry("map", ts !== null ? { stage: ts, lesson: tl } : null);      // where this visit is heading, for Back
-    // Keyboard focus: a move started from inside the drawing or from a Back button removes the thing that had focus,
-    // so remember where the reader came from and put focus on the matching thing in the new view when the move ends.
-    const ae = document.activeElement;
-    const keep = !!ae && (!!frame.current?.contains(ae) || (!!top.current?.contains(ae) && ae.tagName === "BUTTON"));
-    const cameFrom = { stage: v.stage, lesson: v.lesson };
-    const settle = () => {
-      repaint(x => x + 1);
-      // In a narrow window the buttons above the drawing come and go with the view, which moves the drawing after the
-      // scroll below was decided. Once the layout is final, bring the drawing back into view if it is not.
-      requestAnimationFrame(() => { if (token.current === my) void glide(my); });
-      if (!keep) return;
-      requestAnimationFrame(() => {
-        if (token.current !== my) return;
-        const want = v.lesson !== null ? `[data-lesson="${v.lesson}"]`
-          : v.stage !== null ? `[data-lesson="${cameFrom.lesson !== null ? cameFrom.lesson : STAGES[v.stage].lessons[0] - 1}"]`
-            : cameFrom.stage !== null ? `[data-stage="${cameFrom.stage}"]` : "";
-        const el = want ? frame.current?.querySelector<SVGGElement>(want) : null;
-        if (el) el.focus({ preventScroll: true });
-      });
-    };
-    // If part of the drawing is off screen, bring it into view on the same clock and easing as the camera, so it reads
-    // as one motion. Once it is in view the page does not scroll again.
-    void glide(my);
-    if (ts === null && v.lesson !== null) {
-      // From a lesson straight back to the full map: one move, not two.
-      const done = await Promise.all([tween("b", 0, 800, my), tween("a", 0, 800, my)]);
-      if (!done.every(Boolean)) return;
-      v.lesson = null; v.stage = null; settle();
-      return;
-    }
-    if (v.lesson !== null && v.lesson !== tl) { if (!(await tween("b", 0, 600, my))) return; v.lesson = null; }
-    if (v.stage !== null && v.stage !== ts) { if (!(await tween("a", 0, 750, my))) return; v.stage = null; }
-    if (ts !== null) { v.stage = ts; if (!(await tween("a", 1, 850, my))) return; }
-    if (tl !== null) { v.lesson = tl; if (!(await tween("b", 1, 700, my))) return; }
-    settle();
-  };
-  const openLesson = (i: number) => { const s = stageIndexOf(i); if (s >= 0) void goTo(s, i); };
-  const goToNow = useRef(goTo);
-  goToNow.current = goTo;
-  useEffect(() => {
-    const home = (e: Event) => { if (dest.current === "all") return; e.preventDefault(); void goToNow.current(null, null); };
-    window.addEventListener(MAP_HOME, home);
-    return () => window.removeEventListener(MAP_HOME, home);
-  }, []);
-
-  const v = view.current;
-  const open = v.stage !== null ? MAP.list[v.stage] : null;
-  const jOpen = v.stage !== null && v.lesson !== null ? STAGES[v.stage].lessons.indexOf(v.lesson + 1) : -1;
-  let cam: Box = fullBox(asp);
-  if (open) {
-    cam = mix(cam, stageBox(open, asp), easeIO(v.a));
-    if (jOpen >= 0) cam = mix(cam, lessonBox(open, jOpen, asp), easeIO(v.b));
-  }
-  const others = v.stage === null ? 1 : 1 - smooth(remap(v.a, 0, 0.45));   // everything that is not the open stage fades early
-
-  const options = [{ value: "all", label: "Full map" }, ...STAGES.flatMap((st, s) => [
-    { value: `s:${s}`, label: `Stage ${st.n} · ${st.name}` },
-    ...st.lessons.map(n => ({ value: `l:${n - 1}`, label: `   ${BRANCHES[n - 1].page} · ${BRANCHES[n - 1].name}` })),
-  ])];
-  const pick = (val: string) => { if (val === "all") void goTo(null, null); else if (val.startsWith("s:")) void goTo(Number(val.slice(2)), null); else openLesson(Number(val.slice(2))); };
-  const lessonLevel = v.lesson !== null ? LESSONS[v.lesson].level : null;
-  const caption = v.lesson !== null
-    ? `${BRANCHES[v.lesson].page} · ${BRANCHES[v.lesson].name}${lessonLevel ? ` (${LEVEL_INFO[lessonLevel].name} level)` : ""}. Click a keyword to open the lesson at the part that explains it, or the lesson name to open it at the top. \"Lesson map\" opens the lesson with its own small map: every section with its keywords.`
-    : v.stage !== null
-      ? `Stage ${STAGES[v.stage].n} · ${STAGES[v.stage].name}. ${STAGES[v.stage].ask} Click a lesson to see each of its keywords explained.`
-      : "Start at the centre and follow the stage numbers clockwise from the top right. Click a stage to open it.";
-  // The buttons are always there and only hidden when they do not apply, so the row keeps its height and the drawing
-  // below it does not move when a stage or lesson opens. In a narrow window they would wrap onto lines of their own and
-  // leave a blank gap, so there a button that does not apply takes no room (.map-ctl.off in app.css).
-  const ctl = (on: boolean) => "map-ctl" + (on ? "" : " off");
-  // What I know: totals for the legend, and the questions a "quiz my gaps" run would take from what is on screen.
-  const study = STAGES.flatMap(st => st.lessons.map(n => n - 1));
-  const tally: Record<KnowState, number> = { known: 0, partly: 0, missed: 0, new: 0, none: 0 };
-  if (know) for (const i of study) for (const k of know[i].leaves) tally[k.state]++;
-  const scope = v.lesson !== null ? [v.lesson] : v.stage !== null ? STAGES[v.stage].lessons.map(n => n - 1) : study;
-  const scopeName = v.lesson !== null ? `${BRANCHES[v.lesson].page} · ${BRANCHES[v.lesson].name}` : v.stage !== null ? `Stage ${STAGES[v.stage].n} · ${STAGES[v.stage].name}` : "all lessons";
-  const deckSet = new Set(deckIds);
-  const gapMissed = know ? scope.flatMap(i => know[i].lesson.qids.filter(id => deckSet.has(id))) : [];
-  const gapAll = know ? scope.flatMap(i => gapIds(know[i].lesson, stats, deckSet)) : [];
-  const quizGaps = () => {
-    if (!start || !gapAll.length) return;
-    const untried = gapAll.filter(id => !deckSet.has(id));
-    const picked = [...shuffle(gapMissed), ...shuffle(untried)].slice(0, GAP_QUIZ);
-    start({ runId: Date.now(), label: `Gaps · ${scopeName}`, mode: "gaps", filters: { scope: scopeName }, qids: runOrder(picked) });
-  };
-
+  const colors = useMapColors(boot);
+  const know = useMemo(() => { if (!questions) return null; const r = resultsOf(boot); return knowledge(BRANCHES, questions.questions, r.stats, [...r.deck]); }, [questions, boot]);
+  const branches = useMemo(() => stageBranches(STAGES, know), [know]);
+  const knowing = colors.mode === "know";
   return (
-    <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="full" summary="A Tony Buzan style map of the whole learning set. Eight numbered branches, read clockwise from the top right, hold the 20 lessons in study order. Click a branch to see its lessons and their keywords, then click a lesson to see each keyword explained. A text outline of every branch is below the map.">
+    <Page title="Cryptographic Services Mind Map · the whole field at a glance" width="wide" summary="Eight numbered branches hold the 20 lessons in study order. Click a branch to see its lessons and their keywords, then click a lesson to see each keyword explained. A text outline of every branch is below the map.">
       <Section>
-        <div ref={top} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 8, scrollMarginTop: 16 }}>
-          {/* At least 280px wide, but never wider than the row: in a narrow window the row is narrower than that. */}
-          <div style={{ minWidth: "min(280px, 100%)" }}>
-            <Select label="Zoom to" options={options} value={dest.current} onChange={pick} />
-          </div>
-          <span className={ctl(v.stage !== null)}><Button label="Back to full map" variant="quiet" disabled={v.stage === null} onClick={() => goTo(null, null)} /></span>
-          <span className={ctl(v.lesson !== null)}><Button label={`Back to stage ${v.stage !== null ? STAGES[v.stage].n : STAGES.length}`} variant="quiet" disabled={v.lesson === null} onClick={() => goTo(view.current.stage, null)} /></span>
-          <span className={ctl(v.lesson !== null)}><Button label={`Open ${v.lesson !== null ? BRANCHES[v.lesson].page : "CS 19"} lesson →`} variant="primary" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i)); }} /></span>
-          <span className={ctl(v.lesson !== null)}><Button label="Lesson map" variant="quiet" disabled={v.lesson === null} onClick={() => { const i = view.current.lesson; if (i !== null) nav.go(lessonHref(i) + "?map=1"); }} /></span>
-        </div>
-        <div className="map-mode">
-          {know && <span className="map-mode-pick" role="group" aria-labelledby="map-mode-label"><span id="map-mode-label">Colour by</span><Segmented options={[{ value: "level", label: "Lesson level" }, { value: "know", label: "What I know" }]} value={mode} onChange={m => setMode(m as "level" | "know")} /></span>}
-          {knowing
-            ? <div className="lv-legend know-legend" id="know-legend">{KNOW_ORDER.map(k => <span key={k} className="know-chip" data-know={k} title={KNOW_INFO[k].blurb}><span className="know-dot" aria-hidden="true" />{`${KNOW_INFO[k].name} ${tally[k]}`}</span>)}</div>
-            : <div className="lv-legend"><span>Lesson level:</span>{LEVEL_KEYS.map(k => <span key={k} className="lv-chip" data-level={k} title={LEVEL_INFO[k].blurb}>{LEVEL_INFO[k].name}</span>)}</div>}
-          {knowing && start && <button type="button" className="kit-btn kit-btn-quiet" id="btn-quiz-gaps" disabled={!gapAll.length} onClick={quizGaps} title={`Questions you missed or have not tried, from ${scopeName}`}>{gapAll.length ? `Quiz my gaps: ${Math.min(GAP_QUIZ, gapAll.length)} of ${gapAll.length} questions` : "No gaps here"}</button>}
-        </div>
-        {knowing && <p className="know-note">Each keyword is coloured by your own quiz answers on that part of the lesson. A question counts as right once you have answered it and it is not in your missed deck. Keywords that sit in the same section of a lesson share one result. The bar under each lesson counts all of that lesson's questions, including the ones on parts that have no keyword. Open a stage to see its keywords; the outline below the map says the same in words.</p>}
-        {/* The caption keeps a fixed minimum height so the map below it does not move when the wording changes. */}
-        <div style={{ minHeight: 48 }} aria-live="polite"><Text>{caption}</Text></div>
-
-        <svg ref={frame} viewBox={cam.map(n => n.toFixed(2)).join(" ")} width="100%" style={{ display: "block", height: box ? box.h : undefined }} role="group" aria-label="Mind map: eight study stages around Cryptographic Services">
-          {MAP.list.map(blk => {
-            const st = STAGES[blk.s];
-            const isT = v.stage === blk.s;
-            // A stage takes clicks whenever it can be seen: on the full map, and during the part of a close (or the very
-            // start of an open) when the other stages are still on screen.
-            const closed = v.stage === null || v.a < 0.45;
-            const o = isT ? easeIO(remap(v.a, 0.1, 1)) : 0;     // how far this stage has unfolded
-            const local = ease(g * 1.8 - blk.s * 0.09);
-            const sx = CX + blk.dir * 190, ex = blk.dir > 0 ? blk.x : blk.x + BW, py = blk.y + PILL_H / 2;
-            const bx = sx + (ex - sx) * local, by = MAP.CY + (py - MAP.CY) * local;
-            const shown = clamp01((local - 0.3) / 0.7);
-            // The stem, the lesson indent and the keywords sit on fixed sides of the block, so left-side stages are mirrored
-            // at every zoom step and nothing changes sides.
-            const stemX = blk.dir > 0 ? blk.x + 28 : blk.x + BW - 28;
-            const lx = blk.dir > 0 ? blk.x + 56 : blk.x, lw = BW - 56;
-            const outerX = blk.dir > 0 ? lx + lw : lx;
-            const kx = outerX + blk.dir * KGAP;
-            const anchor = blk.dir > 0 ? "start" : "end";
-            const lastCy = pillY(blk, st.lessons.length - 1, o) + L_H / 2;
-            const head = isT ? 1 - 0.6 * smooth(v.b) : 1;       // the stage name steps back while one of its lessons is open
-            const openStage = () => { void goTo(blk.s, null); };
-            // Inside an open stage its name is the way back: to the stage from a lesson, to the full map from the stage.
-            const headLive = isT && v.a > 0.6;
-            const goBack = () => { void goTo(view.current.lesson !== null ? blk.s : null, null); };
-            return (
-              <g key={st.key} data-stage={blk.s} opacity={isT ? 1 : others} aria-hidden={!isT && others < 0.05 ? true : undefined} style={{ cursor: closed ? "pointer" : "default", pointerEvents: closed || isT ? "auto" : "none" }}
-                {...(closed ? { role: "button", tabIndex: 0, "aria-label": `Stage ${st.n}: ${st.name}. ${st.lessons.length} lessons. Open this stage.`, onClick: openStage, onKeyDown: onKey(openStage) } : {})}>
-                <path d={`M${sx},${MAP.CY} C${sx + blk.dir * 150 * local},${MAP.CY} ${bx - blk.dir * 150 * local},${by} ${bx},${by}`} fill="none" stroke={t.dataviz.other} strokeWidth={22} strokeLinecap="round" opacity={head} />
-                {shown > 0 && (
-                  <g opacity={shown}>
-                    <g opacity={head} {...(headLive ? { style: { cursor: "pointer" }, role: "button", tabIndex: 0, "aria-label": v.lesson !== null ? `Back to stage ${st.n}: ${st.name}` : "Back to the full map", onClick: (e: MouseEvent) => { e.stopPropagation(); goBack(); }, onKeyDown: onKey(goBack) } : {})}>
-                      <path d={`M${stemX},${blk.y + PILL_H} V${lastCy}`} fill="none" stroke={t.dataviz.other} strokeWidth={5} strokeLinecap="round" />
-                      <rect x={blk.x} y={blk.y} width={BW} height={PILL_H} rx={PILL_H / 2} fill={t.bg.elevated} stroke={t.border.strong} strokeWidth={3} />
-                      <circle cx={blk.x + 58} cy={py} r={34} fill={t.fill.primary} />
-                      <text x={blk.x + 58} y={py + 13} textAnchor="middle" fill={t.text.onPrimary} fontSize={38} fontWeight={700} fontFamily={t.font.family}>{st.n}</text>
-                      <text x={blk.x + 112} y={blk.y + 49} fill={t.text.primary} fontSize={38} fontWeight={600} fontFamily={t.font.family}>{st.name}</text>
-                      <text x={blk.x + 112} y={blk.y + 87} fill={t.text.secondary} fontSize={28} fontFamily={t.font.family}>{st.ask}</text>
-                    </g>
-                    {st.lessons.map((n, j) => {
-                      const i = n - 1;
-                      const lp = ease(g * 2.2 - 0.45 - blk.s * 0.09 - j * 0.06);   // reaches 1 for every lesson by the end of the growth
-                      if (lp <= 0) return null;
-                      const y = pillY(blk, j, o), cy = y + L_H / 2;
-                      const lv = LESSONS[i].level;
-                      const col = lv ? LEVEL_INFO[lv].color : t.fill.accent;
-                      const lk = knowing && know ? know[i] : null;      // this lesson's quiz results, when the map is coloured by them
-                      const focus = isT && v.lesson === i;                                     // this is the lesson being opened
-                      const f = focus ? easeIO(v.b) : 0;                                       // how far its keywords have spread
-                      const sib = isT && v.lesson !== null && !focus ? 1 - smooth(remap(v.b, 0, 0.5)) : 1;   // its neighbours fade
-                      const live = isT && v.a > 0.6 && sib > 0.5;                              // clickable once the stage is open
-                      const leaves = BRANCHES[i].leaves;
-                      const act = () => { if (focus && view.current.b > 0.9) nav.go(lessonHref(i)); else void goTo(blk.s, i); };
-                      return (
-                        <g key={n} data-lesson={i} opacity={lp * sib} aria-hidden={sib < 0.05 ? true : undefined} style={{ cursor: live ? "pointer" : undefined, pointerEvents: isT && !live ? "none" : undefined }}
-                          {...(live ? { role: focus ? "link" : "button", tabIndex: 0, "aria-label": focus ? `Open ${BRANCHES[i].page} lesson at the top` : `${BRANCHES[i].page}: ${BRANCHES[i].name}${lv ? `, ${LEVEL_INFO[lv].name} level` : ""}. Show its keywords explained.`, onClick: (e: MouseEvent) => { e.stopPropagation(); act(); }, onKeyDown: onKey(act) } : {})}>
-                          <path d={`M${stemX},${cy} H${blk.dir > 0 ? lx : lx + lw}`} fill="none" stroke={t.dataviz.other} strokeWidth={5} strokeLinecap="round" opacity={head} />
-                          {isT && o > 0 && leaves.map((l, k) => {
-                            const kOp = smooth(remap(v.a, 0.45 + k * 0.02, 0.85 + k * 0.02));
-                            if (kOp <= 0) return null;
-                            const ky = cy + (k - (leaves.length - 1) / 2) * (KS + (KS_F - KS) * f);
-                            // Once the lesson is open, each keyword is its own link to the part of the lesson that explains it.
-                            const kLive = focus && v.b > 0.9;
-                            const openAt = () => nav.go(leafHref(i, l));
-                            const kk = lk ? lk.leaves[k] : null;
-                            const kcol = kk ? KNOW_INFO[kk.state].color : col;
-                            const hollow = !!kk && (kk.state === "new" || kk.state === "none");
-                            return (
-                              <g key={k} opacity={kOp} {...(kLive ? { style: { cursor: "pointer" }, role: "link", tabIndex: 0, "aria-label": `Open ${BRANCHES[i].page} at ${l.k}${kk ? `. ${knowText(kk)}` : ""}`, onClick: (e: MouseEvent) => { e.stopPropagation(); openAt(); }, onKeyDown: onKey(openAt) } : {})}>
-                                {kLive && <rect x={blk.dir > 0 ? kx - 34 : kx - DW - 10} y={ky - 42} width={DW + 44} height={kk ? 108 : 84} fill="transparent" />}
-                                <path d={`M${outerX},${cy} C${outerX + blk.dir * 50},${cy} ${kx - blk.dir * 66},${ky} ${kx - blk.dir * 16},${ky}`} fill="none" style={{ stroke: kcol }} strokeWidth={4 + 2 * f} strokeLinecap="round" strokeDasharray={kk && kk.state === "new" ? "12 12" : kk && kk.state === "none" ? "2 12" : undefined} />
-                                {f > 0 && <circle cx={kx - blk.dir * 16} cy={ky} r={8 * f} style={{ fill: hollow ? t.bg.base : kcol, stroke: kcol }} strokeWidth={hollow ? 3 : 0} />}
-                                <text x={kx} y={ky + 10 - 16 * f} textAnchor={anchor} fill={t.text.primary} fontSize={28 + 2 * f} fontWeight={560} fontFamily={t.font.family}>{l.k}</text>
-                                {f > 0 && <text x={kx} y={ky + 30} textAnchor={anchor} fill={t.text.secondary} fontSize={22} fontFamily={t.font.family} opacity={smooth(remap(v.b, 0.4, 0.9))}>{l.d}</text>}
-                                {f > 0 && kk && <text x={kx} y={ky + 58} textAnchor={anchor} fill={t.text[KNOW_TEXT[kk.state]]} fontSize={20} fontWeight={600} fontFamily={t.font.family} opacity={smooth(remap(v.b, 0.4, 0.9))}>{knowText(kk)}</text>}
-                              </g>
-                            );
-                          })}
-                          {lk ? (
-                            <>
-                              {/* What I know: a plain pill with a bar of this lesson's questions: right, then missed, then not tried. */}
-                              <rect x={lx} y={y} width={lw} height={L_H} rx={L_H / 2} fill={t.bg.elevated} stroke={t.border.strong} strokeWidth={3} />
-                              <text x={lx + lw / 2} y={cy + 3} textAnchor="middle" fontSize={32} fontWeight={600} fontFamily={t.font.family} fill={t.text.primary}>{`${BRANCHES[i].page} · ${BRANCHES[i].name}`}</text>
-                              {lk.lesson.total > 0 && (() => {
-                                const x0 = lx + 52, w = lw - 104, yb = y + L_H - 14;
-                                const r = w * lk.lesson.right / lk.lesson.total, m = w * lk.lesson.missed / lk.lesson.total;
-                                return (
-                                  <g data-know-bar={`${lk.lesson.right}/${lk.lesson.missed}/${lk.lesson.total}`}>
-                                    <path d={`M${x0},${yb} h${w}`} fill="none" stroke={t.border.default} strokeWidth={8} strokeLinecap="round" />
-                                    {r > 0 && <path d={`M${x0},${yb} h${r}`} fill="none" style={{ stroke: KNOW_INFO.known.color }} strokeWidth={8} strokeLinecap="round" />}
-                                    {m > 0 && <path d={`M${x0 + r},${yb} h${m}`} fill="none" style={{ stroke: KNOW_INFO.missed.color }} strokeWidth={8} strokeLinecap="round" />}
-                                  </g>
-                                );
-                              })()}
-                              {isT && <text x={lx + lw / 2} y={y + L_H + 32} textAnchor="middle" fill={t.text.secondary} fontSize={23} fontFamily={t.font.family} opacity={smooth(remap(v.a, 0.6, 0.95))}>{`${lk.lesson.right} of ${lk.lesson.total} questions right${lk.lesson.missed ? `, ${lk.lesson.missed} missed` : ""}`}</text>}
-                            </>
-                          ) : (
-                            <>
-                              <rect x={lx} y={y} width={lw} height={L_H} rx={L_H / 2} style={{ fill: col }} />
-                              <text x={lx + lw / 2} y={cy + 11} textAnchor="middle" fontSize={32} fontWeight={600} fontFamily={t.font.family} style={{ fill: lv ? "var(--lv-on)" : t.text.onColor }}>{`${BRANCHES[i].page} · ${BRANCHES[i].name}`}</text>
-                              {isT && lv && <text x={lx + lw / 2} y={y + L_H + 32} textAnchor="middle" fill={t.text.secondary} fontSize={23} fontFamily={t.font.family} opacity={smooth(remap(v.a, 0.6, 0.95))}>{`${LEVEL_INFO[lv].name} level`}</text>}
-                            </>
-                          )}
-                          {focus && <text x={lx + lw / 2} y={y + L_H + 64} textAnchor="middle" fill={t.text.accent} fontSize={23} fontWeight={600} fontFamily={t.font.family} opacity={smooth(remap(v.b, 0.5, 1))}>open lesson ›</text>}
-                        </g>
-                      );
-                    })}
-                  </g>
-                )}
-              </g>
-            );
-          })}
-          <g opacity={ease(g * 2 - 0.9) * others} aria-hidden={others < 0.05 ? true : undefined} style={{ cursor: "pointer", pointerEvents: v.stage === null ? "auto" : "none" }} role="link" tabIndex={v.stage === null ? 0 : -1} aria-label="Open the acronym glossary, CS 20" onClick={() => nav.go(lessonHref(GLOSSARY_N - 1))} onKeyDown={onKey(() => nav.go(lessonHref(GLOSSARY_N - 1)))}>
-            <path d={`M${CX},${MAP.CY + 104} V${MAP.CY + 300}`} fill="none" stroke={t.dataviz.other} strokeWidth={4} strokeDasharray="6 14" strokeLinecap="round" />
-            <rect x={CX - 220} y={MAP.CY + 300} width={440} height={76} rx={38} fill={t.bg.elevated} stroke={t.border.strong} strokeWidth={3} />
-            <text x={CX} y={MAP.CY + 349} textAnchor="middle" fill={t.text.primary} fontSize={30} fontWeight={600} fontFamily={t.font.family}>CS 20 · Glossary</text>
-          </g>
-          <g opacity={others} aria-hidden={others < 0.05 ? true : undefined} style={{ pointerEvents: "none" }}>
-            <ellipse cx={CX} cy={MAP.CY} rx={200 * (0.6 + 0.4 * ease(g * 3))} ry={104 * (0.6 + 0.4 * ease(g * 3))} fill={t.fill.accent} />
-            <text x={CX} y={MAP.CY - 22} textAnchor="middle" fill={t.text.onColor} fontSize={36} fontWeight={600} fontFamily={t.font.family}>Cryptographic</text>
-            <text x={CX} y={MAP.CY + 16} textAnchor="middle" fill={t.text.onColor} fontSize={36} fontWeight={600} fontFamily={t.font.family}>Services</text>
-            <text x={CX} y={MAP.CY + 50} textAnchor="middle" fill={t.text.onColor} fontSize={19} fontFamily={t.font.family}>PKI · keys · certificates</text>
-          </g>
-        </svg>
-        <Text>Reading tip (Buzan style): for each lesson, say its keywords out loud and recall the detail behind each one before you open it.</Text>
+        <BuzanMap id="mind-map" label="Mind map: eight study stages around Cryptographic Services" center={["Cryptographic", "Services"]} sub="PKI · keys · certificates" branches={branches} rightN={4}
+          below={{ id: `cs-${GLOSSARY_N}`, label: `${BRANCHES[GLOSSARY_N - 1].page} · Glossary`, href: lessonHref(GLOSSARY_N - 1), aria: "Open the acronym glossary, CS 20" }}
+          start={STAGE_START} colors={colors} knowNote={LESSON_KNOW_NOTE} everywhere="all lessons" boot={boot} questions={questions} startQuiz={start} />
+        <Text>Reading tip: for each lesson, say its keywords out loud and recall the detail behind each one before you open it.</Text>
       </Section>
 
       {STAGES.map(st => (

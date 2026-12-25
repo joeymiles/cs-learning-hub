@@ -63,23 +63,6 @@ notAfter=Mar 12 23:59:59 2027 GMT</pre>
 <pre>SHA2-256(stdin)= 5f0c9a1e7b3d42c88e16a4d0f97b2c35d1e8a6047c9b3f52e0d4a81b6c7f2e93
 SHA2-256(stdin)= 5f0c9a1e7b3d42c88e16a4d0f97b2c35d1e8a6047c9b3f52e0d4a81b6c7f2e93</pre>
 <p>What it means (nothing wrong here): Both hashes are the same, so the certificate and the key are a pair. A key mismatch is ruled out.</p>
-<h3>CA names the partner's server asks for</h3>
-<p>How: openssl s_client -connect b2b.example.net:443 -servername b2b.example.net &lt;/dev/null   (read the part headed Acceptable client certificate CA names)</p>
-<p>What it shows:</p>
-<pre>---
-Acceptable client certificate CA names
-C = US, O = Example Trust Services, CN = Example Public Issuing CA
-C = US, O = Example Trust Services, CN = Example Public Root CA
-CN = Example Partner Client CA</pre>
-<p>What it means (nothing wrong here): In its CertificateRequest the partner lists the CAs it accepts for client certificates. The CA that issued ours, Example Public Issuing CA, is on the list. The partner's trust store is not missing our CA.</p>
-<h3>The partner's written rules for client certificates</h3>
-<p>How: Open the partner's integration guide, section 4.2, Client certificates.</p>
-<p>What it shows:</p>
-<pre>4.2 Client certificates
-- Issued by a CA on our accepted list: the public CAs in appendix B, or our own partner CA.
-- Valid for TLS client authentication.
-- Matched on the subject CN registered for your account. A renewal with the same CN needs no new registration.</pre>
-<p>What it means (this points toward the cause): The partner matches on subject CN, which did not change, so no new registration was needed. The guide also sets a condition on what the certificate may be used for. That condition is worth checking on the new certificate.</p>
 <h3>Usage fields of the old and the new certificate</h3>
 <p>How: openssl x509 -in client-2027.pem -noout -ext keyUsage,extendedKeyUsage   (then the same for client-2026.pem)</p>
 <p>What it shows:</p>
@@ -99,6 +82,23 @@ X509v3 Extended Key Usage:
 <p>What it shows:</p>
 <pre>2027/02/11 08:02:14 [info] 2211#2211: *90817 client SSL certificate verify error: (26:unsuitable certificate purpose) while reading client request headers, client: 198.51.100.24, server: b2b.example.net, request: &quot;POST /v1/orders HTTP/1.1&quot;, host: &quot;b2b.example.net&quot;</pre>
 <p>What it means (this shows the cause): The partner's server found our issuer and read the certificate. It refused it with verify error 26: the certificate is not allowed for the purpose it was used for, here TLS client authentication.</p>
+<h3>CA names the partner's server asks for</h3>
+<p>How: openssl s_client -connect b2b.example.net:443 -servername b2b.example.net &lt;/dev/null   (read the part headed Acceptable client certificate CA names)</p>
+<p>What it shows:</p>
+<pre>---
+Acceptable client certificate CA names
+C = US, O = Example Trust Services, CN = Example Public Issuing CA
+C = US, O = Example Trust Services, CN = Example Public Root CA
+CN = Example Partner Client CA</pre>
+<p>What it means (nothing wrong here): In its CertificateRequest the partner lists the CAs it accepts for client certificates. The CA that issued ours, Example Public Issuing CA, is on the list. The partner's trust store is not missing our CA.</p>
+<h3>The partner's written rules for client certificates</h3>
+<p>How: Open the partner's integration guide, section 4.2, Client certificates.</p>
+<p>What it shows:</p>
+<pre>4.2 Client certificates
+- Issued by a CA on our accepted list: the public CAs in appendix B, or our own partner CA.
+- Valid for TLS client authentication.
+- Matched on the subject CN registered for your account. A renewal with the same CN needs no new registration.</pre>
+<p>What it means (this points toward the cause): The partner matches on subject CN, which did not change, so no new registration was needed. The guide also sets a condition on what the certificate may be used for. That condition is worth checking on the new certificate.</p>
 <h2>The possible causes</h2>
 <ul>
 <li><b>Right:</b> The renewed certificate allows server authentication only, not client authentication. The check of the usage fields shows the renewed certificate carries Server Authentication only, where the old one also had Client Authentication. The partner's server log refuses it with error 26, a purpose error. Public CAs are removing clientAuth from public TLS certificates.</li>

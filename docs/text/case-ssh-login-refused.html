@@ -50,6 +50,22 @@ $ ls -l ~/.ssh/id_ed25519*
 -rw-r--r-- 1 engineer engineer 674 Jan 14 08:03 /home/engineer/.ssh/id_ed25519-cert.pub
 -rw-r--r-- 1 engineer engineer 101 Sep  2 09:14 /home/engineer/.ssh/id_ed25519.pub</pre>
 <p>What it means (nothing wrong here): The private key is loaded, and its fingerprint is the one the client offered. The key pair has not changed since September. The key is fine.</p>
+<h3>The certificate file on the engineer's laptop</h3>
+<p>How: On the laptop: date; ssh-keygen -Lf ~/.ssh/id_ed25519-cert.pub. The last lines (critical options and extensions) are left out below.</p>
+<p>What it shows:</p>
+<pre>$ date
+Thu Jan 14 16:32:09 UTC 2027
+$ ssh-keygen -Lf ~/.ssh/id_ed25519-cert.pub
+/home/engineer/.ssh/id_ed25519-cert.pub:
+        Type: ssh-ed25519-cert-v01@openssh.com user certificate
+        Public key: ED25519-CERT SHA256:mQ7Lr0yT2bXc9VhJ4uN8sEwKd3PfA6ZgRi1oHtCxU5Y
+        Signing CA: ED25519 SHA256:Zc81FhW0pLq3uTnY6vBd2JrXe9KsMa4GiO7wNlC5tRE (using ssh-ed25519)
+        Key ID: &quot;engineer-oncall@example.com&quot;
+        Serial: 2291
+        Valid: from 2027-01-14T08:03:41 to 2027-01-14T16:03:41
+        Principals: 
+                deploy</pre>
+<p>What it means (this shows the cause): Valid ends at 16:03:41 and the clock says 16:32. The certificate was signed for eight hours at 08:03 and ran out 28 minutes ago. Its key, signing CA and principal all match what the server expects.</p>
 <h3>sshd settings on app03 after the 14:00 change</h3>
 <p>How: A colleague who can still log in runs on app03: sudo sshd -T | grep -E &quot;trustedusercakeys|authorizedprincipalsfile|revokedkeys&quot;; ssh-keygen -lf /etc/ssh/user_ca.pub; cat /etc/ssh/principals/deploy. Then read the 14:00 change record.</p>
 <p>What it shows:</p>
@@ -80,22 +96,6 @@ Jan 14 16:34:20 app03 sshd[48377]: Accepted publickey for deploy from 10.30.4.22
 <pre>Jan 14 16:31:52 app03 sshd[48211]: error: Certificate invalid: expired
 Jan 14 16:31:52 app03 sshd[48211]: Connection closed by authenticating user deploy 10.30.4.18 port 52814 [preauth]</pre>
 <p>What it means (this shows the cause): sshd refused a certificate because it had expired. The next line, from the same process, shows the engineer's address. At the default log level sshd does not say which certificate, so compare this with the certificate file on the laptop.</p>
-<h3>The certificate file on the engineer's laptop</h3>
-<p>How: On the laptop: date; ssh-keygen -Lf ~/.ssh/id_ed25519-cert.pub. The last lines (critical options and extensions) are left out below.</p>
-<p>What it shows:</p>
-<pre>$ date
-Thu Jan 14 16:32:09 UTC 2027
-$ ssh-keygen -Lf ~/.ssh/id_ed25519-cert.pub
-/home/engineer/.ssh/id_ed25519-cert.pub:
-        Type: ssh-ed25519-cert-v01@openssh.com user certificate
-        Public key: ED25519-CERT SHA256:mQ7Lr0yT2bXc9VhJ4uN8sEwKd3PfA6ZgRi1oHtCxU5Y
-        Signing CA: ED25519 SHA256:Zc81FhW0pLq3uTnY6vBd2JrXe9KsMa4GiO7wNlC5tRE (using ssh-ed25519)
-        Key ID: &quot;engineer-oncall@example.com&quot;
-        Serial: 2291
-        Valid: from 2027-01-14T08:03:41 to 2027-01-14T16:03:41
-        Principals: 
-                deploy</pre>
-<p>What it means (this shows the cause): Valid ends at 16:03:41 and the clock says 16:32. The certificate was signed for eight hours at 08:03 and ran out 28 minutes ago. Its key, signing CA and principal all match what the server expects.</p>
 <h2>The possible causes</h2>
 <ul>
 <li><b>Right:</b> The engineer's SSH certificate has passed its valid-to time. The certificate file shows Valid to 16:03:41 and the time is 16:32. The sshd log on app03 says &quot;Certificate invalid: expired&quot; for the engineer's address at 16:31:52.</li>

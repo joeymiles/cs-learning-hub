@@ -2,12 +2,12 @@ import { createRoot } from "react-dom/client";
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ThemeCtx, THEMES, NavCtx, WordsCtx, Page, Section, Text, Button, Callout, Segmented } from "../kit";
-import { go, swapTo, useRoute, LessonView, currentAddress, arrivedPlace, placeChanged, flushPlace, foldChanged } from "./nav";
+import { go, swapTo, useRoute, LessonView, currentAddress, arrivedPlace, placeChanged, flushPlace, foldChanged, MAP_HOME } from "./nav";
 import type { NavApi } from "../kit";
 import { LESSONS, STAGES, lessonsInStage, stageOf, LEVEL_INFO, GLOSSARY_N, NOTE_STAGES, isNote, noteNo, noteStageOf, levelBlurb } from "./registry";
 import { NotesMap, NotesPeople, NotesWords } from "./notes";
 import type { LevelKey } from "./registry";
-import MindMap, { MAP_HOME } from "../lessons/mindmap";
+import MindMap from "../lessons/mindmap";
 import { Home } from "./home";
 import { QuizHome, QuizRun, MissedDeck, HistorySection, HistoryDetail, useQuestions, runFinished } from "./quiz";
 import type { QuizConfig, QBank } from "./quiz";
@@ -103,14 +103,14 @@ function Sidebar({ route, quizKind, quizTopic, quizSetup, boot, locked, showClos
   // One row per map: the chevron folds what the map holds, the name opens the map itself, with its list. A folded map
   // that holds the page on screen keeps its name in the accent colour, as a closed stage or group does.
   // While the map's own page is on screen its name has nothing left to open. A click on it then folds the list, and
-  // the next click unfolds it, as on the names of the groups inside. Only the mind map can still have somewhere to go:
-  // with a stage or a lesson open on it, the click goes back to the full map first. The address does not change for
-  // that, so the page is told directly (MAP_HOME), and it takes the event when it had something open.
+  // the next click unfolds it, as on the names of the groups inside. With a branch or an item open on the map there is
+  // still somewhere to go: the click then goes back to the full map first. The address does not change for that, so the
+  // map is told directly (MAP_HOME in nav.tsx), and it takes the event when it had something open.
   const onMapName = (g: string, here: boolean) => (e: React.MouseEvent) => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (!here) { unfold(g); return; }   // the link opens the page
     e.preventDefault();
-    if (g === "lessons" && !window.dispatchEvent(new Event(MAP_HOME, { cancelable: true }))) return;
+    if (!window.dispatchEvent(new Event(MAP_HOME, { cancelable: true }))) return;
     e.stopPropagation();          // not a move to another page: the menu of a phone stays open
     toggle(g);
   };
@@ -557,7 +557,7 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
   const running = p[0] === "quiz" && p[1] === "run" && quizCfg ? String(quizCfg.mode) : "";
   const setup = route.q.get("mode") === "missed" ? "missed" : route.q.get("topic") ? "topic" : "mixed";
   const quizMode = running || setup;
-  // a run that is none of the three setup modes (a gaps quiz from the mind map) belongs to no quiz entry
+  // a run that is none of the three setup modes (a gaps quiz from a map) belongs to no quiz entry
   const quizKind: QuizKind = p[0] !== "quiz" ? "" : quizMode === "topic" ? "lesson" : quizMode === "missed" ? "missed" : quizMode === "mixed" ? "mixed" : "";
   // The lesson last quizzed by itself: from the address of the setup page, or from the quiz that is running. The setup
   // page comes back to it after Mixed, and the menu's "Quiz one lesson" and the Practice map's pill both lead to it.
@@ -590,7 +590,7 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
   const navDefault: NavApi = { go, openFolds: place ? place.open : NO_FOLDS, expandAll: 0, collapseAll: 0, onFold: foldChanged, restored: !!place };
   const start = (c: QuizConfig) => { setQuizCfg(c); go("#/quiz/run"); };
   // Every page outside the lessons is drawn anew for each history entry: the entry's stamp is the key of the frame
-  // around the page (PageGuard, below). So a page that keeps a note with its entry (the mind map, Key dates, a
+  // around the page (PageGuard, below). So a page that keeps a note with its entry (a map, Key dates, a
   // Toolbox question, a case) reads the note of the entry it is on, and every page starts from the folds of that
   // entry, also when Back or Forward moves between two entries of the same page. The lesson view is kept from one
   // lesson to the next (its lesson map panel stays open) and draws the lesson anew for every visit itself (nav.tsx).
@@ -599,14 +599,14 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
   if (p[0] === "page") view = alias ? null : <Page title="Not found"><Text>That page is not part of this app.</Text></Page>;
   else if (p[0] === "lesson") view = <LessonView n={Number(p[1])} s={route.q.get("s") || ""} f={(route.q.get("f") || "").split(",").filter(Boolean)} map={route.q.get("map") === "1"} nonce={route.nonce} open={place ? place.open : undefined} restore={!!place} openAll={route.q.get("open") === "all"} />;
   else if (p[0] === "map") view = <MindMap boot={boot} questions={questions} start={start} />;
-  else if (p[0] === "notes" && !p[1]) view = <NotesMap />;
+  else if (p[0] === "notes" && !p[1]) view = <NotesMap boot={boot} questions={questions} start={start} />;
   else if (p[0] === "notes" && p[1] === "people") view = <NotesPeople />;
   else if (p[0] === "notes" && p[1] === "words") view = <NotesWords />;
   else if (p[0] === "dates") view = <DatesPage boot={boot} pick={route.q.get("d") || ""} nonce={route.nonce} />;
   else if (p[0] === "cert") view = <CertPage start={route.q.get("sample") ? "sample" : ""} />;
   else if (p[0] === "toolbox" && p[1] === "read") view = <ToolReadPage />;
-  else if (p[0] === "toolbox" && p[1]) view = <ToolTaskPage key={p[1]} id={p[1]} />;
-  else if (p[0] === "toolbox") view = <ToolboxHome />;
+  else if (p[0] === "toolbox" && p[1]) view = <ToolTaskPage key={p[1]} id={p[1]} asked={route.q.get("run") || ""} />;
+  else if (p[0] === "toolbox") view = <ToolboxHome boot={boot} questions={questions} start={start} />;
   else if (p[0] === "cases" && p[1]) view = <CaseRun key={p[1]} id={p[1]} boot={boot} refresh={refresh} />;
   else if (p[0] === "cases") view = <CasesHome boot={boot} refresh={refresh} />;
   else if (p[0] === "quiz" && p[1] === "run" && quizCfg) view = <QuizRun key={quizCfg.runId} cfg={quizCfg} questions={questions} onDone={refresh} setCfg={setQuizCfg} />;
@@ -614,7 +614,7 @@ function Shell({ route, boot, refresh, dark, setDark, questions, quizCfg, setQui
   else if (p[0] === "missed") view = <MissedDeck questions={questions} boot={boot} refresh={refresh} start={start} />;
   else if (p[0] === "history" && p[1]) view = <HistoryDetail id={Number(p[1])} questions={questions} start={start} />;
   else if (p[0] === "puns") view = <PunsPage boot={boot} />;
-  else if (p[0] === "practice") view = <PracticeMap boot={boot} questions={questions} quizTopic={quizTopic} />;
+  else if (p[0] === "practice") view = <PracticeMap boot={boot} questions={questions} quizTopic={quizTopic} start={start} />;
   // the history list is a section of About and settings; the old address still leads to it. The key makes a move
   // between the two addresses mount the page again, so the section opens and is scrolled to.
   else if (p[0] === "history" || p[0] === "about") view = web ? <WebAbout key={p[0]} boot={boot} refresh={refresh} dark={dark} setDark={setDark} history={p[0] === "history"} /> : <About key={p[0]} boot={boot} refresh={refresh} dark={dark} setDark={setDark} history={p[0] === "history"} />;

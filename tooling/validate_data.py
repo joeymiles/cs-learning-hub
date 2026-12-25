@@ -158,12 +158,16 @@ for c in cases:
     ids = [k.get("id") for k in checks]
     if not 5 <= len(checks) <= 8 or len(set(ids)) != len(ids):
         errs.append(f"{w}: needs 5 to 8 checks with different ids")
+    if len({" ".join(str(k.get("short")).lower().split()) for k in checks}) != len(checks):
+        errs.append(f"{w}: two checks have the same short name")
     for k in checks:
         kw = f"{w} check '{k.get('id')}'"
         if k.get("weight") not in {"proof", "clue", "normal"}:
             errs.append(f"{kw}: weight must be proof, clue or normal")
-        for key in ("label", "finding"):
+        for key in ("short", "label", "finding"):
             text_ok(f"{kw} {key}", k.get(key))
+        if len(k.get("short") or "") > 26:
+            errs.append(f"{kw}: short is over 26 characters; it is a keyword on the Practice map")
         text_ok(f"{kw} reading", k.get("reading"), 55)
         if not isinstance(k.get("how"), str):
             errs.append(f"{kw}: how must be text (it may be empty)")
@@ -194,6 +198,11 @@ for c in cases:
         link_ok(f"{w} learn {i + 1}", link)
         if link.get("n") not in c.get("lessons", []):
             errs.append(f"{w} learn {i + 1}: lesson {link.get('n')} is not in the case's lessons list")
+# The case page and the Practice map show the names of the checks before any is opened. When the proofs always came
+# last, their place would give them away.
+last = sum(1 for c in cases if c.get("checks") and c["checks"][-1].get("weight") == "proof")
+if last * 2 > len(cases):
+    errs.append(f"cases.json: in {last} of {len(cases)} cases the last check is a proof, so a reader learns to open the last one; mix the order")
 print(f"cases.json: {len(cases)} cases, {sum(len(c.get('checks', [])) for c in cases)} checks")
 
 # ---- certlinks.json

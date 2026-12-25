@@ -39,6 +39,20 @@ issuer=C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
 notBefore=Jul  6 00:00:00 2026 GMT
 notAfter=Jan 20 23:59:59 2027 GMT</pre>
 <p>What it means (nothing wrong here): The site still serves the certificate issued in July by the previous CA. It is valid until the end of 20 January. Nothing is wrong with what clients get today. The problem is getting the next certificate.</p>
+<h3>The ACME client's own log of the last run</h3>
+<p>How: sudo less /var/log/letsencrypt/letsencrypt.log, then search backwards for &quot;error&quot; (the CA's answer about the challenge for portal.example.com)</p>
+<p>What it shows:</p>
+<pre>    {
+      &quot;type&quot;: &quot;http-01&quot;,
+      &quot;url&quot;: &quot;https://acme-v02.api.letsencrypt.org/acme/chall/1873204417/455120338877/Qx7TgA&quot;,
+      &quot;status&quot;: &quot;invalid&quot;,
+      &quot;validated&quot;: &quot;2027-01-05T03:51:23Z&quot;,
+      &quot;error&quot;: {
+        &quot;type&quot;: &quot;urn:ietf:params:acme:error:caa&quot;,
+        &quot;detail&quot;: &quot;CAA record for example.com prevents issuance&quot;,
+        &quot;status&quot;: 403
+      },</pre>
+<p>What it means (this shows the cause): The CA accepted the order and worked on the challenge, then refused with the ACME error type caa. It names the record set at example.com. This is not a connection, account or rate limit error.</p>
 <h3>When the renewal job started to fail</h3>
 <p>How: sudo journalctl -u certbot.service --since 2026-12-01 | grep &quot;Failed to renew&quot;</p>
 <p>What it shows:</p>
@@ -63,6 +77,22 @@ Accept-Ranges: bytes
 
 probe</pre>
 <p>What it means (nothing wrong here): Port 80 is open from the internet and the web server hands out files from the challenge folder. The firewall change did not break the path a CA uses for an http-01 check.</p>
+<h3>Where the host name points in DNS</h3>
+<p>How: dig +short portal.example.com A   and, on web01:   ip -4 -brief address show eth0</p>
+<p>What it shows:</p>
+<pre>$ dig +short portal.example.com A
+203.0.113.20
+$ ip -4 -brief address show eth0
+eth0             UP             203.0.113.20/24</pre>
+<p>What it means (nothing wrong here): The name points at web01, the server that runs the ACME client and holds the challenge folder. The CA is being sent to the right machine.</p>
+<h3>DNS records that say which CAs may issue</h3>
+<p>How: dig +noall +answer CAA portal.example.com; dig +noall +answer CAA example.com</p>
+<p>What it shows:</p>
+<pre>$ dig +noall +answer CAA portal.example.com
+$ dig +noall +answer CAA example.com
+example.com.        3600    IN      CAA     0 issue &quot;digicert.com&quot;
+example.com.        3600    IN      CAA     0 iodef &quot;mailto:security@example.com&quot;</pre>
+<p>What it means (this shows the cause): portal.example.com has no CAA record, so the CA climbs to example.com. That record set lists only digicert.com, the previous CA. letsencrypt.org is not listed, so Let's Encrypt must refuse.</p>
 <h3>The ACME client's settings for this certificate</h3>
 <p>How: sudo grep -E &quot;^(version|account|authenticator|server|webroot_path)&quot; /etc/letsencrypt/renewal/portal.example.com.conf; sudo ls /etc/letsencrypt/accounts/acme-v02.api.letsencrypt.org/directory/</p>
 <p>What it shows:</p>
@@ -73,36 +103,6 @@ webroot_path = /var/www/portal,
 server = https://acme-v02.api.letsencrypt.org/directory
 3f9c2b7a41d05e88a6b1c0d47e52f913</pre>
 <p>What it means (this points toward the cause): The client is certbot 2.9.0. It now orders from Let's Encrypt, with an account registered there, and proves control by placing a file on the web server. So every check that this CA makes before it issues now applies to the name.</p>
-<h3>Where the host name points in DNS</h3>
-<p>How: dig +short portal.example.com A   and, on web01:   ip -4 -brief address show eth0</p>
-<p>What it shows:</p>
-<pre>$ dig +short portal.example.com A
-203.0.113.20
-$ ip -4 -brief address show eth0
-eth0             UP             203.0.113.20/24</pre>
-<p>What it means (nothing wrong here): The name points at web01, the server that runs the ACME client and holds the challenge folder. The CA is being sent to the right machine.</p>
-<h3>The ACME client's own log of the last run</h3>
-<p>How: sudo less /var/log/letsencrypt/letsencrypt.log, then search backwards for &quot;error&quot; (the CA's answer about the challenge for portal.example.com)</p>
-<p>What it shows:</p>
-<pre>    {
-      &quot;type&quot;: &quot;http-01&quot;,
-      &quot;url&quot;: &quot;https://acme-v02.api.letsencrypt.org/acme/chall/1873204417/455120338877/Qx7TgA&quot;,
-      &quot;status&quot;: &quot;invalid&quot;,
-      &quot;validated&quot;: &quot;2027-01-05T03:51:23Z&quot;,
-      &quot;error&quot;: {
-        &quot;type&quot;: &quot;urn:ietf:params:acme:error:caa&quot;,
-        &quot;detail&quot;: &quot;CAA record for example.com prevents issuance&quot;,
-        &quot;status&quot;: 403
-      },</pre>
-<p>What it means (this shows the cause): The CA accepted the order and worked on the challenge, then refused with the ACME error type caa. It names the record set at example.com. This is not a connection, account or rate limit error.</p>
-<h3>DNS records that say which CAs may issue</h3>
-<p>How: dig +noall +answer CAA portal.example.com; dig +noall +answer CAA example.com</p>
-<p>What it shows:</p>
-<pre>$ dig +noall +answer CAA portal.example.com
-$ dig +noall +answer CAA example.com
-example.com.        3600    IN      CAA     0 issue &quot;digicert.com&quot;
-example.com.        3600    IN      CAA     0 iodef &quot;mailto:security@example.com&quot;</pre>
-<p>What it means (this shows the cause): portal.example.com has no CAA record, so the CA climbs to example.com. That record set lists only digicert.com, the previous CA. letsencrypt.org is not listed, so Let's Encrypt must refuse.</p>
 <h2>The possible causes</h2>
 <ul>
 <li>Wrong: The firewall change blocks the CA from reaching the challenge file. The outside test returns 200 OK for a file in the challenge folder. The ACME client's log shows error type caa, not a connection error.</li>

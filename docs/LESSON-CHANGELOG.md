@@ -3,6 +3,28 @@
 Source: the 17 original PKI study Pages (HSMs, Java and EJBCA were added later), the PKI Mind Map and the Learning Hub, read on 5 Dec 2026.
 The lessons were later edited on 5 Dec 2026 in a content scrub, described at the end. Everything below applies to the app copy in `app-src/`.
 
+## 24 Dec 2026 · version 1.11.0: four maps that look and work alike
+
+Changed:
+
+- **The Tool map, the Practice map and the Notes map open step by step, as the Mind map does.** A click on a branch opens it and brings out the keywords of its pills. A click on a pill explains each keyword, and a keyword, the pill's name or the button then leads on to the page. Before, a click on one of their pills opened the page at once, so a question, a case or a Notes lesson is now two clicks further away on its map. The side menu still opens each of them directly, and so do the list of questions under the Tool map and the page Incident cases.
+- **"Color by" and the lesson levels are on all four maps.** The choice between Lesson level and What I know holds for every map and is remembered. On the Notes map each keyword takes the color of its own questions, as on the Mind map. On the Tool map a pill takes the quiz questions on the lesson parts that explain it. On the Practice map a solved case counts as known, and the quiz pills show your answers.
+- **With What I know, every map has a button for a short quiz on your gaps.** It asks about what is open on the map. The lessons behind an incident case join it once the case is solved, because their names would give its cause away.
+- **One size.** The Mind map is now as large as the others. In a window of 1440 by 900 the text on its pills is 15 pixels high, where it was 12. On a phone it is one column, as the others are; before, the whole drawing was shrunk to the width of the screen and could not be read.
+- **A map is there at once.** The Mind map no longer draws itself while it opens. Only a step you take is animated, and nothing moves when your system asks for less motion. After a reload with What I know, a map appears when the quiz questions are there, so it does not change its colors afterwards.
+- **In a window of medium width a map fits.** The Tool map, the Practice map and the Notes map used to scroll sideways there. Now a map is drawn a little smaller as long as its text stays readable, and as one column in a narrower window.
+- **Gone from the Mind map:** the "Zoom to" list, because a click on the map does the same, and the sentence about Tony Buzan.
+- **The checks of nine incident cases stand in another order.** In eleven of the twelve cases a check that proves the cause came last, so its place gave it away.
+- **Two runs of the Toolbox say first what they show:** the TLS 1.1 run under "TLS versions accepted" and the expired one under "Expiring within 30 days?". The map prints that first sentence.
+- **A printed map fits the width of the sheet.** The Tool map, the Practice map and the Notes map were cut off on the right.
+
+For whoever changes the app:
+
+- **One drawing.** `app-src/shell/buzan.tsx` draws all four maps, with their controls, colors and steps. `mindmap.tsx` keeps the keywords of the lessons and the outline under the Mind map.
+- **New in the data:** each check of an incident case has a `short` name in `cases.json`, its keyword on the Practice map. `validate_data.py` stops the build when one is missing, too long or there twice, and when a proof comes last in more than half of the cases.
+- **New address:** `#/toolbox/<question>?run=<run>` opens a question with that run picked. The keywords of the Tool map use it.
+- **Tests:** `tooling/e2e.mjs` has new checks for the size, the controls and the steps of the four maps, and for a step that does not run undisturbed: the reader scrolls, leaves or holds a key down, or the computer stands still for a moment. It only runs on Linux; its parts on the maps were played in Edge on Windows, on the web copy and on the desktop version, and they pass. The maps were also tried in Firefox and in the engine of Safari, and looked at in windows from 320 to 1920 pixels wide. Not tested: a real phone, and the voice of a screen reader.
+
 ## 23 Dec 2026 · version 1.10.1: the side menu starts folded
 
 Changed:

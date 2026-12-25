@@ -47,6 +47,20 @@ Message     : The client certificate for the user CORP\operator07 is not
               status was : The revocation function was unable to check
               revocation because the revocation server was offline.</pre>
 <p>What it means (this points toward the cause): The domain controller could not check revocation for the user's chain. The first event is at 02:41 on Saturday, long before Monday. The card and the user are not the problem. Something the check depends on changed at about that time.</p>
+<h3>Every CRL address named in an internal certificate's chain</h3>
+<p>How: certutil -verify -urlfetch intranet.cer   (the lines for each certificate in the chain and its CRL download)</p>
+<p>What it shows:</p>
+<pre>CertContext[0][0]: dwInfoStatus=102 dwErrorStatus=0
+  Subject: CN=intranet.corp.example.com
+  Verified &quot;Base CRL (01a7)&quot; Time: 0
+    [0.0] http://pki.example.com/pki/Example%20Issuing%20CA%201.crl
+CertContext[0][1]: dwInfoStatus=102 dwErrorStatus=1000040
+  Subject: CN=Example Issuing CA 1, DC=corp, DC=example, DC=com
+  Element.dwErrorStatus = CERT_TRUST_REVOCATION_STATUS_UNKNOWN (0x40)
+  Element.dwErrorStatus = CERT_TRUST_IS_OFFLINE_REVOCATION (0x1000000)
+  Expired &quot;Base CRL (05)&quot; Time: 0
+    [0.0] http://pki.example.com/pki/Example%20Root%20CA.crl</pre>
+<p>What it means (this shows the cause): The issuing CA's CRL downloads and verifies. The CRL named in the issuing CA's own certificate, the root CA's CRL, downloads but is marked Expired. So revocation cannot be checked for the issuing CA certificate, and every chain under it fails.</p>
 <h3>Whether the issuing CA service answers</h3>
 <p>How: certutil -config &quot;ca01.corp.example.com\Example Issuing CA 1&quot; -ping</p>
 <p>What it shows:</p>
@@ -64,6 +78,21 @@ Last-Modified: Thu, 04 Feb 2027 06:10:14 GMT
 HTTP/1.1 200 OK
 Last-Modified: Fri, 06 Feb 2026 14:31:08 GMT</pre>
 <p>What it means (this points toward the cause): The web server is up and hands out both files, so this is not a network or web server outage. Look at Last-Modified: the root CA's file has not changed since 6 February 2026.</p>
+<h3>The root CA's CRL as published</h3>
+<p>How: curl.exe -s -o root.crl &quot;http://pki.example.com/pki/Example%20Root%20CA.crl&quot;   then   certutil -dump root.crl   (main lines shown)</p>
+<p>What it shows:</p>
+<pre>X509 Certificate Revocation List:
+Version: 2
+Issuer:
+    CN=Example Root CA
+ ThisUpdate: 2/6/2026 2:10 PM
+ NextUpdate: 2/6/2027 2:30 AM
+CRL Entries: 0
+    CRL Number
+        CRL Number=05
+    Next CRL Publish
+         Friday, February 5, 2027 2:20:00 PM</pre>
+<p>What it means (this shows the cause): The root CA's CRL was signed on 6 February 2026. Its Next Update passed at 02:30 on Saturday 6 February 2027. It is still CRL number 05, so no newer one was signed and published.</p>
 <h3>The issuing CA's CRL as published</h3>
 <p>How: curl.exe -s -o issuing.crl &quot;http://pki.example.com/pki/Example%20Issuing%20CA%201.crl&quot;   then   certutil -dump issuing.crl   (main lines shown)</p>
 <p>What it shows:</p>
@@ -80,35 +109,6 @@ CRL Entries: 14
     CRL Number
         CRL Number=01a7</pre>
 <p>What it means (nothing wrong here): The issuing CA published this CRL on Thursday and it is good until 11 February. Weekly publishing works. The issuing CA's CRL is not the one that fails.</p>
-<h3>Every CRL address named in an internal certificate's chain</h3>
-<p>How: certutil -verify -urlfetch intranet.cer   (the lines for each certificate in the chain and its CRL download)</p>
-<p>What it shows:</p>
-<pre>CertContext[0][0]: dwInfoStatus=102 dwErrorStatus=0
-  Subject: CN=intranet.corp.example.com
-  Verified &quot;Base CRL (01a7)&quot; Time: 0
-    [0.0] http://pki.example.com/pki/Example%20Issuing%20CA%201.crl
-CertContext[0][1]: dwInfoStatus=102 dwErrorStatus=1000040
-  Subject: CN=Example Issuing CA 1, DC=corp, DC=example, DC=com
-  Element.dwErrorStatus = CERT_TRUST_REVOCATION_STATUS_UNKNOWN (0x40)
-  Element.dwErrorStatus = CERT_TRUST_IS_OFFLINE_REVOCATION (0x1000000)
-  Expired &quot;Base CRL (05)&quot; Time: 0
-    [0.0] http://pki.example.com/pki/Example%20Root%20CA.crl</pre>
-<p>What it means (this shows the cause): The issuing CA's CRL downloads and verifies. The CRL named in the issuing CA's own certificate, the root CA's CRL, downloads but is marked Expired. So revocation cannot be checked for the issuing CA certificate, and every chain under it fails.</p>
-<h3>The root CA's CRL as published</h3>
-<p>How: curl.exe -s -o root.crl &quot;http://pki.example.com/pki/Example%20Root%20CA.crl&quot;   then   certutil -dump root.crl   (main lines shown)</p>
-<p>What it shows:</p>
-<pre>X509 Certificate Revocation List:
-Version: 2
-Issuer:
-    CN=Example Root CA
- ThisUpdate: 2/6/2026 2:10 PM
- NextUpdate: 2/6/2027 2:30 AM
-CRL Entries: 0
-    CRL Number
-        CRL Number=05
-    Next CRL Publish
-         Friday, February 5, 2027 2:20:00 PM</pre>
-<p>What it means (this shows the cause): The root CA's CRL was signed on 6 February 2026. Its Next Update passed at 02:30 on Saturday 6 February 2027. It is still CRL number 05, so no newer one was signed and published.</p>
 <h2>The possible causes</h2>
 <ul>
 <li>Wrong: The web server that hosts the CRLs is down or unreachable. The CRL web server check returns 200 OK for both CRL files. The check of every CRL address in the chain shows both files download; one is marked Expired, not failed.</li>

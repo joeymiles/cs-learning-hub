@@ -119,7 +119,7 @@ Certificate will not expire</pre>
 <pre>$ openssl x509 -in www-sample-shop.old.crt -noout -checkend 2592000
 Certificate will expire</pre>
 <p>Lines that carry the answer: Certificate will expire</p>
-<p>What it tells you: &quot;Will expire&quot; covers both cases: it ends within 30 days, or it has ended already, as this one has. Exit code 1.</p>
+<p>What it tells you: The certificate ends within 30 days or has ended already: &quot;will expire&quot; covers both. This one has ended. Exit code 1.</p>
 <h3>Where the lessons explain it</h3>
 <ul>
 <li><a href="lesson-04.html#interactive-certificate">CS 4 · Validity: notBefore, notAfter and the dates check</a></li>

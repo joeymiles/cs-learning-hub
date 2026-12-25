@@ -38,6 +38,32 @@ issuer=C=US, O=Example Trust Services, CN=Example Issuing CA
 notBefore=Oct 12 00:00:00 2026 GMT
 notAfter=Apr 20 23:59:59 2027 GMT</pre>
 <p>What it means (nothing wrong here): The certificate is in date and names the portal. A certificate problem would show a certificate warning in the browser, not a reset. Nothing is wrong here.</p>
+<h3>Two test handshakes from the east office</h3>
+<p>How: On a Linux test machine in the east office (OpenSSL 3.5): openssl s_client -connect portal.example.org:443 -servername portal.example.org -groups X25519MLKEM768 &lt;/dev/null   Then the same command with -groups X25519. Some output lines are left out below.</p>
+<p>What it shows:</p>
+<pre>-groups X25519MLKEM768:
+CONNECTED(00000003)
+write:errno=104
+no peer certificate available
+SSL handshake has read 0 bytes and written 1502 bytes
+
+-groups X25519:
+CONNECTED(00000003)
+Peer Temp Key: X25519, 253 bits
+SSL handshake has read 4311 bytes and written 398 bytes
+Verify return code: 0 (ok)</pre>
+<p>What it means (this shows the cause): Same machine, same site, same minute. The 1,502-byte hybrid ClientHello is reset (errno 104) before any reply. The small classical one completes. On this path the larger ClientHello is what fails, not the site, the certificate or a block rule.</p>
+<h3>The same test from head office</h3>
+<p>How: On a Linux test machine at head office (OpenSSL 3.5): openssl s_client -connect portal.example.org:443 -servername portal.example.org -groups X25519MLKEM768 &lt;/dev/null   Some output lines are left out below.</p>
+<p>What it shows:</p>
+<pre>CONNECTED(00000003)
+Negotiated TLS1.3 group: X25519MLKEM768
+---
+SSL handshake has read 5399 bytes and written 1582 bytes
+Verification: OK
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384</pre>
+<p>What it means (this shows the cause): From head office the portal accepts the hybrid group and finishes the handshake. The server handles the larger ClientHello. So the failure is on the east office path, not at the portal. That path has its own internet line and its own firewall.</p>
 <h3>DNS answers for the portal in both offices</h3>
 <p>How: On a laptop in each office: nslookup portal.example.org. Only the answer lines are shown below.</p>
 <p>What it shows:</p>
@@ -80,32 +106,6 @@ Event log, 10.20.14.57 -&gt; 203.0.113.80:443:
   09:41:12 action=reset reason=protocol-error rule=web-filter
 No &quot;blocked by category&quot; entry for portal.example.org.</pre>
 <p>What it means (this points toward the cause): No rule changed and no policy blocks the portal. The firewall itself resets these connections and calls it a protocol error. It is old and it reads the first TLS message. The log does not say what it could not read.</p>
-<h3>Two test handshakes from the east office</h3>
-<p>How: On a Linux test machine in the east office (OpenSSL 3.5): openssl s_client -connect portal.example.org:443 -servername portal.example.org -groups X25519MLKEM768 &lt;/dev/null   Then the same command with -groups X25519. Some output lines are left out below.</p>
-<p>What it shows:</p>
-<pre>-groups X25519MLKEM768:
-CONNECTED(00000003)
-write:errno=104
-no peer certificate available
-SSL handshake has read 0 bytes and written 1502 bytes
-
--groups X25519:
-CONNECTED(00000003)
-Peer Temp Key: X25519, 253 bits
-SSL handshake has read 4311 bytes and written 398 bytes
-Verify return code: 0 (ok)</pre>
-<p>What it means (this shows the cause): Same machine, same site, same minute. The 1,502-byte hybrid ClientHello is reset (errno 104) before any reply. The small classical one completes. On this path the larger ClientHello is what fails, not the site, the certificate or a block rule.</p>
-<h3>The same hybrid test from head office</h3>
-<p>How: On a Linux test machine at head office (OpenSSL 3.5): openssl s_client -connect portal.example.org:443 -servername portal.example.org -groups X25519MLKEM768 &lt;/dev/null   Some output lines are left out below.</p>
-<p>What it shows:</p>
-<pre>CONNECTED(00000003)
-Negotiated TLS1.3 group: X25519MLKEM768
----
-SSL handshake has read 5399 bytes and written 1582 bytes
-Verification: OK
----
-New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384</pre>
-<p>What it means (this shows the cause): From head office the portal accepts the hybrid group and finishes the handshake. The server handles the larger ClientHello. So the failure is on the east office path, not at the portal. That path has its own internet line and its own firewall.</p>
 <h2>The possible causes</h2>
 <ul>
 <li><b>Right:</b> An old device on the east office path mishandles the larger ClientHello that the updated browser sends. From the east office the hybrid handshake is reset and the classical one completes. From head office the same hybrid handshake succeeds. So the fault is on the east office path, and that office's old firewall logs the reset itself as a protocol error.</li>
@@ -117,7 +117,7 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384</pre>
 <h2>The fewest checks that prove the cause</h2>
 <ul>
 <li>Two test handshakes from the east office</li>
-<li>The same hybrid test from head office</li>
+<li>The same test from head office</li>
 </ul>
 <h2>The fix</h2>
 <ol>

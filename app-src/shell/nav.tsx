@@ -100,7 +100,7 @@ export function entryStamp(): number {
   return st && typeof st[STAMP] === "number" ? (st[STAMP] as number) : 0;
 }
 /** A small value kept with the history entry on screen, so Back and Forward find it again on that entry and on no
-    other. The mind map keeps the stage and lesson that are open this way. */
+    other. A map keeps the branch and the item that are open this way. */
 export function entryNote(key: string): unknown {
   const st = history.state as Record<string, unknown> | null;
   return st ? st[key] : undefined;
@@ -126,11 +126,12 @@ let saveTimer = 0;
 let saveFor = 0;
 let savedFor = 0;                      // the entry and the scroll position of the note written last
 let savedY = -1;
+let held = false;                      // true while a step on a map scrolls the page (holdPlace)
 const pageArea = () => document.querySelector<HTMLElement>(".main");
 function savePlace() {
   saveTimer = 0;
   const m = pageArea();
-  if (!m || entryStamp() !== saveFor) return;
+  if (!m || held || entryStamp() !== saveFor) return;
   const y = Math.round(m.scrollTop);
   if (!noteOnEntry("place", { y, open: Array.from(openNow) })) return;
   savedFor = saveFor;
@@ -138,6 +139,7 @@ function savePlace() {
 }
 /** The page was scrolled, or a fold opened or shut: note the place soon. */
 export function placeChanged() {
+  if (held) return;
   onShownEntry();
   saveFor = entryStamp();
   window.clearTimeout(saveTimer);
@@ -146,6 +148,7 @@ export function placeChanged() {
 /** A click may be about to leave the page: write the note now when one is waiting, or when the page has moved
     since the last one (a browser reports a scroll only with its next frame, which a quick click can beat). */
 export function flushPlace() {
+  if (held) return;
   onShownEntry();
   const m = pageArea();
   const here = entryStamp();
@@ -153,6 +156,16 @@ export function flushPlace() {
   window.clearTimeout(saveTimer);
   saveFor = here;
   savePlace();
+}
+/** A step on a map scrolls the page as it runs (buzan.tsx), and a spot halfway makes no sense afterwards. So until the
+    step has ended the note says the top of the page, where the map is: a reader who leaves in the middle and comes
+    back finds the map there. */
+export function holdPlace(on: boolean) {
+  if (!on) { if (held) { held = false; placeChanged(); } return; }
+  held = true;
+  window.clearTimeout(saveTimer);
+  saveTimer = 0;
+  if (noteOnEntry("place", { y: 0, open: Array.from(openNow) })) { savedFor = entryStamp(); savedY = 0; }
 }
 /** A fold (its path) or a folded section ("section:" and its id) opened or shut. Shutting one also forgets the folds
     inside it, so that a later visit does not open it again for their sake. */
@@ -186,9 +199,14 @@ export function currentAddress(href: string): string {
   return l ? `#/lesson/${l.n}` : m[1] === MINDMAP_PAGE_ID ? "#/map" : m[1] === HUB_PAGE_ID ? "#/home" : href;
 }
 
+/** Sent when the page on screen is asked for once more, by its name in the side menu or in the search. A map with
+    something open goes back to the full map and takes the event (buzan.tsx); at the full map it leaves it alone. */
+export const MAP_HOME = "cslh-map-home";
 export function go(href: string) {
   const h = currentAddress(href.startsWith("#") ? href : "#" + href);
-  if (location.hash === h) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h;
+  if (location.hash !== h) { location.hash = h; return; }
+  window.dispatchEvent(new Event(MAP_HOME, { cancelable: true }));
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
 /** Change the address without adding a step to Back: for a switch inside one page that the address should still show. */
@@ -224,7 +242,7 @@ export function LessonView({ n, s = "", f = [], map = false, nonce, scroller = "
   const openFolds = useMemo(() => (restore ? open || [] : [...(foldPath ? [foldPath] : []), ...(s ? ["section:" + s] : [])]), [s, f.join(","), nonce, kept, restore]);
   const nav: NavApi = { go, openFolds, expandAll, collapseAll, onFold: inDrawer ? undefined : foldChanged, restored: restore };
   // The lesson map panel. Its open state belongs to the reader, not to one lesson: once opened it stays open while they
-  // move between lessons, until they hide it. A link with map=1 (from the main mind map) opens it. The panel stands
+  // move between lessons, until they hide it. A link with map=1 (from the Mind map or the Notes map) opens it. The panel stands
   // above the text and is as tall as a screen, so it is part of the reader's place: each visit notes on its history
   // entry whether the panel was open, and Back and Forward draw the lesson with the panel as it was then, before the
   // shell returns to the place. The note is read on every arrival through history, also on an entry that has no

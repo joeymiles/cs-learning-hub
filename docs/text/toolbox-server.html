@@ -457,7 +457,7 @@ Early data was not sent
 Verify return code: 0 (ok)
 ---</pre>
 <p>Lines that carry the answer: no protocols available | no peer certificate available</p>
-<p>What it tells you: &quot;No protocols available&quot; comes from your own OpenSSL: it is set not to use TLS 1.1, so it never sent its hello. This says nothing about the server, and the two OK lines mean nothing: no certificate arrived. With -brief you see little more than the error line. To test an old version you need a client that still offers it, such as the SSL Server Test under Public sites.</p>
+<p>What it tells you: This run says nothing about the server: your own OpenSSL is set not to use TLS 1.1, so it never sent its hello. That is what &quot;no protocols available&quot; means. The two OK lines mean nothing: no certificate arrived. With -brief you see little but the error line. To test an old version you need a client that still offers it, such as the SSL Server Test under Public sites.</p>
 <h3>Where the lessons explain it</h3>
 <ul>
 <li><a href="lesson-05.html#tls-1-2-vs-tls-1-3">CS 5 · TLS 1.2 and TLS 1.3 side by side</a></li>

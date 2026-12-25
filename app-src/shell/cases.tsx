@@ -5,7 +5,8 @@
    A case must not give its cause away before it is solved: its address is a neutral id, the causes are shuffled on
    every run, a wrong answer says only that it is wrong (the reasons are shown once the case is solved), and the lesson
    names appear only afterwards. The same holds for the Practice map (practice.tsx), the one map of the cases: its
-   case branches say where a failure shows, never why. A case's dry closing line is shown only once it is solved.
+   case branches say where a failure shows, never why, and its keywords are the names of a case's checks, never what a
+   check shows or what it is worth. A case's dry closing line is shown only once it is solved.
    This page is the list of the cases; it has no map of its own. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -20,7 +21,7 @@ import type { Boot } from "./main";
 import DATA from "../content/cases.json";
 
 export type CaseLink = { n: number; s: string; f?: string[]; label: string };
-type CaseCheck = { id: string; label: string; how: string; finding: string; reading: string; weight: "proof" | "clue" | "normal" };
+type CaseCheck = { id: string; short: string; label: string; how: string; finding: string; reading: string; weight: "proof" | "clue" | "normal" };
 type CaseCause = { id: string; label: string; right: boolean; why: string };
 type Case = {
   id: string; short: string; area: string; said: string; title: string; level: LevelKey; lessons: number[]; time: string; scene: string;
@@ -53,11 +54,11 @@ const marksOf = (boot: Boot): Record<string, Mark> => (boot.settings.cases && ty
 export function isSolved(boot: Boot, id: string): boolean { const m = marksOf(boot)[id]; return !!(m && m.solved); }
 export function solvedCount(boot: Boot): number { const m = marksOf(boot); return CASES.filter(c => m[c.id] && m[c.id].solved).length; }
 /** The cases grouped by area (where the failure shows): areas in the order of the data, cases easiest level first.
-    The Practice map and the side menu both read this list, so the two always agree. */
-export type CaseArea = { id: string; name: string; ask: string; solved: number; cases: { id: string; short: string; level: LevelKey; solved: boolean }[] };
+    The Practice map and the side menu both read this list, so the two always agree. Of a check it holds the names only. */
+export type CaseArea = { id: string; name: string; ask: string; solved: number; cases: { id: string; short: string; level: LevelKey; solved: boolean; lessons: number[]; checks: { short: string; label: string }[] }[] };
 export function casesByArea(boot: Boot): CaseArea[] {
   return AREAS.map(a => {
-    const cases = byLevel(CASES.filter(c => c.area === a.id)).map(c => ({ id: c.id, short: c.short, level: c.level, solved: isSolved(boot, c.id) }));
+    const cases = byLevel(CASES.filter(c => c.area === a.id)).map(c => ({ id: c.id, short: c.short, level: c.level, solved: isSolved(boot, c.id), lessons: c.lessons, checks: c.checks.map(k => ({ short: k.short, label: k.label })) }));
     return { id: a.id, name: a.name, ask: a.ask, solved: cases.filter(c => c.solved).length, cases };
   });
 }

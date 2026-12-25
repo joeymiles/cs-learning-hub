@@ -48,6 +48,13 @@ content-type: text/html
 content-length: 162
 location: https://store.example.com/</pre>
 <p>What it means (this points toward the cause): Under the old name the server is accepted with no certificate complaint, then it redirects. So the certificate it presents is in date and trusted. The fault shows only when the new name is used.</p>
+<h3>The names listed inside the presented certificate</h3>
+<p>How: openssl s_client -connect store.example.com:443 &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -ext subjectAltName</p>
+<p>What it shows:</p>
+<pre>subject=CN = shop.example.com
+X509v3 Subject Alternative Name: 
+    DNS:shop.example.com, DNS:www.shop.example.com</pre>
+<p>What it means (this shows the cause): The SAN list holds only the two old names. store.example.com is missing, so every client refuses the certificate for that name. The CN names the old host as well, and clients would not rely on the CN anyway.</p>
 <h3>A second client against the new name</h3>
 <p>How: On the same Linux machine: curl -sSI https://store.example.com/</p>
 <p>What it shows:</p>
@@ -58,6 +65,16 @@ curl failed to verify the legitimacy of the server and therefore could not
 establish a secure connection to it. To learn more about this situation and
 how to fix it, please visit the web page mentioned above.</pre>
 <p>What it means (this points toward the cause): curl refuses too, so this is not a fault in one browser. Its complaint is about names: nothing in the certificate fits store.example.com. It does not show which names the certificate does hold.</p>
+<h3>The order history in the CA account</h3>
+<p>How: The company's account at Example Issuing CA: order history and validated domains</p>
+<p>What it shows:</p>
+<pre>Order 7741093  issued 14 Oct 2026  valid to 30 Apr 2027
+  Names: shop.example.com, www.shop.example.com
+  Serial: 0E5B2A9C61F0D3477A18C2E4B5906D1F
+Domains validated: shop.example.com (DNS TXT, 14 Oct 2026)
+No order found for: store.example.com
+No domain validation found for: store.example.com</pre>
+<p>What it means (this shows the cause): One certificate exists for the shop, and nobody asked the CA for one that names store.example.com. The CA has never checked control of that name either. So the load balancer has no better certificate to present.</p>
 <h3>Dates, issuer and chain of the presented certificate</h3>
 <p>How: openssl s_client -connect store.example.com:443 &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -issuer -serial -dates, then the same s_client command piped to grep Verification</p>
 <p>What it shows:</p>
@@ -69,23 +86,6 @@ notAfter=Apr 30 23:59:59 2027 GMT
 $ openssl s_client -connect store.example.com:443 &lt;/dev/null 2&gt;/dev/null | grep Verification
 Verification: OK</pre>
 <p>What it means (nothing wrong here): The certificate is in date until 30 April 2027 and chains to a trusted root. Note that s_client does not compare the hostname unless asked, so OK here says nothing about names.</p>
-<h3>The names listed inside the presented certificate</h3>
-<p>How: openssl s_client -connect store.example.com:443 &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -ext subjectAltName</p>
-<p>What it shows:</p>
-<pre>subject=CN = shop.example.com
-X509v3 Subject Alternative Name: 
-    DNS:shop.example.com, DNS:www.shop.example.com</pre>
-<p>What it means (this shows the cause): The SAN list holds only the two old names. store.example.com is missing, so every client refuses the certificate for that name. The CN names the old host as well, and clients would not rely on the CN anyway.</p>
-<h3>The order history in the CA account</h3>
-<p>How: The company's account at Example Issuing CA: order history and validated domains</p>
-<p>What it shows:</p>
-<pre>Order 7741093  issued 14 Oct 2026  valid to 30 Apr 2027
-  Names: shop.example.com, www.shop.example.com
-  Serial: 0E5B2A9C61F0D3477A18C2E4B5906D1F
-Domains validated: shop.example.com (DNS TXT, 14 Oct 2026)
-No order found for: store.example.com
-No domain validation found for: store.example.com</pre>
-<p>What it means (this shows the cause): One certificate exists for the shop, and nobody asked the CA for one that names store.example.com. The CA has never checked control of that name either. So the load balancer has no better certificate to present.</p>
 <h2>The possible causes</h2>
 <ul>
 <li>Wrong: The shop's certificate has expired. The check of dates, issuer and chain shows Not After 30 April 2027, almost three months away. The old name is still accepted, and the order history shows the shop has only this one certificate.</li>

@@ -224,7 +224,7 @@ def _clean_cases(value) -> dict:
 
 
 def set_settings(values: dict) -> dict:
-    # mapMode: how the mind map is coloured. cases: which incident cases the reader has solved.
+    # mapMode: what the colors of the maps mean. cases: which incident cases the reader has solved.
     allowed = {"theme", "shortcutOffered", "shortcutPath", "shortcutNotice", "quizLength", "mapMode", "cases"}
     with _db_lock, db() as con:
         for k, v in values.items():

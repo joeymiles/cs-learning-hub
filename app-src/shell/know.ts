@@ -1,7 +1,7 @@
-/* What the learner knows, per mind map keyword, worked out from their own quiz results.
+/* What the learner knows, for the "What I know" colors of the maps, worked out from their own quiz results.
    Two things the app already keeps are joined here and nothing new is stored: the questions each carry the lesson section
-   (and fold) that explains them, and so does every mind map keyword. A keyword's questions are the questions anchored on
-   its part of the lesson. */
+   (and fold) that explains them, and so does every keyword of the Mind map and the Notes map. A keyword's questions are
+   the questions anchored on its part of the lesson. The Tool map asks for the parts its questions link to. */
 import type { Q } from "./quiz";
 
 export type KnowState = "known" | "partly" | "missed" | "new" | "none";
@@ -62,7 +62,20 @@ export function knowledge(branches: { leaves: LeafLike[] }[], questions: Q[], st
   });
 }
 
-/** The questions to practise: the ones in the missed deck first, then the ones never tried. */
+/** The questions of whole lessons. */
+export const lessonQuestions = (ns: number[], questions: Q[]): string[] => questions.filter(q => ns.includes(q.topic)).map(q => q.id);
+
+/** The questions on parts of lessons, each part given as a link gives it: the lesson, the section and, when the link
+    opens folds, those folds. A question inside a deeper fold of such a part belongs to the part too. */
+export function partQuestions(parts: { n: number; s: string; f?: string[] }[], questions: Q[]): string[] {
+  return questions.filter(q => parts.some(p => q.topic === p.n && q.anchor.section === p.s && (p.f || []).every((x, k) => (q.anchor.folds || [])[k] === x))).map(q => q.id);
+}
+
+/** What the reader has done so far, in the form the functions here take. */
+export const resultsOf = (boot: { stats?: Stats; deck?: { items: { qid: string }[] } }): { stats: Stats; deck: Set<string> } =>
+  ({ stats: boot.stats || {}, deck: new Set(((boot.deck && boot.deck.items) || []).map(d => d.qid)) });
+
+/** The questions to practice: the ones in the missed deck first, then the ones never tried. */
 export function gapIds(k: Know, stats: Stats, deck: Set<string>): string[] {
   const missed = k.qids.filter(id => deck.has(id));
   const untried = k.qids.filter(id => !deck.has(id) && !(stats[id] && stats[id].seen > 0));

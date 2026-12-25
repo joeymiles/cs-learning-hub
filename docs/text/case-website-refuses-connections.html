@@ -44,6 +44,14 @@ Mar 03 02:00:41 web-01 systemd[1]: nginx.service: Control process exited, code=e
 Mar 03 02:00:41 web-01 systemd[1]: nginx.service: Failed with result 'exit-code'.
 Mar 03 02:00:41 web-01 systemd[1]: Failed to start A high performance web server and a reverse proxy server.</pre>
 <p>What it means (this points toward the cause): nginx is not running. At the 02:00 restart it tested its settings and stopped. OpenSSL reports that the key file and the certificate do not belong together. It does not say which of the two is wrong, or why.</p>
+<h3>Public key of the certificate against the configured key</h3>
+<p>How: sudo openssl x509 -in /etc/nginx/ssl/www.example.org.crt -noout -pubkey | openssl sha256, then sudo openssl pkey -in /etc/nginx/ssl/www.example.org.key -pubout | openssl sha256</p>
+<p>What it shows:</p>
+<pre>$ sudo openssl x509 -in /etc/nginx/ssl/www.example.org.crt -noout -pubkey | openssl sha256
+SHA2-256(stdin)= 9b1f6c0e52a7d43f8e1b0c96a5d27f4c3e8b19a06d5f72c4b0e3a918d6c57f2a
+$ sudo openssl pkey -in /etc/nginx/ssl/www.example.org.key -pubout | openssl sha256
+SHA2-256(stdin)= 4e07d1a2b96c35f807a4e2d1c3b85f691d0e7a4c82f6b3d5e9a1047c6b2f8d30</pre>
+<p>What it means (this shows the cause): Both files read without error, but the hashes differ. The public key inside the certificate is not the partner of the private key nginx is told to use. This pair can never work together.</p>
 <h3>What the 02:00 maintenance job did</h3>
 <p>How: On web-01: the last run in /var/log/weekly-maintenance.log</p>
 <p>What it shows:</p>
@@ -54,6 +62,23 @@ Mar 03 02:00:41 web-01 systemd[1]: Failed to start A high performance web server
 2027-03-03 02:00:41 ERROR: nginx did not start
 2027-03-03 02:00:41 weekly maintenance: end</pre>
 <p>What it means (nothing wrong here): The job installed nothing and changed no settings. It restarted nginx, as it does every week. A restart makes nginx read its certificate and key files again, so it exposed a fault that was already on disk.</p>
+<h3>The files in the nginx certificate folder</h3>
+<p>How: sudo ls -l /etc/nginx/ssl/</p>
+<p>What it shows:</p>
+<pre>total 16
+-rw-r--r-- 1 root root  505 Mar  1 10:47 www.example.org-2027.csr
+-rw------- 1 root root  241 Mar  1 10:47 www.example.org-2027.key
+-rw-r--r-- 1 root root 3478 Mar  2 15:12 www.example.org.crt
+-rw------- 1 root root  241 Aug 25  2026 www.example.org.key</pre>
+<p>What it means (this points toward the cause): The certificate file was replaced on Tuesday 2 March. The key file nginx is told to use dates from August 2026, the previous renewal. A newer key and its CSR, made on 1 March, sit beside it.</p>
+<h3>Public key of every key file in the folder</h3>
+<p>How: for f in /etc/nginx/ssl/*.key; do echo &quot;$f&quot;; sudo openssl pkey -in &quot;$f&quot; -pubout | openssl sha256; done</p>
+<p>What it shows:</p>
+<pre>/etc/nginx/ssl/www.example.org-2027.key
+SHA2-256(stdin)= 9b1f6c0e52a7d43f8e1b0c96a5d27f4c3e8b19a06d5f72c4b0e3a918d6c57f2a
+/etc/nginx/ssl/www.example.org.key
+SHA2-256(stdin)= 4e07d1a2b96c35f807a4e2d1c3b85f691d0e7a4c82f6b3d5e9a1047c6b2f8d30</pre>
+<p>What it means (this shows the cause): www.example.org-2027.key gives the certificate's hash, so the certificate was issued for that key. That key was never put in place. nginx still pairs the new certificate with the older www.example.org.key.</p>
 <h3>The contents of the installed certificate file</h3>
 <p>How: sudo openssl x509 -in /etc/nginx/ssl/www.example.org.crt -noout -subject -issuer -dates -ext subjectAltName</p>
 <p>What it shows:</p>
@@ -73,31 +98,6 @@ issuer=C = US, O = Example Trust Services, CN = Example Issuing CA
 subject=C = US, O = Example Trust Services, CN = Example Issuing CA
 issuer=C = US, O = Example Trust Services, CN = Example Root CA</pre>
 <p>What it means (nothing wrong here): The site's own certificate is first and the CA's intermediate follows. nginx compares the key with the first certificate in the file, so a wrong order would give the same error. The order is right.</p>
-<h3>The files in the nginx certificate folder</h3>
-<p>How: sudo ls -l /etc/nginx/ssl/</p>
-<p>What it shows:</p>
-<pre>total 16
--rw-r--r-- 1 root root  505 Mar  1 10:47 www.example.org-2027.csr
--rw------- 1 root root  241 Mar  1 10:47 www.example.org-2027.key
--rw-r--r-- 1 root root 3478 Mar  2 15:12 www.example.org.crt
--rw------- 1 root root  241 Aug 25  2026 www.example.org.key</pre>
-<p>What it means (this points toward the cause): The certificate file was replaced on Tuesday 2 March. The key file nginx is told to use dates from August 2026, the previous renewal. A newer key and its CSR, made on 1 March, sit beside it.</p>
-<h3>Public key of the certificate against the configured key</h3>
-<p>How: sudo openssl x509 -in /etc/nginx/ssl/www.example.org.crt -noout -pubkey | openssl sha256, then sudo openssl pkey -in /etc/nginx/ssl/www.example.org.key -pubout | openssl sha256</p>
-<p>What it shows:</p>
-<pre>$ sudo openssl x509 -in /etc/nginx/ssl/www.example.org.crt -noout -pubkey | openssl sha256
-SHA2-256(stdin)= 9b1f6c0e52a7d43f8e1b0c96a5d27f4c3e8b19a06d5f72c4b0e3a918d6c57f2a
-$ sudo openssl pkey -in /etc/nginx/ssl/www.example.org.key -pubout | openssl sha256
-SHA2-256(stdin)= 4e07d1a2b96c35f807a4e2d1c3b85f691d0e7a4c82f6b3d5e9a1047c6b2f8d30</pre>
-<p>What it means (this shows the cause): Both files read without error, but the hashes differ. The public key inside the certificate is not the partner of the private key nginx is told to use. This pair can never work together.</p>
-<h3>Public key of every key file in the folder</h3>
-<p>How: for f in /etc/nginx/ssl/*.key; do echo &quot;$f&quot;; sudo openssl pkey -in &quot;$f&quot; -pubout | openssl sha256; done</p>
-<p>What it shows:</p>
-<pre>/etc/nginx/ssl/www.example.org-2027.key
-SHA2-256(stdin)= 9b1f6c0e52a7d43f8e1b0c96a5d27f4c3e8b19a06d5f72c4b0e3a918d6c57f2a
-/etc/nginx/ssl/www.example.org.key
-SHA2-256(stdin)= 4e07d1a2b96c35f807a4e2d1c3b85f691d0e7a4c82f6b3d5e9a1047c6b2f8d30</pre>
-<p>What it means (this shows the cause): www.example.org-2027.key gives the certificate's hash, so the certificate was issued for that key. That key was never put in place. nginx still pairs the new certificate with the older www.example.org.key.</p>
 <h2>The possible causes</h2>
 <ul>
 <li>Wrong: The new certificate is faulty: wrong names, wrong dates or a damaged file. The check of the certificate file's contents reads the file cleanly: right names, usual issuer, dates from 2 March to 16 September 2027. Its public key also has a matching private key on disk.</li>
